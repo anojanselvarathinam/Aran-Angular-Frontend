@@ -1,0 +1,101 @@
+<div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+  <div class="w-full max-w-md mx-auto">
+    <!-- Card Container -->
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 sm:p-10">
+      <!-- Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-400 text-white shadow-md mb-3" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#0a192f]">Team Olympus Admin</h1>
+        <p class="text-sm text-slate-500 mt-1">Sign in to your administrative account</p>
+      </div>
+
+      <!-- Feedback / Success Message -->
+      @if (feedbackMessage) {
+        <div
+          id="form-feedback"
+          role="status"
+          aria-live="polite"
+          class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-medium flex items-center gap-3"
+        >
+          <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>{{ feedbackMessage }}</span>
+        </div>
+      }
+
+      <!-- Sign-in Form -->
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="space-y-5">
+        <!-- Email Field -->
+        <div>
+          <label for="email" class="block text-sm font-semibold text-[#0a192f] mb-1">
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="admin@example.com"
+            aria-required="true"
+            [attr.aria-invalid]="isFieldInvalid('email')"
+            [attr.aria-describedby]="getErrorId('email')"
+            class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-[#0a192f] placeholder:text-slate-400 bg-white transition duration-150 focus:outline-none focus:ring-2"
+            [ngClass]="{
+              'border-red-500 focus:border-red-500 focus:ring-red-500/20': isFieldInvalid('email'),
+              'border-slate-300 focus:border-amber-500 focus:ring-amber-500/20': !isFieldInvalid('email')
+            }"
+          />
+          @if (hasRequiredError('email')) {
+            <p id="email-required-error" role="alert" class="mt-1.5 text-xs font-medium text-red-600">
+              Email is required.
+            </p>
+          } @else if (hasEmailFormatError()) {
+            <p id="email-format-error" role="alert" class="mt-1.5 text-xs font-medium text-red-600">
+              Please enter a valid email address.
+            </p>
+          }
+        </div>
+
+        <!-- Password Field -->
+        <div>
+          <label for="password" class="block text-sm font-semibold text-[#0a192f] mb-1">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            aria-required="true"
+            [attr.aria-invalid]="isFieldInvalid('password')"
+            [attr.aria-describedby]="getErrorId('password')"
+            class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-[#0a192f] placeholder:text-slate-400 bg-white transition duration-150 focus:outline-none focus:ring-2"
+            [ngClass]="{
+              'border-red-500 focus:border-red-500 focus:ring-red-500/20': isFieldInvalid('password'),
+              'border-slate-300 focus:border-amber-500 focus:ring-amber-500/20': !isFieldInvalid('password')
+            }"
+          />
+          @if (hasRequiredError('password')) {
+            <p id="password-required-error" role="alert" class="mt-1.5 text-xs font-medium text-red-600">
+              Password is required.
+            </p>
+          }
+        </div>
+
+        <!-- Submit Button -->
+        <button
+          type="submit"
+          class="w-full py-3 px-4 rounded-xl font-semibold text-white text-sm shadow-md bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 hover:from-orange-600 hover:via-amber-600 hover:to-yellow-600 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 transition-all duration-200 cursor-pointer"
+        >
+          Sign in
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

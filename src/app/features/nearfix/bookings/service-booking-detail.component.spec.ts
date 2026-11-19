@@ -92,7 +92,7 @@ describe('ServiceBookingDetailComponent', () => {
 
     // 4. Verify informative note in DOM that customer quote approval does not imply payment settlement
     expect(compiled.textContent).toContain(
-      'Record of customer approval. Does not imply payment settlement or commission release.'
+      'Record of customer approval. Does not imply payment settlement.'
     );
   });
 });

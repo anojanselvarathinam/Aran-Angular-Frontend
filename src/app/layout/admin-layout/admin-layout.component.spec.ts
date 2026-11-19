@@ -36,11 +36,15 @@ describe('AdminLayoutComponent', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('should render Dashboard and Service Bookings navigation links in sidebar', () => {
+  it('should render Dashboard, Service Bookings, Service Categories, Payments, and Ratings & Reviews navigation links in sidebar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('app-sidebar a'));
     const linkTexts = links.map((l) => l.textContent?.trim());
     expect(linkTexts).toContain('Dashboard');
     expect(linkTexts).toContain('Service Bookings');
+    expect(linkTexts).toContain('Service Categories');
+    expect(linkTexts).toContain('Payments');
+    expect(linkTexts).toContain('Ratings & Reviews');
+    expect(linkTexts).not.toContain('Payments & Commissions');
   });
 });

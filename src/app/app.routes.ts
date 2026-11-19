@@ -4,6 +4,9 @@ import { LoginComponent } from './features/authentication/login/login.component'
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { DashboardOverviewComponent } from './features/dashboard/dashboard-overview.component';
 import { ServiceBookingDetailComponent } from './features/nearfix/bookings/service-booking-detail.component';
+import { ServiceCategoriesComponent } from './features/nearfix/service-categories/service-categories.component';
+import { PaymentsComponent } from './features/nearfix/payments/payments.component';
+import { RatingsReviewsComponent } from './features/administration/ratings-reviews/ratings-reviews.component';
 
 export const devModeCanMatch: CanMatchFn = () => isDevMode();
 
@@ -29,6 +32,18 @@ export const routes: Routes = [
       {
         path: 'nearfix/bookings',
         component: ServiceBookingDetailComponent,
+      },
+      {
+        path: 'nearfix/categories',
+        component: ServiceCategoriesComponent,
+      },
+      {
+        path: 'nearfix/payments',
+        component: PaymentsComponent,
+      },
+      {
+        path: 'administration/ratings-reviews',
+        component: RatingsReviewsComponent,
       },
     ],
   },

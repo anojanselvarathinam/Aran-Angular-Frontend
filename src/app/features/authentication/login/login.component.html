@@ -1,101 +1,331 @@
-<div class="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-  <div class="w-full max-w-md mx-auto">
-    <!-- Card Container -->
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 sm:p-10">
-      <!-- Header -->
-      <div class="text-center mb-8">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-400 text-white shadow-md mb-3" aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#0a192f]">Team Olympus Admin</h1>
-        <p class="text-sm text-slate-500 mt-1">Sign in to your administrative account</p>
+<div class="min-h-screen w-full flex flex-col lg:flex-row antialiased overflow-x-hidden selection:bg-sky-200">
+  <!-- Left Side: Dark Navy Brand Panel (Desktop width ~320px) -->
+  <aside
+    class="w-full lg:w-[320px] lg:min-w-[320px] lg:max-w-[320px] shrink-0 bg-gradient-to-b from-[#011b3e] via-[#012555] to-[#003b7a] text-white flex flex-col justify-between p-8 lg:p-10 relative overflow-hidden min-h-[260px] lg:min-h-screen z-10"
+    aria-label="Brand Overview"
+  >
+    <!-- Brand Content (Vertically Centered) -->
+    <div class="my-auto text-center relative z-10 py-6">
+      <!-- Prominent ARAN Ribbon Logo -->
+      <div class="w-24 h-24 lg:w-28 lg:h-28 mx-auto mb-6 flex items-center justify-center filter drop-shadow-[0_10px_20px_rgba(2,132,199,0.35)]">
+        <svg viewBox="0 0 100 100" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="leftPanelRibbonGrad1" x1="16" y1="84" x2="60" y2="16" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0284c7" />
+              <stop offset="45%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#7dd3fc" />
+            </linearGradient>
+            <linearGradient id="leftPanelRibbonGrad2" x1="48" y1="16" x2="84" y2="84" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="55%" stop-color="#1d4ed8" />
+              <stop offset="100%" stop-color="#0f3b9c" />
+            </linearGradient>
+            <linearGradient id="leftPanelCrossGrad" x1="28" y1="58" x2="72" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#1d4ed8" />
+            </linearGradient>
+          </defs>
+          <!-- Outer Arch Ribbon -->
+          <path d="M 20 84 C 18 84 16 81 18 76 L 43 18 C 46 11 54 11 57 18 L 82 76 C 84 81 82 84 80 84 L 66 84 C 63 84 61 82 60 78 L 50 54 L 40 78 C 39 82 37 84 34 84 Z" fill="url(#leftPanelRibbonGrad2)" />
+          <path d="M 20 84 C 18 84 16 81 18 76 L 43 18 C 46 11 54 11 57 18 L 64 36 L 48 42 L 38 68 L 34 84 Z" fill="url(#leftPanelRibbonGrad1)" />
+          <!-- Inner Fold Crossbar -->
+          <path d="M 32 58 C 42 50 58 50 68 58 C 70 60 68 64 64 64 C 54 60 46 60 36 64 C 32 64 30 60 32 58 Z" fill="url(#leftPanelCrossGrad)" />
+        </svg>
       </div>
 
-      <!-- Feedback / Success Message -->
-      @if (feedbackMessage) {
-        <div
-          id="form-feedback"
-          role="status"
-          aria-live="polite"
-          class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-medium flex items-center gap-3"
-        >
-          <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>{{ feedbackMessage }}</span>
-        </div>
-      }
+      <h2 class="text-3xl lg:text-[38px] font-extrabold tracking-wider text-white leading-none">
+        ARAN
+      </h2>
+      <p class="text-base lg:text-[20px] font-semibold text-sky-200/90 mt-2">
+        Admin Console
+      </p>
 
-      <!-- Sign-in Form -->
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="space-y-5">
-        <!-- Email Field -->
-        <div>
-          <label for="email" class="block text-sm font-semibold text-[#0a192f] mb-1">
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            formControlName="email"
-            autocomplete="email"
-            placeholder="admin@example.com"
-            aria-required="true"
-            [attr.aria-invalid]="isFieldInvalid('email')"
-            [attr.aria-describedby]="getErrorId('email')"
-            class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-[#0a192f] placeholder:text-slate-400 bg-white transition duration-150 focus:outline-none focus:ring-2"
-            [ngClass]="{
-              'border-red-500 focus:border-red-500 focus:ring-red-500/20': isFieldInvalid('email'),
-              'border-slate-300 focus:border-amber-500 focus:ring-amber-500/20': !isFieldInvalid('email')
-            }"
-          />
-          @if (hasRequiredError('email')) {
-            <p id="email-required-error" role="alert" class="mt-1.5 text-xs font-medium text-red-600">
-              Email is required.
-            </p>
-          } @else if (hasEmailFormatError()) {
-            <p id="email-format-error" role="alert" class="mt-1.5 text-xs font-medium text-red-600">
-              Please enter a valid email address.
-            </p>
-          }
-        </div>
+      <!-- Thin White/Translucent Divider -->
+      <div class="w-36 h-[1.5px] bg-white/20 mx-auto my-7"></div>
 
-        <!-- Password Field -->
-        <div>
-          <label for="password" class="block text-sm font-semibold text-[#0a192f] mb-1">
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            formControlName="password"
-            autocomplete="current-password"
-            placeholder="••••••••"
-            aria-required="true"
-            [attr.aria-invalid]="isFieldInvalid('password')"
-            [attr.aria-describedby]="getErrorId('password')"
-            class="w-full px-3.5 py-2.5 rounded-lg border text-sm text-[#0a192f] placeholder:text-slate-400 bg-white transition duration-150 focus:outline-none focus:ring-2"
-            [ngClass]="{
-              'border-red-500 focus:border-red-500 focus:ring-red-500/20': isFieldInvalid('password'),
-              'border-slate-300 focus:border-amber-500 focus:ring-amber-500/20': !isFieldInvalid('password')
-            }"
-          />
-          @if (hasRequiredError('password')) {
-            <p id="password-required-error" role="alert" class="mt-1.5 text-xs font-medium text-red-600">
-              Password is required.
-            </p>
-          }
-        </div>
-
-        <!-- Submit Button -->
-        <button
-          type="submit"
-          class="w-full py-3 px-4 rounded-xl font-semibold text-white text-sm shadow-md bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 hover:from-orange-600 hover:via-amber-600 hover:to-yellow-600 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 transition-all duration-200 cursor-pointer"
-        >
-          Sign in
-        </button>
-      </form>
+      <!-- Tagline / Mission -->
+      <p class="text-sm lg:text-[17px] text-blue-100/90 font-medium leading-relaxed max-w-[240px] mx-auto">
+        Disaster Relief &amp;<br />
+        Nearby Services<br />
+        Administration
+      </p>
     </div>
-  </div>
+
+    <!-- Bottom Wave Layers in Left Panel -->
+    <div class="absolute bottom-0 left-0 right-0 w-full h-36 lg:h-48 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+      <svg viewBox="0 0 320 160" class="w-full h-full" preserveAspectRatio="none" fill="none">
+        <path d="M 0 60 C 80 20, 180 120, 320 50 L 320 160 L 0 160 Z" fill="#002d62" opacity="0.6" />
+        <path d="M 0 90 C 100 50, 220 130, 320 80 L 320 160 L 0 160 Z" fill="#0284c7" opacity="0.25" />
+        <path d="M 0 120 C 90 90, 200 150, 320 110 L 320 160 L 0 160 Z" fill="#00183b" />
+      </svg>
+    </div>
+  </aside>
+
+  <!-- Right Side: Pale-Blue Workspace Area -->
+  <main
+    class="flex-1 min-h-screen relative overflow-y-auto flex flex-col items-center justify-start bg-gradient-to-b from-[#c3e4fd] via-[#d4ebfd] to-[#e4f2fe]"
+    aria-label="Admin Sign-In Portal"
+  >
+    <!-- Top-Right Larger Prototype Badge (Height ~48px) -->
+    <div class="w-full flex justify-end p-4 sm:p-6 lg:p-8 relative z-20">
+      <div
+        class="h-[48px] px-6 rounded-full bg-white/85 backdrop-blur-md border border-white/95 shadow-[0_4px_16px_rgba(25,118,210,0.08)] inline-flex items-center gap-3 text-slate-700 font-semibold text-[15px]"
+      >
+        <svg class="w-5 h-5 text-slate-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        <span>Prototype • Demo environment</span>
+      </div>
+    </div>
+
+    <!-- Centered Sign-In Card Container (Starts ~125px from top on desktop, width ~736px) -->
+    <div class="w-full flex justify-center px-4 sm:px-6 lg:px-8 pb-32 pt-2 lg:pt-8 z-10">
+      <div
+        class="aran-card w-full max-w-[736px] rounded-[32px] sm:rounded-[36px] p-6 sm:p-12 lg:px-16 lg:py-14 relative overflow-hidden transition-all duration-200"
+      >
+        <!-- Wide Wave Band Below Card Logo across the upper card (decorative, behind form) -->
+        <div class="absolute top-20 left-0 right-0 w-full h-44 pointer-events-none overflow-hidden opacity-45 z-0" aria-hidden="true">
+          <svg viewBox="0 0 740 180" class="w-full h-full" preserveAspectRatio="none" fill="none">
+            <path d="M 0 70 C 140 130, 320 20, 500 85 C 620 130, 690 90, 740 70 L 740 180 L 0 180 Z" fill="#bae6fd" opacity="0.6" />
+            <path d="M 0 100 C 170 50, 360 140, 550 75 C 640 45, 700 80, 740 85 L 740 180 L 0 180 Z" fill="#7dd3fc" opacity="0.4" />
+          </svg>
+        </div>
+
+        <!-- Card Header: Prominent ARAN Ribbon Logo + Title Block -->
+        <div class="flex items-center justify-center gap-4 mb-4 relative z-10">
+          <!-- Card Ribbon Logo -->
+          <div class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 filter drop-shadow-[0_6px_12px_rgba(2,132,199,0.3)]">
+            <svg viewBox="0 0 100 100" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="cardRibbonGrad1" x1="16" y1="84" x2="60" y2="16" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0284c7" />
+                  <stop offset="45%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#7dd3fc" />
+                </linearGradient>
+                <linearGradient id="cardRibbonGrad2" x1="48" y1="16" x2="84" y2="84" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="55%" stop-color="#1d4ed8" />
+                  <stop offset="100%" stop-color="#0f3b9c" />
+                </linearGradient>
+                <linearGradient id="cardCrossGrad" x1="28" y1="58" x2="72" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#1d4ed8" />
+                </linearGradient>
+              </defs>
+              <path d="M 20 84 C 18 84 16 81 18 76 L 43 18 C 46 11 54 11 57 18 L 82 76 C 84 81 82 84 80 84 L 66 84 C 63 84 61 82 60 78 L 50 54 L 40 78 C 39 82 37 84 34 84 Z" fill="url(#cardRibbonGrad2)" />
+              <path d="M 20 84 C 18 84 16 81 18 76 L 43 18 C 46 11 54 11 57 18 L 64 36 L 48 42 L 38 68 L 34 84 Z" fill="url(#cardRibbonGrad1)" />
+              <path d="M 32 58 C 42 50 58 50 68 58 C 70 60 68 64 64 64 C 54 60 46 60 36 64 C 32 64 30 60 32 58 Z" fill="url(#cardCrossGrad)" />
+            </svg>
+          </div>
+
+          <!-- Logo Brand Text -->
+          <div class="text-left">
+            <span class="block text-2xl sm:text-[32px] font-black tracking-tight text-[#0a192f] leading-none">
+              ARAN
+            </span>
+            <span class="block text-sm sm:text-[17px] font-semibold text-slate-500 leading-tight mt-1">
+              Admin Console
+            </span>
+          </div>
+        </div>
+
+        <!-- Large Heading (~48-50px on desktop) & Subtitle -->
+        <div class="text-center mb-8 relative z-10">
+          <h1 class="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-[#0a192f] tracking-tight leading-tight mb-2">
+            Sign in to ARAN
+          </h1>
+          <p class="text-base sm:text-lg lg:text-[19px] text-slate-500 font-normal">
+            Access the ARAN Admin Console.
+          </p>
+        </div>
+
+        <!-- Accessible Status / Feedback Banner -->
+        @if (feedbackMessage) {
+          <div
+            id="form-feedback"
+            role="status"
+            aria-live="polite"
+            class="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-semibold flex items-center gap-3 relative z-10"
+          >
+            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>{{ feedbackMessage }}</span>
+          </div>
+        }
+
+        <!-- Sign-In Form with Spacious Layout -->
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="space-y-7 relative z-10">
+          <!-- Admin Email Input Section -->
+          <div>
+            <label for="email" class="block text-base sm:text-[17px] font-bold text-[#0a192f] mb-2.5">
+              Admin email
+            </label>
+            <div class="relative h-[60px] w-full">
+              <!-- Leading Mail Icon -->
+              <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-slate-400">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </div>
+
+              <!-- Input (~60px tall) -->
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                placeholder="Enter your admin email"
+                aria-required="true"
+                [attr.aria-invalid]="isFieldInvalid('email')"
+                [attr.aria-describedby]="getErrorId('email')"
+                class="aran-input h-[60px] w-full pl-14 pr-5 rounded-2xl border text-base sm:text-[17px] font-medium placeholder:text-slate-400 focus:outline-none"
+              />
+            </div>
+
+            <!-- Accessible Error Messages -->
+            @if (hasRequiredError('email')) {
+              <p id="email-required-error" role="alert" class="mt-2 text-xs sm:text-sm font-semibold text-red-600">
+                Email is required.
+              </p>
+            } @else if (hasEmailFormatError()) {
+              <p id="email-format-error" role="alert" class="mt-2 text-xs sm:text-sm font-semibold text-red-600">
+                Please enter a valid email address.
+              </p>
+            }
+          </div>
+
+          <!-- Password Input Section -->
+          <div>
+            <label for="password" class="block text-base sm:text-[17px] font-bold text-[#0a192f] mb-2.5">
+              Password
+            </label>
+            <div class="relative h-[60px] w-full">
+              <!-- Leading Lock Icon -->
+              <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-slate-400">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </div>
+
+              <!-- Input (~60px tall) -->
+              <input
+                id="password"
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                aria-required="true"
+                [attr.aria-invalid]="isFieldInvalid('password')"
+                [attr.aria-describedby]="getErrorId('password')"
+                class="aran-input h-[60px] w-full pl-14 pr-14 rounded-2xl border text-base sm:text-[17px] font-medium placeholder:text-slate-400 focus:outline-none"
+              />
+
+              <!-- Trailing Eye Toggle Button -->
+              <button
+                type="button"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                class="w-12 h-12 flex items-center justify-center text-slate-400 hover:text-slate-700 absolute right-2.5 top-1/2 -translate-y-1/2 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1976d2] cursor-pointer transition-colors"
+              >
+                @if (showPassword) {
+                  <!-- Eye Off Icon -->
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                  </svg>
+                } @else {
+                  <!-- Eye Icon -->
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                }
+              </button>
+            </div>
+
+            <!-- Accessible Error Messages -->
+            @if (hasRequiredError('password')) {
+              <p id="password-required-error" role="alert" class="mt-2 text-xs sm:text-sm font-semibold text-red-600">
+                Password is required.
+              </p>
+            }
+          </div>
+
+          <!-- Sign In Button (~66px tall) -->
+          <div class="pt-3">
+            <button
+              type="submit"
+              class="aran-btn-primary h-[66px] w-full rounded-2xl font-bold text-white text-[19px] sm:text-[20px] shadow-lg focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:ring-offset-2 cursor-pointer flex items-center justify-center transition-all"
+            >
+              Sign In
+            </button>
+          </div>
+
+          <!-- Authorized administrators only footer notice -->
+          <div class="flex items-center justify-center gap-2 pt-2 text-sm text-slate-500 font-semibold">
+            <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span>Authorized administrators only</span>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Decorative Layered Blue Waves Across Bottom of Workspace (Behind form, out of tab order) -->
+    <div
+      class="absolute bottom-0 left-0 right-0 w-full h-44 sm:h-56 lg:h-64 pointer-events-none overflow-hidden z-0"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 1200 240" class="w-full h-full" preserveAspectRatio="none" fill="none">
+        <path d="M 0 160 C 180 110, 420 220, 680 150 C 900 90, 1080 170, 1200 140 L 1200 240 L 0 240 Z" fill="#0284c7" opacity="0.65" />
+        <path d="M 0 185 C 220 140, 500 230, 780 170 C 980 130, 1120 190, 1200 165 L 1200 240 L 0 240 Z" fill="#014489" opacity="0.85" />
+        <path d="M 0 210 C 260 175, 580 235, 860 195 C 1040 170, 1150 205, 1200 195 L 1200 240 L 0 240 Z" fill="#002244" />
+      </svg>
+    </div>
+
+    <!-- Taller Lighthouse Illustration at the Lower Right (Height ~260-320px) -->
+    <div
+      class="absolute bottom-0 right-2 sm:right-6 lg:right-10 w-72 sm:w-80 lg:w-96 h-72 sm:h-80 lg:h-96 pointer-events-none overflow-hidden z-0"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 380 320" class="w-full h-full" fill="none">
+        <!-- Spotlight / Light Beam shining out toward card -->
+        <polygon points="310,105 0,30 20,200" fill="url(#workspaceLighthouseBeam)" opacity="0.65" class="lighthouse-beam" />
+
+        <!-- Lighthouse Structure -->
+        <g transform="translate(290, 85)">
+          <!-- Rocky Base in the waves -->
+          <path d="M -20 200 C -10 185, 50 185, 60 200 L 64 210 L -24 210 Z" fill="#00183b" />
+          <path d="M -12 195 C -4 188, 42 188, 52 195 L 56 205 L -16 205 Z" fill="#002d62" />
+
+          <!-- Tapered Tower Body -->
+          <polygon points="6,190 34,190 28,45 12,45" fill="#0284c7" />
+          <!-- Tower stripes -->
+          <line x1="10" y1="80" x2="30" y2="80" stroke="#ffffff" stroke-width="4" />
+          <line x1="8" y1="120" x2="32" y2="120" stroke="#ffffff" stroke-width="4" />
+          <line x1="7" y1="155" x2="33" y2="155" stroke="#ffffff" stroke-width="4" />
+
+          <!-- Lantern Gallery / Platform -->
+          <rect x="9" y="38" width="22" height="7" rx="2" fill="#012a5e" />
+          <!-- Lantern Room Glass -->
+          <rect x="12" y="22" width="16" height="16" rx="2" fill="#00183b" />
+          <rect x="14" y="24" width="12" height="12" rx="1" fill="#fef08a" />
+          <!-- Dome / Cap -->
+          <path d="M 10 22 C 10 10, 30 10, 30 22 Z" fill="#012a5e" />
+          <line x1="20" y1="10" x2="20" y2="5" stroke="#012a5e" stroke-width="2" />
+        </g>
+
+        <!-- Beam Gradient Definition -->
+        <defs>
+          <linearGradient id="workspaceLighthouseBeam" x1="310" y1="105" x2="0" y2="90" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+            <stop offset="25%" stop-color="#fef08a" stop-opacity="0.6" />
+            <stop offset="65%" stop-color="#d4ebfd" stop-opacity="0.25" />
+            <stop offset="100%" stop-color="#c3e4fd" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+  </main>
 </div>

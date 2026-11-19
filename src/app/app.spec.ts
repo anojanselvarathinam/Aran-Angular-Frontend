@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { routes } from './app.routes';
+import { devModeCanMatch, routes } from './app.routes';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -21,5 +21,10 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
+  });
+
+  it('should allow matching admin-preview route in dev mode', () => {
+    const canMatch = devModeCanMatch({} as any, [], {} as any);
+    expect(canMatch).toBe(true);
   });
 });

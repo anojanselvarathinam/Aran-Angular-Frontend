@@ -19,11 +19,11 @@ describe('LoginComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render Team Olympus Admin title and Sign in button', () => {
+  it('should render Sign in to ARAN title and Sign In button', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Team Olympus Admin');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Sign in to ARAN');
     const button = compiled.querySelector('button[type="submit"]');
-    expect(button?.textContent?.trim()).toBe('Sign in');
+    expect(button?.textContent?.trim()).toBe('Sign In');
   });
 
   it('should not show validation errors initially', () => {
@@ -66,7 +66,7 @@ describe('LoginComponent', () => {
   });
 
   it('should display the expected feedback message on valid input submission', () => {
-    component.loginForm.controls['email'].setValue('admin@olympus.org');
+    component.loginForm.controls['email'].setValue('admin@aran.lk');
     component.loginForm.controls['password'].setValue('ValidPassword123!');
 
     const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
@@ -97,5 +97,24 @@ describe('LoginComponent', () => {
     expect(emailInput.getAttribute('aria-describedby')).toBe('email-required-error');
     expect(passwordInput.getAttribute('aria-invalid')).toBe('true');
     expect(passwordInput.getAttribute('aria-describedby')).toBe('password-required-error');
+  });
+
+  it('should toggle password visibility when eye button is clicked', () => {
+    const passwordInput = fixture.nativeElement.querySelector('#password') as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+
+    const toggleButton = fixture.nativeElement.querySelector('button[aria-label="Show password"]') as HTMLButtonElement;
+    expect(toggleButton).toBeTruthy();
+    toggleButton.click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('text');
+
+    const hideButton = fixture.nativeElement.querySelector('button[aria-label="Hide password"]') as HTMLButtonElement;
+    expect(hideButton).toBeTruthy();
+    hideButton.click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('password');
   });
 });

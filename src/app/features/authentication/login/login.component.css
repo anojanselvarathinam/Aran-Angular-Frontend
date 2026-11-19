@@ -1,1 +1,66 @@
-/* Component specific styling if needed */
+/* ARAN Admin Console Sign-In styles */
+
+:host {
+  display: block;
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* Frosted pale-blue card */
+.aran-card {
+  background: rgba(237, 245, 252, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 24px 64px -12px rgba(25, 118, 210, 0.16),
+              0 8px 24px -4px rgba(10, 25, 47, 0.06);
+}
+
+/* Input custom focus states */
+.aran-input {
+  background-color: #f2f8fe;
+  border-color: #bddcf8;
+  color: #0a192f;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.aran-input:hover:not(:disabled):not([aria-invalid="true"]) {
+  border-color: #90cdf4;
+}
+
+.aran-input:focus:not([aria-invalid="true"]) {
+  background-color: #ffffff;
+  border-color: #1976d2;
+  box-shadow: 0 0 0 4px rgba(25, 118, 210, 0.14);
+}
+
+.aran-input[aria-invalid="true"] {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+.aran-input[aria-invalid="true"]:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15);
+}
+
+/* Sign In Button */
+.aran-btn-primary {
+  background: linear-gradient(180deg, #024ca3 0%, #014489 50%, #003670 100%);
+  box-shadow: 0 8px 24px -4px rgba(1, 68, 137, 0.35);
+  transition: all 0.2s ease-in-out;
+}
+
+.aran-btn-primary:hover {
+  background: linear-gradient(180deg, #0256b8 0%, #014a96 50%, #003c7d 100%);
+  box-shadow: 0 10px 28px -4px rgba(1, 68, 137, 0.45);
+}
+
+.aran-btn-primary:active {
+  transform: scale(0.99);
+}
+
+/* Lighthouse beam gradient animation or smooth glow */
+.lighthouse-beam {
+  filter: blur(2px);
+}

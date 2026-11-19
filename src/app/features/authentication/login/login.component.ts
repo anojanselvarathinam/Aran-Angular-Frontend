@@ -37,6 +37,7 @@ export class LoginComponent {
   });
 
   submitted = false;
+  showPassword = false;
   feedbackMessage: string | null = null;
 
   constructor() {
@@ -45,6 +46,10 @@ export class LoginComponent {
         this.feedbackMessage = null;
       }
     });
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
   }
 
   isFieldInvalid(fieldName: 'email' | 'password'): boolean {

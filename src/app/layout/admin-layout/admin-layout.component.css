@@ -1,5 +1,5 @@
 /* Admin layout styles */
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   app-sidebar {
     position: sticky;
     top: 0;
@@ -11,4 +11,3 @@
     z-index: 30;
   }
 }
-

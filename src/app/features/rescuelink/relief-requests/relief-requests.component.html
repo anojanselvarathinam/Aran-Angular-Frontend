@@ -32,8 +32,8 @@
     </div>
   </div>
 
-  <!-- 4 Summary KPI Cards (Derived from fixtures) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
+  <!-- 4 Summary KPI Cards (Derived from fixtures: 2x2 grid on tablet/compact viewports, 4 across on 2xl) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
     <!-- Card 1: Total Requests -->
     <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
       <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
@@ -97,7 +97,7 @@
 
   <!-- Search and Filter Toolbar -->
   <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 relative z-10 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto flex-1">
+    <div class="flex flex-wrap items-center gap-3 w-full xl:w-auto flex-1">
       <!-- Search Input -->
       <div class="relative w-full sm:w-60">
         <label for="request-search" class="sr-only">Search by Request ID, District, or Need</label>
@@ -187,10 +187,10 @@
     </div>
   </div>
 
-  <!-- Main Content Grid: Table (left) & Detail Panel (right) -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start relative z-10 w-full min-w-0">
-    <!-- Relief Requests Table Card (lg:col-span-7) -->
-    <div class="lg:col-span-7 bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden w-full min-w-0">
+  <!-- Main Content Grid: Table (left) & Detail Panel (right: stacks vertically on tablet/mobile below 1280px) -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start relative z-10 w-full min-w-0">
+    <!-- Relief Requests Table Card (xl:col-span-7) -->
+    <div class="xl:col-span-7 bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden w-full min-w-0">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
           <h2 class="text-sm font-bold text-[#0a192f] flex items-center gap-2">
@@ -333,8 +333,8 @@
       </div>
     </div>
 
-    <!-- Read-Only Request Details Panel (lg:col-span-5) -->
-    <div class="lg:col-span-5 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-5 w-full min-w-0" aria-labelledby="detail-panel-heading">
+    <!-- Read-Only Request Details Panel (xl:col-span-5) -->
+    <div class="xl:col-span-5 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-5 w-full min-w-0" aria-labelledby="detail-panel-heading">
       @if (selectedRequest(); as current) {
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
@@ -528,9 +528,9 @@
   </div>
 
   <!-- Simulated Bottom Row: Recent Coordination Activity & Relief Needs Analysis -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 relative z-10 w-full min-w-0">
-    <!-- Card 1: Recent Coordination Activity (lg:col-span-6) -->
-    <div class="lg:col-span-6 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4 w-full min-w-0">
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 relative z-10 w-full min-w-0">
+    <!-- Card 1: Recent Coordination Activity (xl:col-span-6) -->
+    <div class="xl:col-span-6 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4 w-full min-w-0">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div class="flex items-center gap-2">
           <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -574,8 +574,8 @@
       </div>
     </div>
 
-    <!-- Card 2: Relief Needs Analysis (Units Kept Strictly Separate!) (lg:col-span-6) -->
-    <div class="lg:col-span-6 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4 w-full min-w-0">
+    <!-- Card 2: Relief Needs Analysis (Units Kept Strictly Separate!) (xl:col-span-6) -->
+    <div class="xl:col-span-6 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4 w-full min-w-0">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <div class="flex items-center gap-2">
           <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

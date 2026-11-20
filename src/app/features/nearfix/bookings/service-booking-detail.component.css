@@ -1,0 +1,5 @@
+/* Service booking detail styles */
+:host {
+  display: block;
+  width: 100%;
+}

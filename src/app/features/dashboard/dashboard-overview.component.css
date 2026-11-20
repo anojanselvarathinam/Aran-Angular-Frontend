@@ -1,0 +1,18 @@
+.dashboard-content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.dashboard-title {
+  font-size: clamp(1.5rem, 2.1vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.dashboard-panel {
+  background-image: linear-gradient(145deg, #ffffff 10%, #edf7ff 100%);
+  border: 1px solid #d9eaf8;
+  box-shadow: 0 3px 8px rgb(19 69 112 / 8%);
+}

@@ -1,0 +1,272 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+  <!-- Decorative Background Wave across top-right -->
+  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0" aria-hidden="true">
+    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
+      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd" opacity="0.4" />
+      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8" opacity="0.25" />
+    </svg>
+  </div>
+
+  <!-- Header: Booking ID, Title, Demo Data Badge, Subtitle -->
+  <div class="relative z-10 flex items-start gap-4">
+    <div class="w-12 h-12 rounded-2xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0 shadow-xs">
+      <!-- Booking document icon -->
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+    </div>
+
+    <div>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0a192f]">
+          Service Booking – {{ booking.id }}
+        </h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+          Demo Data
+        </span>
+      </div>
+      <p class="text-sm font-medium text-slate-500 mt-1">
+        Booking details, approved itemized quote and job status.
+      </p>
+    </div>
+  </div>
+
+  <!-- Summary Strip: Customer, Provider, Service, Booked On, Status -->
+  <section
+    class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 relative z-10"
+    aria-label="Booking Summary"
+  >
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+      <!-- 1. Customer -->
+      <div class="flex items-center gap-3 pt-2 md:pt-0 md:px-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Customer
+          </span>
+          <span class="block text-sm sm:text-base font-bold text-[#0a192f] truncate mt-0.5">
+            {{ booking.customerName }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 2. Provider -->
+      <div class="flex items-center gap-3 pt-2 md:pt-0 md:px-4">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Provider
+          </span>
+          <span class="block text-sm sm:text-base font-bold text-[#0a192f] truncate mt-0.5">
+            {{ booking.providerName }} <span class="text-xs text-slate-500 font-normal">({{ booking.providerId }})</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 3. Service -->
+      <div class="flex items-center gap-3 pt-2 md:pt-0 md:px-4">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Service
+          </span>
+          <span class="block text-sm sm:text-base font-bold text-[#0a192f] truncate mt-0.5">
+            {{ booking.serviceName }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 4. Booked On -->
+      <div class="flex items-center gap-3 pt-2 md:pt-0 md:px-4">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Booked On
+          </span>
+          <span class="block text-sm sm:text-base font-bold text-[#0a192f] truncate mt-0.5">
+            {{ booking.bookedOn }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 5. Status Pill -->
+      <div class="col-span-2 md:col-span-1 flex flex-col items-start md:items-center justify-center pt-3 md:pt-0 md:px-3">
+        <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 md:text-center">
+          Status
+        </span>
+        <span
+          class="inline-flex items-center px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-[#1976d2] text-white shadow-xs"
+        >
+          {{ booking.status }}
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Two-Column Grid: Itemized Quote (Left) & Booking Status Timeline (Right) -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 relative z-10">
+    <!-- Left Column: Itemized Quote (Customer Approved) -->
+    <section
+      class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 sm:p-6 flex flex-col justify-between"
+      aria-labelledby="quote-heading"
+    >
+      <div>
+        <!-- Card Header -->
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+          <h2 id="quote-heading" class="text-base sm:text-lg font-bold text-[#0a192f]">
+            Itemized Quote (Customer Approved)
+          </h2>
+          <!-- Read-only Approved Badge -->
+          <span
+            class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs"
+            aria-label="Quote Approved by Customer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            Approved
+          </span>
+        </div>
+
+        <!-- Quote Table Breakdown -->
+        <div class="mt-4">
+          <!-- Table Header -->
+          <div class="bg-sky-50/70 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700">
+            <span>Description</span>
+            <span>Amount (LKR)</span>
+          </div>
+
+          <!-- Items -->
+          <div class="divide-y divide-slate-100 text-sm">
+            @for (item of quote.items; track item.description) {
+              <div class="px-4 py-3.5 flex items-center justify-between text-slate-700 font-medium">
+                <span>{{ item.description }}</span>
+                <span class="font-bold text-[#0a192f]">
+                  {{ item.amount | number }}
+                </span>
+              </div>
+            }
+          </div>
+
+          <!-- Total Payable Banner -->
+          <div class="bg-sky-50/80 rounded-xl px-4 py-3.5 flex items-center justify-between border border-sky-100/70 mt-3">
+            <span class="text-base sm:text-lg font-extrabold text-[#0a192f]">
+              Total (Payable)
+            </span>
+            <span class="text-lg sm:text-xl font-black text-[#0a192f]">
+              {{ quote.totalPayable | number }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Informational note confirming customer approval record -->
+      <div class="mt-5 pt-3 border-t border-slate-100 text-[11px] sm:text-xs text-slate-400 font-medium flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Record of customer approval. Does not imply payment settlement.</span>
+      </div>
+    </section>
+
+    <!-- Right Column: Booking Status Timeline -->
+    <section
+      class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 sm:p-6"
+      aria-labelledby="timeline-heading"
+    >
+      <!-- Timeline Header -->
+      <div class="pb-4 border-b border-slate-100">
+        <h2 id="timeline-heading" class="text-base sm:text-lg font-bold text-[#0a192f]">
+          Booking Status Timeline
+        </h2>
+      </div>
+
+      <!-- Vertical Stepper List -->
+      <ol class="relative pl-6 space-y-6 mt-6" aria-label="Status Steps">
+        @for (step of timeline; track step.title; let last = $last; let idx = $index) {
+          <li class="relative flex items-center justify-between gap-4">
+            <!-- Connecting Line to next step -->
+            @if (!last) {
+              <div
+                class="absolute left-[-15px] top-[22px] w-[2px] h-[calc(100%+8px)] -translate-x-1/2"
+                [ngClass]="{
+                  'bg-emerald-500': step.state === 'completed' && timeline[idx + 1].state === 'completed',
+                  'bg-[#1976d2]': step.state === 'completed' && timeline[idx + 1].state === 'ongoing',
+                  'bg-slate-200': step.state === 'ongoing' || step.state === 'pending'
+                }"
+                aria-hidden="true"
+              ></div>
+            }
+
+            <!-- Step Node Icon Indicator -->
+            <div
+              class="absolute left-[-15px] -translate-x-1/2 w-6 h-6 rounded-full flex items-center justify-center shadow-2xs z-10"
+              [ngClass]="{
+                'bg-emerald-500 text-white': step.state === 'completed',
+                'bg-white border-[3px] border-[#1976d2]': step.state === 'ongoing',
+                'bg-white border-2 border-slate-300 text-slate-300': step.state === 'pending'
+              }"
+              aria-hidden="true"
+            >
+              @if (step.state === 'completed') {
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              } @else if (step.state === 'ongoing') {
+                <span class="w-2 h-2 rounded-full bg-[#1976d2]"></span>
+              } @else {
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+              }
+            </div>
+
+            <!-- Step Title -->
+            <div class="pl-3 min-w-0">
+              <span
+                class="block text-sm font-bold truncate"
+                [ngClass]="{
+                  'text-[#0a192f]': step.state === 'completed' || step.state === 'ongoing',
+                  'text-slate-600': step.state === 'pending'
+                }"
+              >
+                {{ step.title }}
+              </span>
+            </div>
+
+            <!-- Step Time or Status on Right -->
+            <div class="shrink-0 text-right">
+              @if (step.state === 'completed') {
+                <span class="text-xs font-medium text-slate-500">
+                  {{ step.timeOrStatus }}
+                </span>
+              } @else if (step.state === 'ongoing') {
+                <span class="text-xs font-bold text-[#1976d2] bg-sky-50 px-2.5 py-0.5 rounded-full">
+                  {{ step.timeOrStatus }}
+                </span>
+              } @else {
+                <span class="text-xs font-medium text-slate-400">
+                  {{ step.timeOrStatus }}
+                </span>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+</div>

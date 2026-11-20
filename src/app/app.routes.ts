@@ -1,3 +1,50 @@
-import { Routes } from '@angular/router';
+import { isDevMode } from '@angular/core';
+import { CanMatchFn, Routes } from '@angular/router';
+import { LoginComponent } from './features/authentication/login/login.component';
+import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
+import { DashboardOverviewComponent } from './features/dashboard/dashboard-overview.component';
+import { ServiceBookingDetailComponent } from './features/nearfix/bookings/service-booking-detail.component';
+import { ServiceCategoriesComponent } from './features/nearfix/service-categories/service-categories.component';
+import { PaymentsComponent } from './features/nearfix/payments/payments.component';
+import { RatingsReviewsComponent } from './features/administration/ratings-reviews/ratings-reviews.component';
 
-export const routes: Routes = [];
+export const devModeCanMatch: CanMatchFn = () => isDevMode();
+
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'login',
+  },
+  {
+    path: 'login',
+    component: LoginComponent,
+  },
+  {
+    path: 'admin-preview',
+    canMatch: [devModeCanMatch],
+    component: AdminLayoutComponent,
+    children: [
+      {
+        path: '',
+        component: DashboardOverviewComponent,
+      },
+      {
+        path: 'nearfix/bookings',
+        component: ServiceBookingDetailComponent,
+      },
+      {
+        path: 'nearfix/categories',
+        component: ServiceCategoriesComponent,
+      },
+      {
+        path: 'nearfix/payments',
+        component: PaymentsComponent,
+      },
+      {
+        path: 'administration/ratings-reviews',
+        component: RatingsReviewsComponent,
+      },
+    ],
+  },
+];

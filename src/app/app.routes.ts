@@ -12,6 +12,7 @@ import { SosMonitoringComponent } from './features/rescuelink/sos-monitoring/sos
 import { ReliefRequestsComponent } from './features/rescuelink/relief-requests/relief-requests.component';
 import { DisasterAlertsComponent } from './features/rescuelink/disaster-alerts/disaster-alerts.component';
 import { DonorsVolunteersComponent } from './features/rescuelink/donors-volunteers/donors-volunteers.component';
+import { SheltersInventoryComponent } from './features/rescuelink/shelters-inventory/shelters-inventory.component';
 
 export const devModeCanMatch: CanMatchFn = () => isDevMode();
 
@@ -69,6 +70,10 @@ export const routes: Routes = [
       {
         path: 'rescuelink/donors-volunteers',
         component: DonorsVolunteersComponent,
+      },
+      {
+        path: 'rescuelink/shelters-inventory',
+        component: SheltersInventoryComponent,
       },
     ],
   },

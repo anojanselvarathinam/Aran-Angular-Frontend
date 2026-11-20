@@ -11,6 +11,7 @@ import { RatingsReviewsComponent } from './features/administration/ratings-revie
 import { SosMonitoringComponent } from './features/rescuelink/sos-monitoring/sos-monitoring.component';
 import { ReliefRequestsComponent } from './features/rescuelink/relief-requests/relief-requests.component';
 import { DisasterAlertsComponent } from './features/rescuelink/disaster-alerts/disaster-alerts.component';
+import { DonorsVolunteersComponent } from './features/rescuelink/donors-volunteers/donors-volunteers.component';
 
 export const devModeCanMatch: CanMatchFn = () => isDevMode();
 
@@ -64,6 +65,10 @@ export const routes: Routes = [
       {
         path: 'rescuelink/disaster-alerts',
         component: DisasterAlertsComponent,
+      },
+      {
+        path: 'rescuelink/donors-volunteers',
+        component: DonorsVolunteersComponent,
       },
     ],
   },

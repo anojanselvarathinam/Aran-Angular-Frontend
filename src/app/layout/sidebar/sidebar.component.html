@@ -78,18 +78,17 @@
           <span>SOS Monitoring</span>
         </a>
 
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Inactive – Page not yet built"
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400/60 cursor-not-allowed hover:bg-transparent text-left focus:outline-none"
+        <a
+          routerLink="/admin-preview/rescuelink/relief-requests"
+          routerLinkActive="!bg-[#1976d2] !text-white !font-semibold shadow-md shadow-blue-900/40"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 text-xs"
         >
-          <svg class="w-4 h-4 text-slate-400/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          <span class="text-xs">Relief Requests</span>
-        </button>
+          <span>Relief Requests</span>
+        </a>
 
         <button
           type="button"

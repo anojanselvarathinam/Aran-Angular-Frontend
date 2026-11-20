@@ -36,7 +36,7 @@ describe('AdminLayoutComponent', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('should render Dashboard, Service Bookings, Service Providers, Service Categories, Payments, Ratings & Reviews, and SOS Monitoring navigation links in sidebar', () => {
+  it('should render Dashboard, Service Bookings, Service Providers, Service Categories, Payments, Ratings & Reviews, SOS Monitoring, and Relief Requests navigation links in sidebar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('app-sidebar a'));
     const linkTexts = links.map((l) => l.textContent?.trim());
@@ -47,6 +47,7 @@ describe('AdminLayoutComponent', () => {
     expect(linkTexts).toContain('Payments');
     expect(linkTexts).toContain('Ratings & Reviews');
     expect(linkTexts).toContain('SOS Monitoring');
+    expect(linkTexts).toContain('Relief Requests');
     expect(linkTexts).not.toContain('Payments & Commissions');
   });
 

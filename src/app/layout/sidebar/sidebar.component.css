@@ -1,5 +1,22 @@
+:host {
+  display: block;
+}
+
 @media (min-width: 1024px) {
+  :host {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    align-self: flex-start;
+    flex-shrink: 0;
+    z-index: 30;
+  }
+
   .admin-sidebar-surface {
+    height: 100%;
     min-height: 100dvh;
+    max-height: 100dvh;
   }
 }

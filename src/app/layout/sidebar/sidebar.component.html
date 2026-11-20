@@ -1,11 +1,11 @@
 <aside
-  class="admin-sidebar-surface fixed inset-y-0 left-0 z-50 w-64 bg-[#0a192f] text-slate-300 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:z-auto"
+  class="admin-sidebar-surface fixed inset-y-0 left-0 z-50 w-64 bg-[#0a192f] text-slate-300 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:static lg:h-full lg:max-h-[100dvh] lg:translate-x-0 lg:z-auto"
   [class.translate-x-0]="isOpen"
   [class.-translate-x-full]="!isOpen"
   aria-label="Admin Sidebar Navigation"
 >
   <!-- Top Section / Branding -->
-  <div class="px-5 pt-6 pb-4">
+  <div class="px-5 pt-6 pb-4 shrink-0">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
         <!-- ARAN Ribbon Logo -->
@@ -42,7 +42,7 @@
   </div>
 
   <!-- Navigation Groups -->
-  <nav class="flex-1 px-3 py-2 space-y-6 overflow-y-auto text-xs" aria-label="Main Administration Menu">
+  <nav class="flex-1 min-h-0 px-3 py-2 space-y-6 overflow-y-auto text-xs" aria-label="Main Administration Menu">
     <!-- Standalone Dashboard Item (Active state when on /admin-preview) -->
     <div>
       <a
@@ -277,7 +277,7 @@
   </nav>
 
   <!-- Bottom Wave Decoration -->
-  <div class="relative overflow-hidden h-20 pointer-events-none" aria-hidden="true">
+  <div class="relative overflow-hidden h-20 pointer-events-none shrink-0" aria-hidden="true">
     <svg viewBox="0 0 260 80" class="absolute bottom-0 left-0 w-full h-full text-blue-900/40" preserveAspectRatio="none" fill="currentColor">
       <path d="M0 45 C 50 15, 120 70, 180 35 C 220 15, 250 50, 260 40 L 260 80 L 0 80 Z" />
       <path d="M0 60 C 60 40, 140 75, 200 55 C 230 45, 250 65, 260 60 L 260 80 L 0 80 Z" fill="#0072ce" opacity="0.25" />

@@ -48,4 +48,13 @@ describe('AdminLayoutComponent', () => {
     expect(linkTexts).toContain('Ratings & Reviews');
     expect(linkTexts).not.toContain('Payments & Commissions');
   });
+
+  it('should configure desktop sidebar as sticky and full viewport height', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sidebarEl = compiled.querySelector('app-sidebar');
+    expect(sidebarEl).not.toBeNull();
+    expect(sidebarEl?.classList.contains('lg:sticky')).toBe(true);
+    expect(sidebarEl?.classList.contains('lg:top-0')).toBe(true);
+    expect(sidebarEl?.classList.contains('lg:self-start')).toBe(true);
+  });
 });

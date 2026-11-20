@@ -1,0 +1,132 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ServiceProvidersComponent } from './service-providers.component';
+
+describe('ServiceProvidersComponent', () => {
+  let component: ServiceProvidersComponent;
+  let fixture: ComponentFixture<ServiceProvidersComponent>;
+  let compiled: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ServiceProvidersComponent],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ServiceProvidersComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    compiled = fixture.nativeElement as HTMLElement;
+  });
+
+  it('should create the component', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('should render Service Providers title and Demo Data badge', () => {
+    expect(compiled.querySelector('h1')?.textContent).toContain('Service Providers');
+    expect(compiled.textContent).toContain('Demo Data');
+    expect(compiled.textContent).toContain(
+      'Verify provider registrations, documents and service eligibility.'
+    );
+  });
+
+  it('should calculate and display derived summary counts', () => {
+    expect(component.totalProvidersCount()).toBe(68);
+    expect(component.queueCount()).toBe(12);
+    expect(component.verifiedCount()).toBe(49);
+    expect(component.reVerificationCount()).toBe(7);
+
+    expect(compiled.textContent).toContain('Total Providers');
+    expect(compiled.textContent).toContain('68');
+    expect(compiled.textContent).toContain('Verification Queue');
+    expect(compiled.textContent).toContain('12');
+    expect(compiled.textContent).toContain('Verified');
+    expect(compiled.textContent).toContain('49');
+    expect(compiled.textContent).toContain('Re-Verification');
+    expect(compiled.textContent).toContain('7');
+  });
+
+  it('should filter providers by tab selection', () => {
+    // Default tab is 'queue' with 12 items
+    expect(component.activeTabFilter()).toBe('queue');
+    expect(component.filteredProviders().length).toBe(12);
+
+    // Switch to verified tab
+    component.selectTab('verified');
+    fixture.detectChanges();
+    expect(component.activeTabFilter()).toBe('verified');
+    expect(component.filteredProviders().length).toBe(49);
+
+    // Switch to re-verification tab
+    component.selectTab('re-verification');
+    fixture.detectChanges();
+    expect(component.activeTabFilter()).toBe('re-verification');
+    expect(component.filteredProviders().length).toBe(7);
+
+    // Switch to all
+    component.selectTab('all');
+    fixture.detectChanges();
+    expect(component.activeTabFilter()).toBe('all');
+    expect(component.filteredProviders().length).toBe(68);
+  });
+
+  it('should filter providers by search query and category', () => {
+    // Search by name
+    component.searchQuery.set('Kavinda');
+    fixture.detectChanges();
+    const filteredByName = component.filteredProviders();
+    expect(filteredByName.length).toBeGreaterThan(0);
+    expect(filteredByName.every((p) => p.name.includes('Kavinda'))).toBe(true);
+
+    // Clear search, filter by category
+    component.searchQuery.set('');
+    component.selectedCategory.set('Plumbing');
+    fixture.detectChanges();
+    const filteredByCategory = component.filteredProviders();
+    expect(filteredByCategory.length).toBeGreaterThan(0);
+    expect(filteredByCategory.every((p) => p.category === 'Plumbing')).toBe(true);
+  });
+
+  it('should allow selecting a provider and inspect evidence checks', () => {
+    // Initial selection is SP-2031
+    expect(component.selectedProvider().id).toBe('SP-2031');
+    expect(compiled.textContent).toContain('Evidence Review – SP-2031 (Nimal Perera)');
+    expect(compiled.textContent).toContain('NIC (Front)');
+    expect(compiled.textContent).toContain('NIC (Back)');
+    expect(compiled.textContent).toContain('Service Certificate');
+    expect(compiled.textContent).toContain('Work Sample');
+
+    // Select SP-2032
+    component.selectProvider('SP-2032');
+    fixture.detectChanges();
+
+    expect(component.selectedProvider().id).toBe('SP-2032');
+    expect(compiled.textContent).toContain('Evidence Review – SP-2032 (Kavinda Silva)');
+    expect(compiled.textContent).toContain('Documents Pending');
+    expect(compiled.textContent).toContain('Dehiwala-Mount Lavinia');
+  });
+
+  it('should have disabled approval and request update buttons with explanatory note', () => {
+    const buttons = compiled.querySelectorAll('section button[disabled]');
+    expect(buttons.length).toBeGreaterThanOrEqual(2);
+
+    const approveBtn = Array.from(buttons).find((b) => b.textContent?.includes('Approve'));
+    const requestBtn = Array.from(buttons).find((b) => b.textContent?.includes('Request Update'));
+
+    expect(approveBtn).toBeDefined();
+    expect(approveBtn?.getAttribute('aria-disabled')).toBe('true');
+    expect(requestBtn).toBeDefined();
+    expect(requestBtn?.getAttribute('aria-disabled')).toBe('true');
+
+    expect(compiled.textContent).toContain(
+      'Approval and status change actions are disabled in this demo preview.'
+    );
+  });
+
+  it('should ensure page root has w-full min-w-0 without max-w-* or mx-auto', () => {
+    const root = compiled.firstElementChild as HTMLElement;
+    expect(root.classList.contains('w-full')).toBe(true);
+    expect(root.classList.contains('min-w-0')).toBe(true);
+    expect(root.className).not.toMatch(/max-w-/);
+    expect(root.className).not.toMatch(/\bmx-auto\b/);
+  });
+});

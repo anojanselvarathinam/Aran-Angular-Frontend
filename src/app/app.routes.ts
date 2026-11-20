@@ -4,6 +4,7 @@ import { LoginComponent } from './features/authentication/login/login.component'
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { DashboardOverviewComponent } from './features/dashboard/dashboard-overview.component';
 import { ServiceBookingDetailComponent } from './features/nearfix/bookings/service-booking-detail.component';
+import { ServiceProvidersComponent } from './features/nearfix/service-providers/service-providers.component';
 import { ServiceCategoriesComponent } from './features/nearfix/service-categories/service-categories.component';
 import { PaymentsComponent } from './features/nearfix/payments/payments.component';
 import { RatingsReviewsComponent } from './features/administration/ratings-reviews/ratings-reviews.component';
@@ -32,6 +33,10 @@ export const routes: Routes = [
       {
         path: 'nearfix/bookings',
         component: ServiceBookingDetailComponent,
+      },
+      {
+        path: 'nearfix/providers',
+        component: ServiceProvidersComponent,
       },
       {
         path: 'nearfix/categories',

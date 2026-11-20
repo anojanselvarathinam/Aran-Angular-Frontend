@@ -1,0 +1,493 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+  <!-- Decorative Background Wave across top-right -->
+  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0" aria-hidden="true">
+    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
+      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd" opacity="0.4" />
+      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8" opacity="0.25" />
+    </svg>
+  </div>
+
+  <!-- Page Header -->
+  <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+        <!-- Warning Icon -->
+        <svg class="w-5 h-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f]">
+            Disaster Alerts
+          </h1>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+            Demo Data · Not live warnings
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
+          Review sourced disaster updates and safety information. Simulated read-only monitoring.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 Summary KPI Cards (2x2 on tablet/compact viewports, 4 across on 2xl) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
+    <!-- Card 1: Total Alerts -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+        </svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-slate-500">Total Alerts</span>
+        <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-total-alerts">
+          {{ totalAlertsCount() }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Card 2: Active Notices -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-slate-500">Active Notices</span>
+        <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-active-alerts">
+          {{ activeAlertsCount() }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Card 3: Unverified Sources -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-slate-500">Unverified Sources</span>
+        <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-unverified-alerts">
+          {{ unverifiedAlertsCount() }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Card 4: Expired Notices -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 border border-slate-200 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-slate-500">Expired Notices</span>
+        <span class="block text-2xl font-black text-slate-600 tracking-tight" data-testid="kpi-expired-alerts">
+          {{ expiredAlertsCount() }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Operational & Verification Guidance Notice -->
+  <div
+    role="note"
+    class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 text-xs text-slate-700 flex flex-wrap items-start justify-between gap-3 relative z-10"
+  >
+    <div class="flex items-start gap-2.5 max-w-3xl">
+      <div class="w-6 h-6 rounded-lg bg-sky-50 text-[#1976d2] flex items-center justify-center shrink-0 mt-0.5">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="space-y-0.5">
+        <p class="font-bold text-[#0a192f]">Verification & Expiry Standards (Fixed Demo Reference Time: 12:00 PM UTC)</p>
+        <p class="text-slate-500 leading-relaxed text-[11px]">
+          An active notice is not necessarily verified, and an expired notice must not look current. Unverified sources are strictly tagged as <strong>Not for publication</strong>. This interface is read-only demonstration data; no live public broadcasts or notifications are executed.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search and Filter Toolbar -->
+  <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3 w-full xl:w-auto flex-1">
+      <!-- Search Input -->
+      <div class="relative w-full sm:w-64">
+        <label for="alert-search" class="sr-only">Search by Alert ID, Title, or District</label>
+        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </span>
+        <input
+          id="alert-search"
+          type="text"
+          placeholder="Search Alert ID, title, or area..."
+          [value]="searchQuery()"
+          (input)="onSearch($event)"
+          class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent text-slate-800 placeholder-slate-400"
+        />
+      </div>
+
+      <!-- District Filter -->
+      <div class="w-full sm:w-auto">
+        <label for="district-filter" class="sr-only">Filter by District</label>
+        <select
+          id="district-filter"
+          [value]="districtFilter()"
+          (change)="onDistrictFilter($event)"
+          class="w-full sm:w-auto px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1976d2] text-slate-700 bg-white"
+        >
+          <option value="all">All Districts</option>
+          <option value="Colombo">Colombo</option>
+          <option value="Galle">Galle</option>
+          <option value="Kandy">Kandy</option>
+          <option value="Ratnapura">Ratnapura</option>
+          <option value="Kalutara">Kalutara</option>
+          <option value="Matara">Matara</option>
+        </select>
+      </div>
+
+      <!-- Active / Expired Status Filter -->
+      <div class="w-full sm:w-auto">
+        <label for="status-filter" class="sr-only">Filter by Status</label>
+        <select
+          id="status-filter"
+          [value]="statusFilter()"
+          (change)="onStatusFilter($event)"
+          class="w-full sm:w-auto px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1976d2] text-slate-700 bg-white"
+        >
+          <option value="all">All Statuses</option>
+          <option value="Active">Active Notices</option>
+          <option value="Expired">Expired Notices</option>
+        </select>
+      </div>
+
+      <!-- Reset Filters Button -->
+      @if (searchQuery() || districtFilter() !== 'all' || statusFilter() !== 'all') {
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-xs font-semibold text-sky-700 hover:text-sky-900 px-2 py-1 rounded hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-400"
+          data-testid="reset-filters-btn"
+        >
+          Reset Filters
+        </button>
+      }
+    </div>
+
+    <div class="text-xs font-medium text-slate-500">
+      Showing <span class="font-bold text-[#0a192f]">{{ filteredAlerts().length }}</span> of
+      <span class="font-bold text-[#0a192f]">{{ allAlerts().length }}</span> alerts (demo only)
+    </div>
+  </div>
+
+  <!-- Main Content Grid: Table (left) & Detail Panel (right: stacks on tablet/mobile below 1280px) -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start relative z-10 w-full min-w-0">
+    <!-- Alerts Queue Table Card (xl:col-span-7) -->
+    <div class="xl:col-span-7 bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden w-full min-w-0">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-[#0a192f] flex items-center gap-2">
+            <span>Disaster Alerts Queue</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800">
+              Demo Data
+            </span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Select a record to inspect verification state, source attribution, and validity period</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto w-full">
+        <table class="w-full text-left border-collapse text-xs" aria-label="Disaster alerts monitoring queue">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+              <th scope="col" class="py-3 px-4">Alert ID</th>
+              <th scope="col" class="py-3 px-4">Category & Title</th>
+              <th scope="col" class="py-3 px-4">District</th>
+              <th scope="col" class="py-3 px-4">Source & Verification</th>
+              <th scope="col" class="py-3 px-4">Expiry Status</th>
+              <th scope="col" class="py-3 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (alert of filteredAlerts(); track alert.id) {
+              <tr
+                (click)="selectAlert(alert.id)"
+                [class.bg-sky-50]="selectedAlert()?.id === alert.id"
+                [class.hover:bg-slate-50]="selectedAlert()?.id !== alert.id"
+                class="cursor-pointer transition-colors duration-150 focus:outline-none focus:bg-sky-50"
+                tabindex="0"
+                (keydown.enter)="selectAlert(alert.id)"
+                (keydown.space)="selectAlert(alert.id)"
+                [attr.aria-selected]="selectedAlert()?.id === alert.id"
+                [attr.data-testid]="'row-' + alert.id"
+              >
+                <!-- Alert ID -->
+                <td class="py-3 px-4 font-bold text-[#0a192f] whitespace-nowrap">
+                  <div class="flex items-center gap-1.5">
+                    @if (selectedAlert()?.id === alert.id) {
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#1976d2] shrink-0" aria-hidden="true"></span>
+                    }
+                    <span>{{ alert.id }}</span>
+                  </div>
+                </td>
+
+                <!-- Category & Title -->
+                <td class="py-3 px-4">
+                  <div class="font-semibold text-slate-800 line-clamp-1" [title]="alert.title">
+                    {{ alert.title }}
+                  </div>
+                  <span class="text-[11px] text-slate-500 font-medium">Type: {{ alert.category }}</span>
+                </td>
+
+                <!-- District -->
+                <td class="py-3 px-4 text-slate-700 whitespace-nowrap font-medium">
+                  {{ alert.district }}
+                </td>
+
+                <!-- Source & Verification State -->
+                <td class="py-3 px-4 whitespace-nowrap">
+                  <div class="text-[11px] text-slate-600 truncate max-w-[140px]" [title]="alert.source">
+                    {{ alert.source }}
+                  </div>
+                  @if (alert.verificationState === 'Verified source') {
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700">
+                      <svg class="w-3.5 h-3.5 text-sky-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                      Verified source
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                      Not for publication
+                    </span>
+                  }
+                </td>
+
+                <!-- Expiry Status (Separate text label: distinct styling for expired) -->
+                <td class="py-3 px-4 whitespace-nowrap">
+                  @if (isAlertActive(alert)) {
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      Active notice
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                      Expired notice
+                    </span>
+                  }
+                </td>
+
+                <!-- Action Button -->
+                <td class="py-3 px-4 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    (click)="selectAlert(alert.id); $event.stopPropagation()"
+                    [class.text-[#1976d2]]="selectedAlert()?.id === alert.id"
+                    [class.font-bold]="selectedAlert()?.id === alert.id"
+                    class="text-xs text-slate-500 hover:text-[#1976d2] focus:outline-none focus:underline"
+                    [attr.aria-label]="'View details for ' + alert.id"
+                  >
+                    View Details &rarr;
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="py-12 px-4 text-center">
+                  <div class="max-w-xs mx-auto space-y-2">
+                    <svg class="w-8 h-8 text-slate-300 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <p class="text-xs font-bold text-slate-700">No disaster alerts match the selected filters.</p>
+                    <p class="text-[11px] text-slate-500">Try clearing your search query or adjusting status and district options.</p>
+                    <button
+                      type="button"
+                      (click)="clearFilters()"
+                      class="mt-2 text-xs font-semibold text-[#1976d2] hover:underline focus:outline-none"
+                    >
+                      Reset All Filters
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Read-Only Alert Details Panel (xl:col-span-5) -->
+    <div class="xl:col-span-5 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-5 w-full min-w-0" aria-labelledby="detail-panel-heading">
+      @if (selectedAlert(); as current) {
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div>
+            <h2 id="detail-panel-heading" class="text-sm font-bold text-[#0a192f] flex items-center gap-2">
+              <span>Alert Dossier</span>
+              <span class="font-mono text-xs text-[#1976d2] bg-sky-50 px-2 py-0.5 rounded border border-sky-100" data-testid="detail-alert-id">
+                {{ current.id }}
+              </span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Read-only safety briefing & attribution record</p>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">Read-Only</span>
+        </div>
+
+        <!-- Separate Text Badges: Expiry Status & Source Verification State -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Expiry Text Label -->
+          @if (isAlertActive(current)) {
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200" data-testid="detail-expiry-status">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Active notice
+            </span>
+          } @else {
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200" data-testid="detail-expiry-status">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+              Expired notice
+            </span>
+          }
+
+          <!-- Verification State Text Label -->
+          @if (current.verificationState === 'Verified source') {
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200" data-testid="detail-verification-state">
+              <svg class="w-3.5 h-3.5 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Verified source
+            </span>
+          } @else {
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300" data-testid="detail-verification-state">
+              <svg class="w-3.5 h-3.5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              Unverified source · Not for publication
+            </span>
+          }
+        </div>
+
+        <!-- Prominent Warning Banner if Unverified -->
+        @if (current.verificationState === 'Unverified source') {
+          <div
+            role="alert"
+            class="p-3.5 rounded-xl bg-amber-50/95 border-2 border-amber-300 text-amber-950 text-xs space-y-1 shadow-xs"
+            data-testid="unverified-warning-banner"
+          >
+            <div class="flex items-center gap-1.5 font-bold text-amber-900">
+              <svg class="w-4 h-4 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span>Not for publication</span>
+            </div>
+            <p class="text-[11px] text-amber-900 leading-relaxed pl-5">
+              This draft notice originated from uncorroborated community observations. It has not completed multi-source verification and must not be published, broadcast, or quoted as official guidance.
+            </p>
+          </div>
+        }
+
+        <!-- Prominent Banner if Expired (Ensuring it does not look current) -->
+        @if (!isAlertActive(current)) {
+          <div
+            role="status"
+            class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs space-y-1 shadow-xs"
+            data-testid="expired-archive-banner"
+          >
+            <div class="flex items-center gap-1.5 font-bold text-slate-700">
+              <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Expired Notice · Historical Archive</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed pl-5">
+              This notice expired at {{ current.expiresDisplay }} (Reference time: 12:00 PM UTC). Conditions described in this entry may no longer be present.
+            </p>
+          </div>
+        }
+
+        <!-- Alert Core Meta Details -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
+          <div class="font-bold text-sm text-[#0a192f]">{{ current.title }}</div>
+          <div class="grid grid-cols-2 gap-2 text-slate-600 pt-1 border-t border-slate-200/60">
+            <div>
+              <span class="block text-[11px] text-slate-400">Affected District:</span>
+              <span class="font-semibold text-slate-800" data-testid="detail-district">{{ current.district }}</span>
+            </div>
+            <div>
+              <span class="block text-[11px] text-slate-400">Hazard Type:</span>
+              <span class="font-semibold text-slate-800">{{ current.category }}</span>
+            </div>
+            <div>
+              <span class="block text-[11px] text-slate-400">Publication Timestamp:</span>
+              <span class="font-medium text-slate-700">{{ current.publishedDisplay }}</span>
+            </div>
+            <div>
+              <span class="block text-[11px] text-slate-400">Validity Expiry:</span>
+              <span class="font-medium text-slate-700">{{ current.expiresDisplay }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Source Attribution Card -->
+        <div class="p-3.5 rounded-xl border border-sky-100 bg-[#fbfcfd] space-y-1.5 text-xs">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Source Attribution</span>
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-800" data-testid="detail-source">{{ current.source }}</span>
+            <span class="text-[11px] text-slate-500">Attribution logged</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            All records in this preview require explicit attribution to prevent unverified rumor proliferation during disaster events.
+          </p>
+        </div>
+
+        <!-- Situation Summary & Simulated Safety Notes -->
+        <div class="p-3.5 rounded-xl border border-slate-100 bg-white space-y-2 text-xs">
+          <div>
+            <span class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Situation Summary</span>
+            <p class="text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed text-xs">
+              {{ current.summary }}
+            </p>
+          </div>
+          <div>
+            <span class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Simulated Safety Guidance</span>
+            <p class="text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed text-xs">
+              {{ current.guidanceNotes }}
+            </p>
+            <span class="text-[10px] text-slate-400 block mt-1">* Guidance notes are synthetic demonstrations and not real emergency instructions.</span>
+          </div>
+        </div>
+
+        <!-- Disabled Broadcast Control (Visible disabled state as required by prompt) -->
+        <div class="space-y-1.5 pt-1">
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            title="Broadcast actions are inactive in this demo"
+            class="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed shadow-none focus:outline-none flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 2.829a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.167-9.238m7.824 2.167a1 1 0 111.414 1.414m-1.414-1.414L3 3m8.293 8.293l1.414 1.414" />
+            </svg>
+            <span>Broadcast Alert (Disabled in Demo)</span>
+          </button>
+          <p class="text-[10px] text-slate-400 text-center">
+            Live emergency broadcasting, siren triggers, and automated mass-messaging are disabled.
+          </p>
+        </div>
+      } @else {
+        <div class="py-12 text-center text-slate-400 text-xs">
+          Select an alert from the queue to inspect details.
+        </div>
+      }
+    </div>
+  </div>
+</div>

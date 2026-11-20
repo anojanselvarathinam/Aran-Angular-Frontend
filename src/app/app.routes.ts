@@ -10,6 +10,7 @@ import { PaymentsComponent } from './features/nearfix/payments/payments.componen
 import { RatingsReviewsComponent } from './features/administration/ratings-reviews/ratings-reviews.component';
 import { SosMonitoringComponent } from './features/rescuelink/sos-monitoring/sos-monitoring.component';
 import { ReliefRequestsComponent } from './features/rescuelink/relief-requests/relief-requests.component';
+import { DisasterAlertsComponent } from './features/rescuelink/disaster-alerts/disaster-alerts.component';
 
 export const devModeCanMatch: CanMatchFn = () => isDevMode();
 
@@ -59,6 +60,10 @@ export const routes: Routes = [
       {
         path: 'rescuelink/relief-requests',
         component: ReliefRequestsComponent,
+      },
+      {
+        path: 'rescuelink/disaster-alerts',
+        component: DisasterAlertsComponent,
       },
     ],
   },

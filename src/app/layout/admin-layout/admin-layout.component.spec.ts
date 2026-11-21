@@ -123,7 +123,7 @@ describe('AdminLayoutComponent', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('should render Dashboard, Service Bookings, Service Providers, Service Categories, Payments, Ratings & Reviews, Users & Approvals, Complaints & Disputes, SOS Monitoring, Relief Requests, Disaster Alerts, Donors & Volunteers, and Shelters & Inventory navigation links in sidebar', () => {
+  it('should render Dashboard, Service Bookings, Service Providers, Service Categories, Payments, Ratings & Reviews, Users & Approvals, Complaints & Disputes, Reports & Analytics, SOS Monitoring, Relief Requests, Disaster Alerts, Donors & Volunteers, and Shelters & Inventory navigation links in sidebar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('app-sidebar a'));
     const linkTexts = links.map((l) => l.textContent?.trim());
@@ -135,6 +135,7 @@ describe('AdminLayoutComponent', () => {
     expect(linkTexts).toContain('Ratings & Reviews');
     expect(linkTexts).toContain('Users & Approvals');
     expect(linkTexts).toContain('Complaints & Disputes');
+    expect(linkTexts).toContain('Reports & Analytics');
     expect(linkTexts).toContain('SOS Monitoring');
     expect(linkTexts).toContain('Relief Requests');
     expect(linkTexts).toContain('Disaster Alerts');

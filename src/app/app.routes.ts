@@ -9,6 +9,7 @@ import { ServiceCategoriesComponent } from './features/nearfix/service-categorie
 import { PaymentsComponent } from './features/nearfix/payments/payments.component';
 import { RatingsReviewsComponent } from './features/administration/ratings-reviews/ratings-reviews.component';
 import { UsersApprovalsComponent } from './features/aran/users/users-approvals.component';
+import { ComplaintsDisputesComponent } from './features/nearfix/complaints/complaints-disputes.component';
 import { SosMonitoringComponent } from './features/rescuelink/sos-management/sos-monitoring.component';
 import { ReliefRequestsComponent } from './features/rescuelink/relief/relief-requests.component';
 import { DisasterAlertsComponent } from './features/rescuelink/disaster-information/disaster-alerts.component';
@@ -59,6 +60,10 @@ export const routes: Routes = [
       {
         path: 'administration/users-approvals',
         component: UsersApprovalsComponent,
+      },
+      {
+        path: 'administration/complaints-disputes',
+        component: ComplaintsDisputesComponent,
       },
       {
         path: 'rescuelink/sos-monitoring',

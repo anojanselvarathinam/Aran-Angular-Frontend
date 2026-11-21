@@ -1,11 +1,11 @@
 <aside
-  class="admin-sidebar-surface fixed inset-y-0 left-0 z-50 w-64 bg-[#0a192f] text-slate-300 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:z-auto"
+  class="admin-sidebar-surface fixed inset-y-0 left-0 z-50 w-64 bg-[#0a192f] text-slate-300 flex flex-col justify-between transition-transform duration-300 ease-in-out xl:static xl:h-full xl:max-h-[100dvh] xl:translate-x-0 xl:z-auto"
   [class.translate-x-0]="isOpen"
   [class.-translate-x-full]="!isOpen"
   aria-label="Admin Sidebar Navigation"
 >
   <!-- Top Section / Branding -->
-  <div class="px-5 pt-6 pb-4">
+  <div class="px-5 pt-6 pb-4 shrink-0">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
         <!-- ARAN Ribbon Logo -->
@@ -27,11 +27,12 @@
         </div>
       </div>
 
-      <!-- Mobile Close Button -->
+      <!-- Mobile / Tablet Close Button -->
       <button
+        id="admin-sidebar-close-btn"
         type="button"
         (click)="onClose()"
-        class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"
+        class="xl:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"
         aria-label="Close navigation sidebar"
       >
         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -41,8 +42,8 @@
     </div>
   </div>
 
-  <!-- Navigation Groups -->
-  <nav class="flex-1 px-3 py-2 space-y-6 overflow-y-auto text-xs" aria-label="Main Administration Menu">
+  <!-- Navigation Groups with hidden visible scrollbar while preserving full scrollability -->
+  <nav class="sidebar-nav-scroll flex-1 min-h-0 px-3 py-2 space-y-6 overflow-y-auto text-xs" aria-label="Main Administration Menu">
     <!-- Standalone Dashboard Item (Active state when on /admin-preview) -->
     <div>
       <a
@@ -65,71 +66,66 @@
         Disaster Relief
       </div>
       <div class="space-y-0.5">
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Inactive – Page not yet built"
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400/60 cursor-not-allowed hover:bg-transparent text-left focus:outline-none"
+        <a
+          routerLink="/admin-preview/rescuelink/sos-monitoring"
+          routerLinkActive="!bg-[#1976d2] !text-white !font-semibold shadow-md shadow-blue-900/40"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 text-xs"
         >
           <!-- Antenna Icon -->
-          <svg class="w-4 h-4 text-slate-400/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.343 9.343c5.857-5.857 15.355-5.857 21.213 0" />
           </svg>
-          <span class="text-xs">SOS Monitoring</span>
-        </button>
+          <span>SOS Monitoring</span>
+        </a>
 
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Inactive – Page not yet built"
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400/60 cursor-not-allowed hover:bg-transparent text-left focus:outline-none"
+        <a
+          routerLink="/admin-preview/rescuelink/relief-requests"
+          routerLinkActive="!bg-[#1976d2] !text-white !font-semibold shadow-md shadow-blue-900/40"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 text-xs"
         >
-          <svg class="w-4 h-4 text-slate-400/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          <span class="text-xs">Relief Requests</span>
-        </button>
+          <span>Relief Requests</span>
+        </a>
 
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Inactive – Page not yet built"
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400/60 cursor-not-allowed hover:bg-transparent text-left focus:outline-none"
+        <a
+          routerLink="/admin-preview/rescuelink/disaster-alerts"
+          routerLinkActive="!bg-[#1976d2] !text-white !font-semibold shadow-md shadow-blue-900/40"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 text-xs"
         >
-          <svg class="w-4 h-4 text-slate-400/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
-          <span class="text-xs">Disaster Alerts</span>
-        </button>
+          <span>Disaster Alerts</span>
+        </a>
 
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Inactive – Page not yet built"
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400/60 cursor-not-allowed hover:bg-transparent text-left focus:outline-none"
+        <a
+          routerLink="/admin-preview/rescuelink/donors-volunteers"
+          routerLinkActive="!bg-[#1976d2] !text-white !font-semibold shadow-md shadow-blue-900/40"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 text-xs"
         >
-          <svg class="w-4 h-4 text-slate-400/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
           </svg>
-          <span class="text-xs">Donors & Volunteers</span>
-        </button>
+          <span>Donors & Volunteers</span>
+        </a>
 
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Inactive – Page not yet built"
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400/60 cursor-not-allowed hover:bg-transparent text-left focus:outline-none"
+        <a
+          routerLink="/admin-preview/rescuelink/shelters-inventory"
+          routerLinkActive="!bg-[#1976d2] !text-white !font-semibold shadow-md shadow-blue-900/40"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 text-xs"
         >
-          <svg class="w-4 h-4 text-slate-400/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
           </svg>
-          <span class="text-xs">Shelters & Inventory</span>
-        </button>
+          <span>Shelters & Inventory</span>
+        </a>
       </div>
     </div>
 
@@ -139,18 +135,17 @@
         NearFix – Nearby Services
       </div>
       <div class="space-y-0.5">
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Inactive – Page not yet built"
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400/60 cursor-not-allowed hover:bg-transparent text-left focus:outline-none"
+        <a
+          routerLink="/admin-preview/nearfix/providers"
+          routerLinkActive="!bg-[#1976d2] !text-white !font-semibold shadow-md shadow-blue-900/40"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 text-xs"
         >
-          <svg class="w-4 h-4 text-slate-400/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
           </svg>
-          <span class="text-xs">Service Providers</span>
-        </button>
+          <span>Service Providers</span>
+        </a>
 
         <a
           routerLink="/admin-preview/nearfix/bookings"
@@ -196,18 +191,17 @@
         Administration
       </div>
       <div class="space-y-0.5">
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Inactive – Page not yet built"
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400/60 cursor-not-allowed hover:bg-transparent text-left focus:outline-none"
+        <a
+          routerLink="/admin-preview/administration/users-approvals"
+          routerLinkActive="!bg-[#1976d2] !text-white !font-semibold shadow-md shadow-blue-900/40"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition duration-150 focus:outline-none focus:ring-2 focus:ring-sky-400 text-xs"
         >
-          <svg class="w-4 h-4 text-slate-400/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
           </svg>
-          <span class="text-xs">Users & Approvals</span>
-        </button>
+          <span>Users & Approvals</span>
+        </a>
 
         <button
           type="button"
@@ -278,7 +272,7 @@
   </nav>
 
   <!-- Bottom Wave Decoration -->
-  <div class="relative overflow-hidden h-20 pointer-events-none" aria-hidden="true">
+  <div class="relative overflow-hidden h-20 pointer-events-none shrink-0" aria-hidden="true">
     <svg viewBox="0 0 260 80" class="absolute bottom-0 left-0 w-full h-full text-blue-900/40" preserveAspectRatio="none" fill="currentColor">
       <path d="M0 45 C 50 15, 120 70, 180 35 C 220 15, 250 50, 260 40 L 260 80 L 0 80 Z" />
       <path d="M0 60 C 60 40, 140 75, 200 55 C 230 45, 250 65, 260 60 L 260 80 L 0 80 Z" fill="#0072ce" opacity="0.25" />

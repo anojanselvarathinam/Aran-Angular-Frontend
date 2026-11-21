@@ -4,9 +4,16 @@ import { LoginComponent } from './features/authentication/login/login.component'
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { DashboardOverviewComponent } from './features/dashboard/dashboard-overview.component';
 import { ServiceBookingDetailComponent } from './features/nearfix/bookings/service-booking-detail.component';
+import { ServiceProvidersComponent } from './features/nearfix/providers/service-providers.component';
 import { ServiceCategoriesComponent } from './features/nearfix/service-categories/service-categories.component';
 import { PaymentsComponent } from './features/nearfix/payments/payments.component';
 import { RatingsReviewsComponent } from './features/administration/ratings-reviews/ratings-reviews.component';
+import { UsersApprovalsComponent } from './features/aran/users/users-approvals.component';
+import { SosMonitoringComponent } from './features/rescuelink/sos-management/sos-monitoring.component';
+import { ReliefRequestsComponent } from './features/rescuelink/relief/relief-requests.component';
+import { DisasterAlertsComponent } from './features/rescuelink/disaster-information/disaster-alerts.component';
+import { DonorsVolunteersComponent } from './features/rescuelink/donations/donors-volunteers.component';
+import { SheltersInventoryComponent } from './features/rescuelink/shelters/shelters-inventory.component';
 
 export const devModeCanMatch: CanMatchFn = () => isDevMode();
 
@@ -34,6 +41,10 @@ export const routes: Routes = [
         component: ServiceBookingDetailComponent,
       },
       {
+        path: 'nearfix/providers',
+        component: ServiceProvidersComponent,
+      },
+      {
         path: 'nearfix/categories',
         component: ServiceCategoriesComponent,
       },
@@ -44,6 +55,30 @@ export const routes: Routes = [
       {
         path: 'administration/ratings-reviews',
         component: RatingsReviewsComponent,
+      },
+      {
+        path: 'administration/users-approvals',
+        component: UsersApprovalsComponent,
+      },
+      {
+        path: 'rescuelink/sos-monitoring',
+        component: SosMonitoringComponent,
+      },
+      {
+        path: 'rescuelink/relief-requests',
+        component: ReliefRequestsComponent,
+      },
+      {
+        path: 'rescuelink/disaster-alerts',
+        component: DisasterAlertsComponent,
+      },
+      {
+        path: 'rescuelink/donors-volunteers',
+        component: DonorsVolunteersComponent,
+      },
+      {
+        path: 'rescuelink/shelters-inventory',
+        component: SheltersInventoryComponent,
       },
     ],
   },

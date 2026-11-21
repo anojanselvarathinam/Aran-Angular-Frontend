@@ -1,0 +1,642 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+  <!-- Decorative Background Wave across top-right -->
+  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0" aria-hidden="true">
+    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
+      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd" opacity="0.4" />
+      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8" opacity="0.25" />
+    </svg>
+  </div>
+
+  <!-- Page Header -->
+  <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+        <!-- Box / Relief Icon -->
+        <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f]">
+            Relief Requests
+          </h1>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+            Proposed workflow · Demo data only
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
+          Review essential needs and coordinate donated relief. Free, non-commercial community intake.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 Summary KPI Cards (Derived from fixtures: 2x2 grid on tablet/compact viewports, 4 across on 2xl) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
+    <!-- Card 1: Total Requests -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-slate-500">Total Requests</span>
+        <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-total-requests">
+          {{ totalRequestsCount() }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Card 2: Pending -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-slate-500">Pending</span>
+        <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-pending">
+          {{ pendingCount() }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Card 3: In Coordination -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-slate-500">In Coordination</span>
+        <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-in-coordination">
+          {{ inCoordinationCount() }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Card 4: Fulfilled -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+      <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+        <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-slate-500">Fulfilled</span>
+        <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-fulfilled">
+          {{ fulfilledCount() }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search and Filter Toolbar -->
+  <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-3 w-full xl:w-auto flex-1">
+      <!-- Search Input -->
+      <div class="relative w-full sm:w-60">
+        <label for="request-search" class="sr-only">Search by Request ID, District, or Need</label>
+        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </span>
+        <input
+          id="request-search"
+          type="text"
+          placeholder="Search Request ID (e.g. RR-1001)..."
+          [value]="searchQuery()"
+          (input)="onSearch($event)"
+          class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent text-slate-800 placeholder-slate-400"
+        />
+      </div>
+
+      <!-- Status Filter -->
+      <div class="w-full sm:w-auto">
+        <label for="status-filter" class="sr-only">Filter by Status</label>
+        <select
+          id="status-filter"
+          [value]="statusFilter()"
+          (change)="onStatusFilter($event)"
+          class="w-full sm:w-auto px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1976d2] text-slate-700 bg-white"
+        >
+          <option value="all">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="In Coordination">In Coordination</option>
+          <option value="Fulfilled">Fulfilled</option>
+        </select>
+      </div>
+
+      <!-- Need Type Filter -->
+      <div class="w-full sm:w-auto">
+        <label for="need-type-filter" class="sr-only">Filter by Need Type</label>
+        <select
+          id="need-type-filter"
+          [value]="needTypeFilter()"
+          (change)="onNeedTypeFilter($event)"
+          class="w-full sm:w-auto px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1976d2] text-slate-700 bg-white"
+        >
+          <option value="all">All Needs</option>
+          <option value="Food & Water">Food & Water</option>
+          <option value="Blankets & Bedding">Blankets & Bedding</option>
+          <option value="Medical Supplies">Medical Supplies</option>
+          <option value="Dry Rations">Dry Rations</option>
+          <option value="Water & Sanitation">Water & Sanitation</option>
+        </select>
+      </div>
+
+      <!-- District Filter -->
+      <div class="w-full sm:w-auto">
+        <label for="district-filter" class="sr-only">Filter by District</label>
+        <select
+          id="district-filter"
+          [value]="districtFilter()"
+          (change)="onDistrictFilter($event)"
+          class="w-full sm:w-auto px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1976d2] text-slate-700 bg-white"
+        >
+          <option value="all">All Districts</option>
+          <option value="Colombo">Colombo</option>
+          <option value="Galle">Galle</option>
+          <option value="Kandy">Kandy</option>
+          <option value="Kalutara">Kalutara</option>
+          <option value="Ratnapura">Ratnapura</option>
+        </select>
+      </div>
+
+      <!-- Reset Filters Button -->
+      @if (searchQuery() || statusFilter() !== 'all' || needTypeFilter() !== 'all' || districtFilter() !== 'all') {
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-xs font-semibold text-sky-700 hover:text-sky-900 px-2 py-1 rounded hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-400"
+          data-testid="reset-filters-btn"
+        >
+          Reset Filters
+        </button>
+      }
+    </div>
+
+    <div class="text-xs font-medium text-slate-500">
+      Total: <span class="font-bold text-[#0a192f]">{{ filteredRequests().length }}</span> of
+      <span class="font-bold text-[#0a192f]">{{ allRequests().length }}</span> requests (demo only)
+    </div>
+  </div>
+
+  <!-- Main Content Grid: Table (left) & Detail Panel (right: stacks vertically on tablet/mobile below 1280px) -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start relative z-10 w-full min-w-0">
+    <!-- Relief Requests Table Card (xl:col-span-7) -->
+    <div class="xl:col-span-7 bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden w-full min-w-0">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-[#0a192f] flex items-center gap-2">
+            <span>Relief Requests</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800">
+              Demo Data
+            </span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Select a row to inspect itemized needs, receipts, and pending handovers</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto w-full">
+        <table class="w-full text-left border-collapse text-xs" aria-label="Community relief requests queue">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+              <th scope="col" class="py-3 px-4">Request ID</th>
+              <th scope="col" class="py-3 px-4">Needed Items</th>
+              <th scope="col" class="py-3 px-4">Area (District)</th>
+              <th scope="col" class="py-3 px-4">Quantity</th>
+              <th scope="col" class="py-3 px-4">Status</th>
+              <th scope="col" class="py-3 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (req of filteredRequests(); track req.id) {
+              <tr
+                (click)="selectRequest(req.id)"
+                [class.bg-sky-50]="selectedRequest()?.id === req.id"
+                [class.hover:bg-slate-50]="selectedRequest()?.id !== req.id"
+                class="cursor-pointer transition-colors duration-150 focus:outline-none focus:bg-sky-50"
+                tabindex="0"
+                (keydown.enter)="selectRequest(req.id)"
+                (keydown.space)="selectRequest(req.id)"
+                [attr.aria-selected]="selectedRequest()?.id === req.id"
+                [attr.data-testid]="'row-' + req.id"
+              >
+                <!-- ID -->
+                <td class="py-3 px-4 font-bold text-[#0a192f] whitespace-nowrap">
+                  <div class="flex items-center gap-1.5">
+                    @if (selectedRequest()?.id === req.id) {
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#1976d2] shrink-0" aria-hidden="true"></span>
+                    }
+                    <span>{{ req.id }}</span>
+                  </div>
+                </td>
+
+                <!-- Needed Items / Category -->
+                <td class="py-3 px-4 font-medium text-slate-800 whitespace-nowrap">
+                  <div class="flex items-center gap-2">
+                    <!-- Category Icon -->
+                    @if (req.category === 'Food & Water' || req.category === 'Dry Rations') {
+                      <svg class="w-4 h-4 text-sky-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                      </svg>
+                    } @else if (req.category === 'Medical Supplies') {
+                      <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    } @else {
+                      <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                      </svg>
+                    }
+                    <span>{{ req.category }}</span>
+                  </div>
+                </td>
+
+                <!-- Area (District) -->
+                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">
+                  <div class="flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    </svg>
+                    <span>{{ req.district }}</span>
+                  </div>
+                </td>
+
+                <!-- Quantity (Distinct units preserved!) -->
+                <td class="py-3 px-4 text-slate-700 whitespace-nowrap font-medium" [title]="getItemSummary(req.items)">
+                  {{ getItemSummary(req.items) }}
+                </td>
+
+                <!-- Status -->
+                <td class="py-3 px-4 whitespace-nowrap">
+                  @if (req.status === 'Pending') {
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                      Pending
+                    </span>
+                  } @else if (req.status === 'In Coordination') {
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                      In Coordination
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      Fulfilled
+                    </span>
+                  }
+                </td>
+
+                <!-- Action Button -->
+                <td class="py-3 px-4 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    (click)="selectRequest(req.id); $event.stopPropagation()"
+                    [class.text-[#1976d2]]="selectedRequest()?.id === req.id"
+                    [class.font-bold]="selectedRequest()?.id === req.id"
+                    class="text-xs text-slate-500 hover:text-[#1976d2] focus:outline-none focus:underline"
+                    [attr.aria-label]="'View details for ' + req.id"
+                  >
+                    View Details &rarr;
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="py-12 px-4 text-center">
+                  <div class="max-w-xs mx-auto space-y-2">
+                    <svg class="w-8 h-8 text-slate-300 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <p class="text-xs font-bold text-slate-700">No requests match the selected filters.</p>
+                    <p class="text-[11px] text-slate-500">Try clearing your search query or adjusting status and district options.</p>
+                    <button
+                      type="button"
+                      (click)="clearFilters()"
+                      class="mt-2 text-xs font-semibold text-[#1976d2] hover:underline focus:outline-none"
+                    >
+                      Reset All Filters
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Read-Only Request Details Panel (xl:col-span-5) -->
+    <div class="xl:col-span-5 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-5 w-full min-w-0" aria-labelledby="detail-panel-heading">
+      @if (selectedRequest(); as current) {
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div>
+            <h2 id="detail-panel-heading" class="text-sm font-bold text-[#0a192f] flex items-center gap-2">
+              <span>Request Dossier</span>
+              <span class="font-mono text-xs text-[#1976d2] bg-sky-50 px-2 py-0.5 rounded border border-sky-100" data-testid="detail-request-id">
+                {{ current.id }}
+              </span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Read-only community intake specification</p>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">Read-Only</span>
+        </div>
+
+        <!-- Operational Boundary Disclaimer -->
+        <div
+          role="note"
+          class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 text-slate-700 text-xs space-y-1 shadow-xs"
+        >
+          <div class="flex items-start gap-2 font-bold text-[#0a192f]">
+            <svg class="w-4 h-4 text-[#1976d2] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Proposed Community Relief Workflow · Demo Only</span>
+          </div>
+          <p class="text-[11px] leading-relaxed text-slate-600 pl-6">
+            Relief coordination is free, non-commercial, and community-driven. No agency or NGO involvement is implied. Beneficiary identities and exact private locations are withheld for privacy.
+          </p>
+        </div>
+
+        <!-- General Request Metadata -->
+        <div class="grid grid-cols-2 gap-2 text-xs p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div>
+            <span class="text-slate-500 block text-[11px]">Area & Community Point:</span>
+            <span class="font-semibold text-slate-800">{{ current.district }} ({{ current.communityLabel }})</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[11px]">Submission Time:</span>
+            <span class="font-semibold text-slate-800">{{ current.submissionDate }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[11px]">Primary Category:</span>
+            <span class="font-semibold text-slate-800">{{ current.category }}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[11px]">Fulfillment Status:</span>
+            <span
+              class="font-semibold"
+              [class.text-amber-700]="current.status === 'Pending'"
+              [class.text-sky-700]="current.status === 'In Coordination'"
+              [class.text-emerald-700]="current.status === 'Fulfilled'"
+              data-testid="detail-request-status"
+            >
+              {{ current.status }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Itemized Needs Breakdown (Units Kept Strictly Separate!) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-[#0a192f] uppercase tracking-wider">
+              Itemized Need Breakdown
+            </h3>
+            <span class="text-[11px] text-slate-500">Units tracked independently</span>
+          </div>
+
+          @for (item of current.items; track item.name) {
+            <div class="p-3.5 rounded-xl border border-slate-200/80 bg-[#fbfcfd] space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">{{ item.name }}</span>
+                <span class="text-[11px] text-slate-500">Unit: <strong class="text-slate-700">{{ item.unit }}</strong></span>
+              </div>
+
+              <!-- 3 Column Metrics: Requested / Confirmed Received / Still Needed -->
+              <div class="grid grid-cols-3 gap-2 text-center bg-white p-2 rounded-lg border border-slate-100">
+                <div class="p-1">
+                  <span class="block text-[10px] text-slate-500 uppercase font-semibold">Requested</span>
+                  <span class="text-xs font-bold text-slate-800" data-testid="item-requested">
+                    {{ item.requested }} {{ item.unit }}
+                  </span>
+                </div>
+                <div class="p-1 border-x border-slate-100">
+                  <span class="block text-[10px] text-emerald-700 uppercase font-semibold">Confirmed Received</span>
+                  <span class="text-xs font-bold text-emerald-700" data-testid="item-confirmed">
+                    {{ item.confirmedReceived }} {{ item.unit }}
+                  </span>
+                </div>
+                <div class="p-1">
+                  <span class="block text-[10px] text-rose-700 uppercase font-semibold">Still Needed</span>
+                  <span class="text-xs font-black text-rose-700" data-testid="item-still-needed">
+                    {{ calculateStillNeeded(item) }} {{ item.unit }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Progress bar -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-[10px] text-slate-500">
+                  <span>{{ calculateConfirmedPercentage(item) }}% confirmed received</span>
+                  <span>{{ calculateStillNeeded(item) }} {{ item.unit }} remaining</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                  <div
+                    class="h-1.5 rounded-full transition-all duration-300"
+                    [class.bg-emerald-500]="calculateConfirmedPercentage(item) === 100"
+                    [class.bg-[#1976d2]]="calculateConfirmedPercentage(item) < 100"
+                    [style.width.%]="calculateConfirmedPercentage(item)"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Receiver Confirmation Pending Handover Alert (If applicable) -->
+              @if (item.pendingHandover && item.pendingHandover > 0) {
+                <div
+                  role="status"
+                  class="mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200/90 text-[11px] text-amber-900 space-y-1"
+                  data-testid="pending-handover-alert"
+                >
+                  <div class="flex items-center gap-1.5 font-bold text-amber-900">
+                    <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span>Donor-Reported Handover: {{ item.pendingHandover }} {{ item.unit }}</span>
+                    <span class="ml-auto px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                      Receiver confirmation pending
+                    </span>
+                  </div>
+                  <p class="text-[10px] text-amber-800 leading-tight">
+                    * Receiver confirmation pending does not reduce remaining need until confirmed by recipient.
+                  </p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Simulated Donor Handover Dossier (If present) -->
+        @if (current.donorHandovers && current.donorHandovers.length > 0) {
+          <div class="p-3.5 rounded-xl border border-sky-100 bg-[#f0f7ff] space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-[#0a192f]">
+              <div class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Direct Donations Awaiting Confirmation</span>
+              </div>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">
+                Pending Verification
+              </span>
+            </div>
+
+            @for (handover of current.donorHandovers; track handover.donorId) {
+              <div class="text-xs bg-white p-2.5 rounded-lg border border-sky-100 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-500 text-[11px]">Donor Reference: <strong>{{ handover.donorId }}</strong></span>
+                  <span class="text-slate-400 text-[10px]">{{ handover.reportedAt }}</span>
+                </div>
+                <div class="font-semibold text-slate-800">
+                  {{ handover.quantity }} {{ handover.unit }} &rarr; {{ handover.destination }}
+                </div>
+                <div class="text-[11px] text-amber-800 font-medium">
+                  Status: Receiver confirmation pending (need not yet decremented)
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Intake Observations & Notes -->
+        <div class="p-3.5 rounded-xl border border-slate-100 bg-[#fbfcfd] space-y-1 text-xs">
+          <span class="text-slate-500 font-semibold block text-[11px]">Community Triage Notes:</span>
+          <p class="text-slate-700 bg-white p-2.5 rounded-lg border border-slate-100 leading-relaxed text-xs">
+            {{ current.notes }}
+          </p>
+        </div>
+
+        <!-- Read-Only Notice -->
+        <div class="text-[11px] text-slate-400 border-t border-slate-100 pt-3 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Read-only administrative view. No stock allocation or real-world dispatch triggers are executed from this preview.</span>
+        </div>
+      } @else {
+        <div class="py-12 text-center text-slate-400 text-xs">
+          Select a relief request from the queue to inspect item details.
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Simulated Bottom Row: Recent Coordination Activity & Relief Needs Analysis -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 relative z-10 w-full min-w-0">
+    <!-- Card 1: Recent Coordination Activity (xl:col-span-6) -->
+    <div class="xl:col-span-6 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4 w-full min-w-0">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <h3 class="text-sm font-bold text-[#0a192f]">Recent Coordination Activity</h3>
+        </div>
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-100">
+          Simulated · Demo
+        </span>
+      </div>
+
+      <div class="space-y-3">
+        @for (act of simulatedActivities; track act.id) {
+          <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+            @if (act.type === 'fulfilled') {
+              <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+            } @else if (act.type === 'coordination') {
+              <div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+            } @else {
+              <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+              </div>
+            }
+            <div class="flex-1">
+              <p class="font-medium text-slate-800">{{ act.description }}</p>
+              <span class="text-[11px] text-slate-400 mt-0.5 block">{{ act.timestamp }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Card 2: Relief Needs Analysis (Units Kept Strictly Separate!) (xl:col-span-6) -->
+    <div class="xl:col-span-6 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4 w-full min-w-0">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <h3 class="text-sm font-bold text-[#0a192f]">Relief Needs Analysis</h3>
+        </div>
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-100">
+          Simulated · Demo Data
+        </span>
+      </div>
+
+      <p class="text-xs text-slate-500">
+        Aggregated from confirmed received community deliveries. Items and units are tracked independently.
+      </p>
+
+      <div class="space-y-3.5">
+        <!-- Item 1: Dry Ration Food Packs -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <span>Dry Ration Food Packs</span>
+            <span class="text-slate-500">60 of 100 received (40 packs still needed)</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="bg-[#1976d2] h-2 rounded-full" style="width: 60%"></div>
+          </div>
+        </div>
+
+        <!-- Item 2: Thermal Blankets -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <span>Thermal Blankets</span>
+            <span class="text-slate-500">5 of 20 received (15 blankets still needed)</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="bg-[#1976d2] h-2 rounded-full" style="width: 25%"></div>
+          </div>
+        </div>
+
+        <!-- Item 3: Medicine Packs -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <span>First Aid Medicine Packs</span>
+            <span class="text-emerald-700 font-bold">5 of 5 received (Fulfilled)</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="bg-emerald-500 h-2 rounded-full" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Item 4: Drinking Water -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <span>Drinking Water (5L bottles)</span>
+            <span class="text-slate-500">30 of 60 received (30 bottles still needed)</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="bg-[#1976d2] h-2 rounded-full" style="width: 50%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

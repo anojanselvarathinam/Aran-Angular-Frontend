@@ -1,0 +1,271 @@
+import { Component, computed, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+export type ProviderTabFilter = 'all' | 'queue' | 'verified' | 're-verification';
+
+export interface EvidenceCheck {
+  id: string;
+  name: string;
+  status: 'Complete' | 'Under Review' | 'Action Needed';
+  details: string;
+}
+
+export interface ServiceProvider {
+  id: string;
+  name: string;
+  category: string;
+  declaredArea: string;
+  availability: string;
+  submittedOn: string;
+  status: 'Under Review' | 'Documents Pending' | 'Verified' | 'Re-Verification';
+  tabGroup: 'queue' | 'verified' | 're-verification';
+  evidenceChecks: EvidenceCheck[];
+}
+
+function createDefaultEvidence(status: ServiceProvider['status']): EvidenceCheck[] {
+  if (status === 'Verified') {
+    return [
+      { id: 'nic-front', name: 'NIC (Front)', status: 'Complete', details: 'Front ID photo verified' },
+      { id: 'nic-back', name: 'NIC (Back)', status: 'Complete', details: 'Back barcode & issue date verified' },
+      { id: 'service-cert', name: 'Service Certificate', status: 'Complete', details: 'NVQ Level 4 certificate validated' },
+      { id: 'work-sample', name: 'Work Sample', status: 'Complete', details: 'Installation portfolio approved' },
+    ];
+  } else if (status === 'Documents Pending') {
+    return [
+      { id: 'nic-front', name: 'NIC (Front)', status: 'Complete', details: 'Front ID photo submitted' },
+      { id: 'nic-back', name: 'NIC (Back)', status: 'Action Needed', details: 'Reverse side missing or unreadable' },
+      { id: 'service-cert', name: 'Service Certificate', status: 'Complete', details: 'Trade qualification submitted' },
+      { id: 'work-sample', name: 'Work Sample', status: 'Action Needed', details: 'Clear job photograph required' },
+    ];
+  } else if (status === 'Re-Verification') {
+    return [
+      { id: 'nic-front', name: 'NIC (Front)', status: 'Complete', details: 'Identity on file' },
+      { id: 'nic-back', name: 'NIC (Back)', status: 'Complete', details: 'Identity on file' },
+      { id: 'service-cert', name: 'Service Certificate', status: 'Action Needed', details: 'Annual trade license renewal due' },
+      { id: 'work-sample', name: 'Work Sample', status: 'Complete', details: 'Previous job history on file' },
+    ];
+  } else {
+    // Under Review
+    return [
+      { id: 'nic-front', name: 'NIC (Front)', status: 'Complete', details: 'Document uploaded' },
+      { id: 'nic-back', name: 'NIC (Back)', status: 'Complete', details: 'Document uploaded' },
+      { id: 'service-cert', name: 'Service Certificate', status: 'Under Review', details: 'Credential validation pending' },
+      { id: 'work-sample', name: 'Work Sample', status: 'Complete', details: 'Work photograph submitted' },
+    ];
+  }
+}
+
+function generateDemoProviders(): ServiceProvider[] {
+  const primaryProviders: ServiceProvider[] = [
+    // Queue items (12 in total)
+    {
+      id: 'SP-2031',
+      name: 'Nimal Perera',
+      category: 'Plumbing',
+      declaredArea: 'Colombo District (Colombo 01-15)',
+      availability: 'Mon - Sat (8:00 AM - 6:00 PM)',
+      submittedOn: 'Today, 09:40 AM',
+      status: 'Under Review',
+      tabGroup: 'queue',
+      evidenceChecks: createDefaultEvidence('Under Review'),
+    },
+    {
+      id: 'SP-2032',
+      name: 'Kavinda Silva',
+      category: 'Electrical',
+      declaredArea: 'Dehiwala-Mount Lavinia & Moratuwa',
+      availability: 'Mon - Fri (9:00 AM - 5:00 PM)',
+      submittedOn: 'Today, 09:15 AM',
+      status: 'Documents Pending',
+      tabGroup: 'queue',
+      evidenceChecks: createDefaultEvidence('Documents Pending'),
+    },
+    {
+      id: 'SP-2033',
+      name: 'Sahan Fernando',
+      category: 'AC Servicing',
+      declaredArea: 'Kotte & Battaramulla Zone',
+      availability: '24/7 Emergency Response',
+      submittedOn: 'Yesterday, 05:20 PM',
+      status: 'Under Review',
+      tabGroup: 'queue',
+      evidenceChecks: createDefaultEvidence('Under Review'),
+    },
+    {
+      id: 'SP-2034',
+      name: 'Dinesh Bandara',
+      category: 'Carpentry',
+      declaredArea: 'Kaduwela & Malabe Suburbs',
+      availability: 'Mon - Sat (7:30 AM - 5:00 PM)',
+      submittedOn: 'Yesterday, 02:10 PM',
+      status: 'Under Review',
+      tabGroup: 'queue',
+      evidenceChecks: createDefaultEvidence('Under Review'),
+    },
+    {
+      id: 'SP-2035',
+      name: 'Ruwan Jayawardena',
+      category: 'Locksmith',
+      declaredArea: 'Colombo North & Kelaniya',
+      availability: 'Daily (7:00 AM - 9:00 PM)',
+      submittedOn: '2 days ago',
+      status: 'Documents Pending',
+      tabGroup: 'queue',
+      evidenceChecks: createDefaultEvidence('Documents Pending'),
+    },
+    {
+      id: 'SP-2036',
+      name: 'Pradeep Kumara',
+      category: 'Vehicle Repair',
+      declaredArea: 'Maharagama & Nugegoda',
+      availability: 'Mon - Sat (8:30 AM - 6:00 PM)',
+      submittedOn: '3 days ago',
+      status: 'Under Review',
+      tabGroup: 'queue',
+      evidenceChecks: createDefaultEvidence('Under Review'),
+    },
+  ];
+
+  // Fill remainder of Verification Queue to match 12
+  const queueTrades = ['Plumbing', 'Electrical', 'AC Servicing', 'Carpentry', 'Locksmith', 'Vehicle Repair'];
+  const queueNames = ['Sunil Fonseka', 'Mahesh Rathnayake', 'Anura Dissanayake', 'Chathura Mendis', 'Roshan Wickrama', 'Chaminda Peiris'];
+  for (let i = 0; i < 6; i++) {
+    primaryProviders.push({
+      id: `SP-20${37 + i}`,
+      name: queueNames[i],
+      category: queueTrades[i % queueTrades.length],
+      declaredArea: 'Western Province Area',
+      availability: 'Weekdays (8:00 AM - 6:00 PM)',
+      submittedOn: `${4 + i} days ago`,
+      status: i % 2 === 0 ? 'Under Review' : 'Documents Pending',
+      tabGroup: 'queue',
+      evidenceChecks: createDefaultEvidence(i % 2 === 0 ? 'Under Review' : 'Documents Pending'),
+    });
+  }
+
+  // Add 49 Verified Providers (matching reference verified count)
+  const verifiedNames = [
+    'Suneth Jayasinghe', 'Kasun Alwis', 'Lakshan Gunasekara', 'Tharaka Senanayake',
+    'Nuwan Abeyratne', 'Gayan Rajapaksha', 'Buddhika Samaranayake', 'Asanka Wijesinghe',
+  ];
+  for (let i = 0; i < 49; i++) {
+    const trade = queueTrades[i % queueTrades.length];
+    const name = verifiedNames[i % verifiedNames.length] + (i >= 8 ? ` (${i + 1})` : '');
+    primaryProviders.push({
+      id: `SP-10${(i + 1).toString().padStart(2, '0')}`,
+      name,
+      category: trade,
+      declaredArea: 'Colombo & Greater Suburbs',
+      availability: 'Mon - Sat (8:00 AM - 6:00 PM)',
+      submittedOn: 'Verified',
+      status: 'Verified',
+      tabGroup: 'verified',
+      evidenceChecks: createDefaultEvidence('Verified'),
+    });
+  }
+
+  // Add 7 Re-Verification Providers (matching reference re-verification count)
+  const reVerifyNames = [
+    'Rohan Gunawardena', 'Malith Perera', 'Isuru Dananjaya', 'Suranga Liyanage',
+    'Janaka Ekanayake', 'Nalaka Wickramasinghe', 'Sujith Chamara'
+  ];
+  for (let i = 0; i < 7; i++) {
+    primaryProviders.push({
+      id: `SP-30${(i + 1).toString().padStart(2, '0')}`,
+      name: reVerifyNames[i],
+      category: queueTrades[i % queueTrades.length],
+      declaredArea: 'Gampaha & Colombo North',
+      availability: 'Mon - Sun (8:00 AM - 7:00 PM)',
+      submittedOn: 'Renewal Pending',
+      status: 'Re-Verification',
+      tabGroup: 're-verification',
+      evidenceChecks: createDefaultEvidence('Re-Verification'),
+    });
+  }
+
+  return primaryProviders;
+}
+
+@Component({
+  selector: 'app-service-providers',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './service-providers.component.html',
+  styleUrl: './service-providers.component.css',
+})
+export class ServiceProvidersComponent {
+  readonly providers = signal<ServiceProvider[]>(generateDemoProviders());
+
+  // Filter signals
+  readonly activeTabFilter = signal<ProviderTabFilter>('queue');
+  readonly searchQuery = signal<string>('');
+  readonly selectedCategory = signal<string>('all');
+
+  // Selected provider for evidence review
+  readonly selectedProviderId = signal<string>('SP-2031');
+
+  // Derived KPI Counts
+  readonly totalProvidersCount = computed(() => this.providers().length);
+  readonly queueCount = computed(() => this.providers().filter((p) => p.tabGroup === 'queue').length);
+  readonly verifiedCount = computed(() => this.providers().filter((p) => p.tabGroup === 'verified').length);
+  readonly reVerificationCount = computed(() => this.providers().filter((p) => p.tabGroup === 're-verification').length);
+
+  // Filtered providers list
+  readonly filteredProviders = computed(() => {
+    const tab = this.activeTabFilter();
+    const query = this.searchQuery().trim().toLowerCase();
+    const cat = this.selectedCategory();
+
+    return this.providers().filter((provider) => {
+      // Tab group match
+      if (tab !== 'all' && provider.tabGroup !== tab) {
+        return false;
+      }
+      // Category match
+      if (cat !== 'all' && provider.category !== cat) {
+        return false;
+      }
+      // Search query match
+      if (query) {
+        const matchesName = provider.name.toLowerCase().includes(query);
+        const matchesId = provider.id.toLowerCase().includes(query);
+        const matchesArea = provider.declaredArea.toLowerCase().includes(query);
+        const matchesCategory = provider.category.toLowerCase().includes(query);
+        if (!matchesName && !matchesId && !matchesArea && !matchesCategory) {
+          return false;
+        }
+      }
+      return true;
+    });
+  });
+
+  // Selected provider details
+  readonly selectedProvider = computed(() => {
+    const id = this.selectedProviderId();
+    const match = this.providers().find((p) => p.id === id);
+    if (match) {
+      return match;
+    }
+    // Fallback to first filtered or first overall
+    const filtered = this.filteredProviders();
+    return filtered.length > 0 ? filtered[0] : this.providers()[0];
+  });
+
+  selectTab(tab: ProviderTabFilter): void {
+    this.activeTabFilter.set(tab);
+  }
+
+  selectProvider(id: string): void {
+    this.selectedProviderId.set(id);
+  }
+
+  onSearch(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.searchQuery.set(value);
+  }
+
+  onCategorySelect(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.selectedCategory.set(value);
+  }
+}

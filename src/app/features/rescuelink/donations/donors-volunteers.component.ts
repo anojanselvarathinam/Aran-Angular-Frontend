@@ -1,5 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
 
 export type ActiveTab = 'donations' | 'volunteers';
 export type DonationStatus = 'Accepted' | 'Pending Review' | 'Closed';
@@ -45,6 +46,8 @@ export interface VolunteerAssignment {
   styleUrl: './donors-volunteers.component.css',
 })
 export class DonorsVolunteersComponent {
+  readonly themeService = inject(ThemeSettingsService);
+
   // Tab State: 'donations' | 'volunteers'
   readonly activeTab = signal<ActiveTab>('donations');
 

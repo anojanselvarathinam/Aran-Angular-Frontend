@@ -214,7 +214,7 @@
               (click)="selectProvider(p.id)"
               class="cursor-pointer transition-colors"
               [ngClass]="{
-                'bg-sky-50/80': selectedProviderId() === p.id,
+                'bg-sky-50/80 selected-row': selectedProviderId() === p.id,
                 'hover:bg-slate-50/60': selectedProviderId() !== p.id
               }"
             >
@@ -327,9 +327,9 @@
         <!-- 4 Evidence Items Cards -->
         <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           @for (check of provider.evidenceChecks; track check.id) {
-            <div class="p-3 sm:p-4 rounded-xl border border-sky-100/80 bg-slate-50/60 flex flex-col justify-between space-y-2">
+            <div class="p-3 sm:p-4 rounded-xl border border-sky-100/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] flex flex-col justify-between space-y-2">
               <!-- Visual Mock Document / Icon Thumbnail -->
-              <div class="w-full h-16 sm:h-20 rounded-lg bg-sky-50/80 border border-sky-100 flex flex-col items-center justify-center p-2 text-center">
+              <div class="w-full h-16 sm:h-20 rounded-lg bg-sky-50/80 dark:bg-[#1C242F] border border-sky-100 dark:border-[#354150] flex flex-col items-center justify-center p-2 text-center">
                 @if (check.id === 'nic-front' || check.id === 'nic-back') {
                   <svg class="w-6 h-6 text-sky-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
@@ -375,7 +375,7 @@
         </div>
 
         <!-- Right: Declared Area, Availability & Actions -->
-        <div class="lg:col-span-4 bg-slate-50/80 rounded-xl border border-slate-100 p-4 space-y-4">
+        <div class="lg:col-span-4 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] p-4 space-y-4">
           <div class="space-y-2 text-xs">
             <div class="flex justify-between py-1 border-b border-slate-200/60">
               <span class="text-slate-500 font-medium">Service Type:</span>

@@ -189,7 +189,7 @@
               *ngFor="let acc of filteredAccounts()"
               (click)="selectAccount(acc.id)"
               class="hover:bg-sky-50/40 transition cursor-pointer"
-              [ngClass]="selectedAccountId() === acc.id ? 'bg-sky-50/70 border-l-4 border-l-[#1976d2]' : ''"
+              [ngClass]="selectedAccountId() === acc.id ? 'bg-sky-50/70 border-l-4 border-l-[#1976d2] selected-row' : ''"
             >
               <!-- ID -->
               <td class="px-4 py-3 font-semibold font-mono text-[#0a192f] whitespace-nowrap">
@@ -342,7 +342,7 @@
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Roles &amp; Access State</h4>
           <div class="grid grid-cols-2 gap-2 text-xs">
             <!-- Current Role Box -->
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-white">
+            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
               <span class="block text-[11px] text-slate-500 font-medium">Current Role</span>
               <span class="font-bold text-xs text-[#0a192f]" data-testid="detail-current-role">
                 {{ account.currentRole }}
@@ -350,7 +350,7 @@
             </div>
 
             <!-- Requested Role Box -->
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-white">
+            <div class="p-2.5 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
               <span class="block text-[11px] text-slate-500 font-medium">Requested Role</span>
               <span
                 class="font-bold text-xs"

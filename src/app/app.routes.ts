@@ -11,6 +11,7 @@ import { RatingsReviewsComponent } from './features/administration/ratings-revie
 import { UsersApprovalsComponent } from './features/aran/users/users-approvals.component';
 import { ComplaintsDisputesComponent } from './features/nearfix/complaints/complaints-disputes.component';
 import { ReportsAnalyticsComponent } from './features/reports/reports-analytics.component';
+import { SettingsAuditLogsComponent } from './features/aran/settings/settings-audit-logs.component';
 import { SosMonitoringComponent } from './features/rescuelink/sos-management/sos-monitoring.component';
 import { ReliefRequestsComponent } from './features/rescuelink/relief/relief-requests.component';
 import { DisasterAlertsComponent } from './features/rescuelink/disaster-information/disaster-alerts.component';
@@ -69,6 +70,10 @@ export const routes: Routes = [
       {
         path: 'administration/reports-analytics',
         component: ReportsAnalyticsComponent,
+      },
+      {
+        path: 'administration/settings-audit-logs',
+        component: SettingsAuditLogsComponent,
       },
       {
         path: 'rescuelink/sos-monitoring',

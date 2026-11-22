@@ -147,17 +147,17 @@
         <!-- Quote Table Breakdown -->
         <div class="mt-4">
           <!-- Table Header -->
-          <div class="bg-sky-50/70 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700">
+          <div class="bg-sky-50/70 dark:bg-[#202A35] rounded-xl px-4 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-[#98A6B6] border border-transparent dark:border-[#354150]">
             <span>Description</span>
             <span>Amount (LKR)</span>
           </div>
 
           <!-- Items -->
-          <div class="divide-y divide-slate-100 text-sm">
+          <div class="divide-y divide-slate-100 dark:divide-[#354150] text-sm">
             @for (item of quote.items; track item.description) {
-              <div class="px-4 py-3.5 flex items-center justify-between text-slate-700 font-medium">
+              <div class="px-4 py-3.5 flex items-center justify-between text-slate-700 dark:text-[#B5C0CD] font-medium">
                 <span>{{ item.description }}</span>
-                <span class="font-bold text-[#0a192f]">
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">
                   {{ item.amount | number }}
                 </span>
               </div>
@@ -165,11 +165,11 @@
           </div>
 
           <!-- Total Payable Banner -->
-          <div class="bg-sky-50/80 rounded-xl px-4 py-3.5 flex items-center justify-between border border-sky-100/70 mt-3">
-            <span class="text-base sm:text-lg font-extrabold text-[#0a192f]">
+          <div class="admin-summary-strip rounded-xl px-4 py-3.5 flex items-center justify-between mt-3 border border-sky-100/70 dark:border-[#1976D2]/45 dark:bg-[#232D39] dark:shadow-[0_0_14px_rgba(25,118,210,0.15)]">
+            <span class="text-base sm:text-lg font-extrabold text-[#0a192f] dark:text-[#EDF0F4]">
               Total (Payable)
             </span>
-            <span class="text-lg sm:text-xl font-black text-[#0a192f]">
+            <span class="text-lg sm:text-xl font-black text-[#0a192f] dark:text-[#EDF0F4]">
               {{ quote.totalPayable | number }}
             </span>
           </div>

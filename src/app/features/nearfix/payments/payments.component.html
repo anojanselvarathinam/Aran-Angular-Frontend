@@ -200,8 +200,8 @@
         <div
           class="flex items-center justify-between p-3.5 rounded-xl text-sm sm:text-base font-black transition-colors"
           [ngClass]="{
-            'bg-sky-50/70 border border-sky-200 text-[#0a192f]': booking.customerPaid,
-            'bg-amber-50/70 border border-amber-200 text-amber-950': !booking.customerPaid
+            'admin-summary-strip dark:bg-[#232D39] dark:border-[#1976D2]/45 dark:shadow-[0_0_14px_rgba(25,118,210,0.15)] text-[#0a192f] dark:text-[#EDF0F4]': booking.customerPaid,
+            'bg-amber-50/70 dark:bg-[rgba(216,183,122,0.12)] border border-amber-200 dark:border-[rgba(216,183,122,0.3)] text-amber-950 dark:text-[#D8B77A]': !booking.customerPaid
           }"
         >
           <span>
@@ -214,9 +214,9 @@
 
         <!-- Extra Status Indicator when Payment is Pending -->
         @if (!booking.customerPaid) {
-          <div class="flex items-center justify-between px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
-            <span>Customer Payment Status</span>
-            <span class="inline-flex items-center gap-1.5 text-amber-700 font-bold">
+          <div class="flex items-center justify-between px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#232D39] border border-slate-200 dark:border-[#354150] text-xs font-semibold text-slate-700 dark:text-[#EDF0F4]">
+            <span class="text-slate-600 dark:text-[#B5C0CD]">Customer Payment Status</span>
+            <span class="inline-flex items-center gap-1.5 text-amber-700 dark:text-[#D8B77A] font-bold">
               <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
               Payment pending
             </span>

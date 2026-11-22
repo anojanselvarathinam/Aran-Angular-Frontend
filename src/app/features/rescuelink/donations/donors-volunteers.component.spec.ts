@@ -129,6 +129,21 @@ describe('DonorsVolunteersComponent', () => {
       expect(don2041?.district).toBe('Colombo');
       expect(don2041?.receiverConfirmation).toBe('Pending');
     });
+
+    it('should mask donor pseudonyms when privacy mode is enabled', () => {
+      expect(fixture.nativeElement.textContent).toContain('Donor #2041');
+
+      component.themeService.setPrivacyMode(true);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).not.toContain('Donor #2041');
+      expect(fixture.nativeElement.textContent).toContain('••••••');
+
+      component.themeService.setPrivacyMode(false);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Donor #2041');
+    });
   });
 
   describe('Volunteer Assignments Tab', () => {

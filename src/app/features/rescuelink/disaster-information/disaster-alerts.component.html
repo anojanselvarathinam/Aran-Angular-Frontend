@@ -222,6 +222,7 @@
               <tr
                 (click)="selectAlert(alert.id)"
                 [class.bg-sky-50]="selectedAlert()?.id === alert.id"
+                [class.selected-row]="selectedAlert()?.id === alert.id"
                 [class.hover:bg-slate-50]="selectedAlert()?.id !== alert.id"
                 class="cursor-pointer transition-colors duration-150 focus:outline-none focus:bg-sky-50"
                 tabindex="0"
@@ -437,7 +438,7 @@
         </div>
 
         <!-- Source Attribution Card -->
-        <div class="p-3.5 rounded-xl border border-sky-100 bg-[#fbfcfd] space-y-1.5 text-xs">
+        <div class="p-3.5 rounded-xl border border-sky-100 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] space-y-1.5 text-xs">
           <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Source Attribution</span>
           <div class="flex items-center justify-between">
             <span class="font-semibold text-slate-800" data-testid="detail-source">{{ current.source }}</span>
@@ -449,16 +450,16 @@
         </div>
 
         <!-- Situation Summary & Simulated Safety Notes -->
-        <div class="p-3.5 rounded-xl border border-slate-100 bg-white space-y-2 text-xs">
+        <div class="p-3.5 rounded-xl border border-slate-100 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] space-y-2 text-xs">
           <div>
             <span class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Situation Summary</span>
-            <p class="text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed text-xs">
+            <p class="text-slate-700 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#1C242F] p-2.5 rounded-lg border border-slate-100 dark:border-[#354150] leading-relaxed text-xs">
               {{ current.summary }}
             </p>
           </div>
           <div>
             <span class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Simulated Safety Guidance</span>
-            <p class="text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed text-xs">
+            <p class="text-slate-700 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#1C242F] p-2.5 rounded-lg border border-slate-100 dark:border-[#354150] leading-relaxed text-xs">
               {{ current.guidanceNotes }}
             </p>
             <span class="text-[10px] text-slate-400 block mt-1">* Guidance notes are synthetic demonstrations and not real emergency instructions.</span>

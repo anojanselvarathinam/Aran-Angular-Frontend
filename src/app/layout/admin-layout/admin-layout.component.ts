@@ -11,6 +11,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
+import { ThemeSettingsService } from '../../core/services/theme-settings.service';
 
 @Component({
   selector: 'app-admin-layout',
@@ -22,6 +23,7 @@ import { HeaderComponent } from '../header/header.component';
 export class AdminLayoutComponent implements OnInit, OnDestroy {
   readonly isSidebarOpen = signal<boolean>(false);
   private router = inject(Router);
+  private themeService = inject(ThemeSettingsService);
   private navSub?: Subscription;
 
   ngOnInit(): void {

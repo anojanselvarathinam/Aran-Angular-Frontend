@@ -1,0 +1,1107 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+  <!-- Decorative Background Wave across top-right -->
+  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0"
+    aria-hidden="true">
+    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
+      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd"
+        opacity="0.4" />
+      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8"
+        opacity="0.25" />
+    </svg>
+  </div>
+
+  <!-- Page Header -->
+  <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div
+        class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+        <!-- Cog / Settings Icon -->
+        <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f]">
+            Settings &amp; Audit Logs
+          </h1>
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+            Demo data · Read-only preview
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
+          Manage local browser appearance preferences, privacy protection, and inspect simulated enterprise audit
+          activities.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Preferences Confirmation Modal -->
+  <div *ngIf="showClearConfirmModal()" data-testid="clear-preferences-modal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+    role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="clear-modal-title" class="text-base font-bold text-[#0a192f]">Clear Saved Preferences?</h3>
+          <p class="text-xs text-slate-500">Reset local browser preferences to defaults</p>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        This will delete all stored browser appearance choices, privacy mode, and notification toggles for the
+        administration console. Factory defaults will take effect immediately without requiring a page reload.
+      </p>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" data-testid="cancel-clear-btn" (click)="closeClearConfirmModal()"
+          class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+          Cancel
+        </button>
+        <button type="button" data-testid="confirm-clear-btn" (click)="confirmClearPreferences()"
+          class="px-4 py-2 text-xs font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition">
+          Yes, Clear Preferences
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Preferences Success Alert -->
+  <div *ngIf="clearSuccessMessage()" data-testid="clear-success-alert"
+    class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3 text-xs text-emerald-800 transition">
+    <div class="flex items-center gap-2">
+      <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+        stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span class="font-bold">Preferences Cleared:</span>
+      <span>All local settings have been removed from browser storage and reset to factory defaults.</span>
+    </div>
+    <button type="button" (click)="clearSuccessMessage.set(false)"
+      class="text-emerald-700 hover:text-emerald-900 font-bold text-xs">
+      Dismiss
+    </button>
+  </div>
+
+  <!-- 6-Tab Navigation Bar -->
+  <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-1.5 relative z-10 flex flex-wrap gap-1">
+    <button type="button" data-testid="tab-appearance" (click)="setTab('appearance')"
+      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition duration-150 flex items-center gap-2"
+      [ngClass]="activeTab() === 'appearance' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+      </svg>
+      <span>General &amp; Appearance</span>
+    </button>
+
+    <button type="button" data-testid="tab-notifications" (click)="setTab('notifications')"
+      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition duration-150 flex items-center gap-2"
+      [ngClass]="activeTab() === 'notifications' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+      </svg>
+      <span>Notifications</span>
+    </button>
+
+    <button type="button" data-testid="tab-accessibility" (click)="setTab('accessibility')"
+      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition duration-150 flex items-center gap-2"
+      [ngClass]="activeTab() === 'accessibility' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+      </svg>
+      <span>Accessibility &amp; Display</span>
+    </button>
+
+    <button type="button" data-testid="tab-privacy" (click)="setTab('privacy')"
+      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition duration-150 flex items-center gap-2"
+      [ngClass]="activeTab() === 'privacy' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+      </svg>
+      <span>Privacy &amp; Local Data</span>
+    </button>
+
+    <button type="button" data-testid="tab-security" (click)="setTab('security')"
+      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition duration-150 flex items-center gap-2"
+      [ngClass]="activeTab() === 'security' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+      </svg>
+      <span>Security &amp; Permissions</span>
+    </button>
+
+    <button type="button" data-testid="tab-audit-logs" (click)="setTab('audit-logs')"
+      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition duration-150 flex items-center gap-2"
+      [ngClass]="activeTab() === 'audit-logs' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+      </svg>
+      <span>Audit Logs</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: GENERAL & APPEARANCE -->
+  <div *ngIf="activeTab() === 'appearance'" class="space-y-6">
+    <!-- Notice Banner -->
+    <div
+      class="p-4 bg-sky-50/70 dark:bg-[#1C242F] border border-sky-100 dark:border-[#1976D2]/35 rounded-2xl flex items-center justify-between flex-wrap gap-3 text-xs text-slate-700 dark:text-[#B5C0CD] admin-callout-info">
+      <div class="flex items-start gap-3">
+        <div class="w-7 h-7 rounded-lg bg-sky-100 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">Active Local Preferences:</span>
+          Theme, motion, and time formats are persisted locally in this browser.
+        </div>
+      </div>
+      <button type="button" data-testid="reset-appearance-btn" (click)="resetAppearance()"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#232D39] border border-slate-200 dark:border-[#354150] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#2B3745] transition shadow-2xs">
+        Reset Appearance Settings
+      </button>
+    </div>
+
+    <!-- Appearance Mode Selector (Light, Dark, System) -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-[#0a192f]">Theme Mode</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Select light, dark, or automatic system theme. Applies across the entire administration preview.
+          </p>
+        </div>
+        <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-transparent dark:border-[#354150]">
+          Active: {{ themeService.theme() | uppercase }}
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Light Mode Tile -->
+        <div (click)="selectTheme('light')" data-testid="theme-light-card"
+          class="admin-option-card cursor-pointer p-4 rounded-xl border-2 transition space-y-3"
+          [ngClass]="themeService.theme() === 'light' ? 'selected border-[#1976d2] bg-blue-50/20 dark:bg-[rgba(25,118,210,0.18)] dark:border-[#1976d2]' : 'border-slate-200 hover:border-slate-300 dark:border-[#354150] dark:hover:border-slate-600'">
+          <div class="h-20 rounded-lg bg-[#eaf3fc] dark:bg-[#11161D] border border-sky-200 dark:border-[#354150] p-2 flex flex-col justify-between">
+            <div class="w-12 h-3 rounded bg-white shadow-2xs"></div>
+            <div class="space-y-1">
+              <div class="w-full h-2 rounded bg-white/80"></div>
+              <div class="w-2/3 h-2 rounded bg-white/60"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="block text-xs font-bold text-[#0a192f] dark:text-[#EDF0F4]">Light Mode</span>
+              <span class="block text-[11px] text-slate-500 dark:text-[#98A6B6]">Clean light surfaces &amp; dark text</span>
+            </div>
+            <div class="w-4 h-4 rounded-full border flex items-center justify-center"
+              [ngClass]="themeService.theme() === 'light' ? 'border-[#1976d2] bg-[#1976d2]' : 'border-slate-300 dark:border-slate-600'">
+              <div *ngIf="themeService.theme() === 'light'" class="w-1.5 h-1.5 rounded-full bg-white"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dark Mode Tile -->
+        <div (click)="selectTheme('dark')" data-testid="theme-dark-card"
+          class="admin-option-card cursor-pointer p-4 rounded-xl border-2 transition space-y-3"
+          [ngClass]="themeService.theme() === 'dark' ? 'selected border-[#1976d2] bg-blue-50/20 dark:bg-[rgba(25,118,210,0.18)] dark:border-[#1976d2]' : 'border-slate-200 hover:border-slate-300 dark:border-[#354150] dark:hover:border-slate-600'">
+          <div class="h-20 rounded-lg bg-[#11161D] border border-slate-700 dark:border-[#354150] p-2 flex flex-col justify-between">
+            <div class="w-12 h-3 rounded bg-[#1C242F] border border-[#354150]"></div>
+            <div class="space-y-1">
+              <div class="w-full h-2 rounded bg-[#1C242F]"></div>
+              <div class="w-2/3 h-2 rounded bg-[#232D39]"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="block text-xs font-bold text-[#0a192f] dark:text-[#EDF0F4]">Dark Mode</span>
+              <span class="block text-[11px] text-slate-500 dark:text-[#98A6B6]">Enterprise slate surfaces (#11161D / #1C242F)</span>
+            </div>
+            <div class="w-4 h-4 rounded-full border flex items-center justify-center"
+              [ngClass]="themeService.theme() === 'dark' ? 'border-[#1976d2] bg-[#1976d2]' : 'border-slate-300 dark:border-slate-600'">
+              <div *ngIf="themeService.theme() === 'dark'" class="w-1.5 h-1.5 rounded-full bg-white"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- System Mode Tile -->
+        <div (click)="selectTheme('system')" data-testid="theme-system-card"
+          class="admin-option-card cursor-pointer p-4 rounded-xl border-2 transition space-y-3"
+          [ngClass]="themeService.theme() === 'system' ? 'selected border-[#1976d2] bg-blue-50/20 dark:bg-[rgba(25,118,210,0.18)] dark:border-[#1976d2]' : 'border-slate-200 hover:border-slate-300 dark:border-[#354150] dark:hover:border-slate-600'">
+          <div class="h-20 rounded-lg overflow-hidden border border-slate-300 dark:border-[#354150] flex">
+            <div class="w-1/2 bg-[#eaf3fc] p-2 flex flex-col justify-between">
+              <div class="w-6 h-2 rounded bg-white"></div>
+              <div class="w-full h-1.5 rounded bg-white/70"></div>
+            </div>
+            <div class="w-1/2 bg-[#11161D] p-2 flex flex-col justify-between">
+              <div class="w-6 h-2 rounded bg-[#1C242F]"></div>
+              <div class="w-full h-1.5 rounded bg-[#232D39]"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="block text-xs font-bold text-[#0a192f] dark:text-[#EDF0F4]">System Preference</span>
+              <span class="block text-[11px] text-slate-500 dark:text-[#98A6B6]">Auto-detects browser and OS mode</span>
+            </div>
+            <div class="w-4 h-4 rounded-full border flex items-center justify-center"
+              [ngClass]="themeService.theme() === 'system' ? 'border-[#1976d2] bg-[#1976d2]' : 'border-slate-300 dark:border-slate-600'">
+              <div *ngIf="themeService.theme() === 'system'" class="w-1.5 h-1.5 rounded-full bg-white"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Motion & Animations -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-3">
+      <h3 class="text-sm font-bold text-[#0a192f]">Motion &amp; Animations</h3>
+      <p class="text-xs text-slate-500">
+        Minimizes nonessential transitions and movement across tables and dialogs. Follows OS preference by default.
+      </p>
+      <div class="flex items-center gap-3 pt-1">
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" data-testid="reduced-motion-toggle" [checked]="themeService.reducedMotion()"
+            (change)="toggleReducedMotion($event)" class="sr-only peer" />
+          <div
+            class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1976d2]">
+          </div>
+          <span class="ml-3 text-xs font-bold text-slate-700">
+            {{ themeService.reducedMotion() ? 'Reduced Motion Enabled' : 'Standard Transitions' }}
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Date, Time & Localization Controls -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-sm font-bold text-[#0a192f]">Date &amp; Time Formatting</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Live formatting applied to audit trails and dashboard timestamps.
+          </p>
+        </div>
+        <div class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+          Timezone: Asia/Colombo (SLST · UTC+5:30)
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <!-- 12h vs 24h -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-[#B5C0CD]">Time Clock Format</label>
+          <div class="flex items-center gap-2">
+            <button type="button" data-testid="time-12h" (click)="selectTimeFormat('12h')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition"
+              [ngClass]="themeService.timeFormat() === '12h' ? 'admin-chip-active bg-sky-50 text-[#1976d2] border-sky-300 font-bold dark:bg-[#1976D2]/25 dark:text-[#EDF0F4] dark:border-[#1976D2]' : 'admin-chip border-slate-200 text-slate-600 dark:border-[#354150] dark:bg-[#232D39] dark:text-[#B5C0CD]'">
+              12-Hour (e.g. 2:30 PM)
+            </button>
+            <button type="button" data-testid="time-24h" (click)="selectTimeFormat('24h')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition"
+              [ngClass]="themeService.timeFormat() === '24h' ? 'admin-chip-active bg-sky-50 text-[#1976d2] border-sky-300 font-bold dark:bg-[#1976D2]/25 dark:text-[#EDF0F4] dark:border-[#1976D2]' : 'admin-chip border-slate-200 text-slate-600 dark:border-[#354150] dark:bg-[#232D39] dark:text-[#B5C0CD]'">
+              24-Hour (e.g. 14:30)
+            </button>
+          </div>
+        </div>
+
+        <!-- Date format -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-[#B5C0CD]">Date Display</label>
+          <div class="flex items-center gap-2">
+            <button type="button" data-testid="date-standard" (click)="selectDateFormat('standard')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition"
+              [ngClass]="themeService.dateFormat() === 'standard' ? 'admin-chip-active bg-sky-50 text-[#1976d2] border-sky-300 font-bold dark:bg-[#1976D2]/25 dark:text-[#EDF0F4] dark:border-[#1976D2]' : 'admin-chip border-slate-200 text-slate-600 dark:border-[#354150] dark:bg-[#232D39] dark:text-[#B5C0CD]'">
+              Standard (Nov 21, 2026)
+            </button>
+            <button type="button" data-testid="date-iso" (click)="selectDateFormat('iso')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition"
+              [ngClass]="themeService.dateFormat() === 'iso' ? 'admin-chip-active bg-sky-50 text-[#1976d2] border-sky-300 font-bold dark:bg-[#1976D2]/25 dark:text-[#EDF0F4] dark:border-[#1976D2]' : 'admin-chip border-slate-200 text-slate-600 dark:border-[#354150] dark:bg-[#232D39] dark:text-[#B5C0CD]'">
+              ISO (2026-11-21)
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Preview Output -->
+        <div class="p-3 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150]">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Live Formatted
+            Preview</span>
+          <span class="block text-xs font-mono font-bold text-[#0a192f] dark:text-[#EDF0F4] mt-1" data-testid="live-time-preview">
+            {{ formatTimestamp('2026-11-21T14:30:00Z') }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Language Roadmap Section -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#0a192f]">Platform Language &amp; Localization</h3>
+        <span class="text-xs text-slate-400 font-medium">Roadmap Item</span>
+      </div>
+      <p class="text-xs text-slate-500">
+        Tri-lingual accessibility goals for Sri Lanka national administration. Note: Sinhala and Tamil admin interfaces
+        are planned roadmap milestones; emergency alerts in RescueLink LK are translated at official agency sources and
+        not via client admin switches.
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        <div class="p-3 rounded-xl border border-[#1976d2] bg-blue-50/20 flex items-center justify-between">
+          <div>
+            <span class="block text-xs font-bold text-[#0a192f]">English</span>
+            <span class="text-[11px] text-slate-500">Active Admin Language</span>
+          </div>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1976d2] text-white">Default</span>
+        </div>
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between opacity-80">
+          <div>
+            <span class="block text-xs font-bold text-slate-700">සිංහල (Sinhala)</span>
+            <span class="text-[11px] text-slate-400">Planned · Not Deployed</span>
+          </div>
+          <span
+            class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Planned</span>
+        </div>
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between opacity-80">
+          <div>
+            <span class="block text-xs font-bold text-slate-700">தமிழ் (Tamil)</span>
+            <span class="text-[11px] text-slate-400">Planned · Not Deployed</span>
+          </div>
+          <span
+            class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Planned</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: NOTIFICATIONS -->
+  <div *ngIf="activeTab() === 'notifications'" class="space-y-6">
+    <div class="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl flex items-start gap-3 text-xs text-amber-800">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+        stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <div>
+        <span class="font-bold">Local preview preference:</span>
+        No external notifications are being dispatched. Toggles never suppress emergency SOS ingestions, field
+        dispatches, or volunteer coordination.
+      </div>
+    </div>
+
+    <!-- NearFix Commercial Group -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <div class="border-b border-slate-100 pb-2 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#0a192f]">NearFix Commercial Service Alerts</h3>
+        <span class="text-xs text-slate-400 font-mono">NearFix Domain</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <label
+          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div>
+            <span class="font-bold text-slate-800 block">New Service Bookings</span>
+            <span class="text-slate-500 text-[11px]">Notify on newly submitted customer repair requests</span>
+          </div>
+          <input type="checkbox" [checked]="themeService.notificationPrefs().nearfixNewBooking"
+            (change)="themeService.toggleNotificationPref('nearfixNewBooking')"
+            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400" />
+        </label>
+
+        <label
+          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div>
+            <span class="font-bold text-slate-800 block">Booking Cancellations</span>
+            <span class="text-slate-500 text-[11px]">Alert when customer or provider cancels a scheduled job</span>
+          </div>
+          <input type="checkbox" [checked]="themeService.notificationPrefs().nearfixCancellation"
+            (change)="themeService.toggleNotificationPref('nearfixCancellation')"
+            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400" />
+        </label>
+
+        <label
+          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div>
+            <span class="font-bold text-slate-800 block">Quote &amp; Estimate Disputes</span>
+            <span class="text-slate-500 text-[11px]">Alert on invoice additions exceeding approved quotes</span>
+          </div>
+          <input type="checkbox" [checked]="themeService.notificationPrefs().nearfixQuoteDispute"
+            (change)="themeService.toggleNotificationPref('nearfixQuoteDispute')"
+            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400" />
+        </label>
+
+        <label
+          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div>
+            <span class="font-bold text-slate-800 block">Workmanship Complaints</span>
+            <span class="text-slate-500 text-[11px]">Alert when customer disputes quality or post-service issues</span>
+          </div>
+          <input type="checkbox" [checked]="themeService.notificationPrefs().nearfixComplaintReview"
+            (change)="themeService.toggleNotificationPref('nearfixComplaintReview')"
+            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400" />
+        </label>
+      </div>
+    </div>
+
+    <!-- RescueLink LK Humanitarian Group -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <div class="border-b border-slate-100 pb-2 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-emerald-900">RescueLink LK Humanitarian Alerts</h3>
+        <span class="text-xs text-emerald-700 font-mono">RescueLink Domain</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <label
+          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div>
+            <span class="font-bold text-slate-800 block">New Server-Received SOS</span>
+            <span class="text-slate-500 text-[11px]">Notify immediately when emergency SOS arrives at server</span>
+          </div>
+          <input type="checkbox" [checked]="themeService.notificationPrefs().rescuelinkSosAwaitingReview"
+            (change)="themeService.toggleNotificationPref('rescuelinkSosAwaitingReview')"
+            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400" />
+        </label>
+
+        <label
+          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div>
+            <span class="font-bold text-slate-800 block">Disaster Alert Verification</span>
+            <span class="text-slate-500 text-[11px]">Alert on community reports awaiting official agency
+              confirmation</span>
+          </div>
+          <input type="checkbox" [checked]="themeService.notificationPrefs().rescuelinkDisasterVerification"
+            (change)="themeService.toggleNotificationPref('rescuelinkDisasterVerification')"
+            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400" />
+        </label>
+
+        <label
+          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div>
+            <span class="font-bold text-slate-800 block">Relief Coordination Updates</span>
+            <span class="text-slate-500 text-[11px]">Alert on shelter supply needs and intake confirmations</span>
+          </div>
+          <input type="checkbox" [checked]="themeService.notificationPrefs().rescuelinkReliefCoordination"
+            (change)="themeService.toggleNotificationPref('rescuelinkReliefCoordination')"
+            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400" />
+        </label>
+
+        <label
+          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div>
+            <span class="font-bold text-slate-800 block">Volunteer Intake &amp; Delivery</span>
+            <span class="text-slate-500 text-[11px]">Notify when volunteer drops off confirmed relief supplies</span>
+          </div>
+          <input type="checkbox" [checked]="themeService.notificationPrefs().rescuelinkVolunteerDonationReview"
+            (change)="themeService.toggleNotificationPref('rescuelinkVolunteerDonationReview')"
+            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ACCESSIBILITY & DISPLAY -->
+  <div *ngIf="activeTab() === 'accessibility'" class="space-y-6">
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <h3 class="text-sm font-bold text-[#0a192f]">Accessibility Architecture &amp; Standards</h3>
+      <p class="text-xs text-slate-500">
+        Design specifications meeting WCAG 2.1 AA standards for high contrast, keyboard accessibility, and screen reader
+        compatibility.
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+          <span class="text-xs font-bold text-[#0a192f] block">High Contrast Standards</span>
+          <p class="text-xs text-slate-600">
+            Colors meet a minimum 4.5:1 contrast ratio against light and dark surfaces for optimal legibility.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+          <span class="text-xs font-bold text-[#0a192f] block">Full Keyboard Navigation</span>
+          <p class="text-xs text-slate-600">
+            All buttons and form controls feature visible focus rings, logical tab order, and Escape key dismissal.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+          <span class="text-xs font-bold text-[#0a192f] block">Screen Reader Ready</span>
+          <p class="text-xs text-slate-600">
+            Components leverage semantic HTML landmarks, explicit ARIA labels, and live region announcements.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: PRIVACY & LOCAL DATA -->
+  <div *ngIf="activeTab() === 'privacy'" class="space-y-6">
+    <!-- Privacy Mode Card -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-[#0a192f]">Privacy Mode (Screen Presentation &amp; Anonymity)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Masks participant and donor pseudonyms across administration tables and details cards to protect anonymity
+            during live demos and screen sharing.
+          </p>
+        </div>
+        <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg"
+          [ngClass]="themeService.privacyMode() ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'">
+          {{ themeService.privacyMode() ? 'ACTIVE: MASKED' : 'STANDARD' }}
+        </span>
+      </div>
+
+      <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between">
+        <div class="space-y-0.5 pr-4">
+          <span class="text-xs font-bold text-slate-800 block">Mask Sensitive Identifiers</span>
+          <span class="text-slate-500 text-[11px] block">
+            Replaces donor names, volunteer team tags, and sensitive participant IDs with bullet characters
+            (&bull;&bull;&bull;&bull;&bull;&bull;). Persisted in browser localStorage.
+          </span>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" data-testid="privacy-mode-toggle" [checked]="themeService.privacyMode()"
+            (change)="togglePrivacyMode($event)" class="sr-only peer" />
+          <div
+            class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1976d2]">
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Clear Saved Preferences Card -->
+    <div class="bg-white rounded-2xl border border-rose-100 shadow-xs p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-rose-900">Clear Saved Preferences</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Remove all browser-stored appearance, privacy, and notification settings for this application.
+          </p>
+        </div>
+      </div>
+
+      <div
+        class="p-4 rounded-xl border border-rose-100 bg-rose-50/30 flex flex-wrap items-center justify-between gap-4">
+        <div class="text-xs text-slate-600 max-w-xl">
+          <span class="font-bold text-slate-800 block">Factory Preference Reset:</span>
+          Deletes all stored <code
+            class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-slate-700">aran_admin_*</code> keys from browser
+          storage and restores default system theme, standard clock, and default alerts immediately.
+        </div>
+        <button type="button" data-testid="clear-preferences-btn" (click)="openClearConfirmModal()"
+          class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 transition shadow-2xs">
+          Clear Saved Preferences
+        </button>
+      </div>
+    </div>
+
+    <!-- Data Privacy Architecture Card -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-3">
+      <h3 class="text-sm font-bold text-[#0a192f]">Data Governance &amp; Local Storage Architecture</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1 text-xs">
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+          <span class="font-bold text-slate-800 block">Zero Telemetry Trackers</span>
+          <p class="text-slate-500 text-[11px]">No third-party tracking pixels, advertising beacons, or telemetry
+            cookies exist in this console.</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+          <span class="font-bold text-slate-800 block">Local-Only Preferences</span>
+          <p class="text-slate-500 text-[11px]">Theme, motion, clock formats, and privacy settings reside exclusively in
+            browser storage.</p>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1">
+          <span class="font-bold text-slate-800 block">Anonymized Mockups</span>
+          <p class="text-slate-500 text-[11px]">All administrative records leverage synthetic identifiers without actual
+            personal information.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: SECURITY & PERMISSIONS -->
+  <div *ngIf="activeTab() === 'security'" class="space-y-6">
+    <!-- Notice Banner -->
+    <div class="p-4 bg-slate-100 border border-slate-200 rounded-2xl text-xs text-slate-700 flex items-start gap-3">
+      <svg class="w-5 h-5 text-slate-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+        stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+      </svg>
+      <div>
+        <span class="font-bold">Security Notice:</span>
+        Changing administrative roles, modifying platform commission rates, or overriding access policies requires
+        authenticated server-side credentials and auditable operations. Frontend controls never implement or bypass
+        security boundaries.
+      </div>
+    </div>
+
+    <!-- Honest Read-Only Security Overview -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <div>
+        <h3 class="text-sm font-bold text-[#0a192f]">Enterprise Authentication &amp; Access Controls</h3>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Read-only status overview. All operational security functions require backend server enforcement.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#0a192f]">Authentication Backend</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+              Auth Backend Required
+            </span>
+          </div>
+          <p class="text-slate-500 text-[11px] leading-relaxed">
+            Authentication is currently simulated for administrative preview. Production deployment requires OAuth2/OIDC
+            integration with enterprise single sign-on (SSO).
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#0a192f]">Role-Based Access Control (RBAC)</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+              Server Enforcement Required
+            </span>
+          </div>
+          <p class="text-slate-500 text-[11px] leading-relaxed">
+            Administrative tiers (Commercial, Humanitarian, Super Admin) are conceptual demonstration states.
+            Server-side token validation is mandatory to enforce permissions.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#0a192f]">Multi-Factor Authentication (MFA)</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+              Not Connected
+            </span>
+          </div>
+          <p class="text-slate-500 text-[11px] leading-relaxed">
+            MFA hardware tokens and TOTP authenticators are managed by identity provider gateways and cannot be
+            configured in the client preview.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#0a192f]">Session Management</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+              Not Connected
+            </span>
+          </div>
+          <p class="text-slate-500 text-[11px] leading-relaxed">
+            Active session revocation and idle timeout policies are enforced by the edge API gateway rather than
+            client-side timer simulations.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Permission Matrix -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <h3 class="text-sm font-bold text-[#0a192f]">Security Isolation &amp; Permission Boundaries</h3>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between">
+          <div>
+            <span class="font-bold text-[#0a192f] block">NearFix Commercial Operations</span>
+            <span class="text-slate-500 text-[11px]">Restricted to authorized billing coordinators and dispute
+              specialists</span>
+          </div>
+          <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-sky-50 text-[#1976d2] border border-sky-100">
+            Commercial Tier
+          </span>
+        </div>
+
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between">
+          <div>
+            <span class="font-bold text-emerald-900 block">RescueLink LK Humanitarian Operations</span>
+            <span class="text-slate-500 text-[11px]">Strictly non-commercial emergency coordination and disaster
+              alerts</span>
+          </div>
+          <span
+            class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
+            Humanitarian Tier
+          </span>
+        </div>
+
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between">
+          <div>
+            <span class="font-bold text-[#0a192f] block">Olympus System Administration</span>
+            <span class="text-slate-500 text-[11px]">Audited super-admin governance, role elevation, and compliance
+              logs</span>
+          </div>
+          <span
+            class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-100">
+            Admin Tier
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 6: AUDIT LOGS -->
+  <div *ngIf="activeTab() === 'audit-logs'" class="space-y-6">
+    <!-- Read-only Demonstration Notice -->
+    <div
+      class="p-3.5 bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-between text-xs text-slate-700">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span class="font-bold">Simulated audit records · Read-only demonstration</span>
+      </div>
+      <span class="text-[11px] text-slate-500">Immutable demonstration log stream</span>
+    </div>
+
+    <!-- 4 Summary KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+        <div
+          class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Total Activities</span>
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-total-audit">
+            {{ totalEventsCount() }}
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+        <div
+          class="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 border border-purple-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-purple-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Administrative</span>
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-admin-audit">
+            {{ administrativeCount() }}
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+        <div
+          class="w-12 h-12 rounded-xl bg-rose-50 text-rose-700 border border-rose-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-rose-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Critical / Security</span>
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-critical-audit">
+            {{ securityCount() }}
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+        <div
+          class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 border border-amber-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Review Required</span>
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-review-audit">
+            {{ reviewRequiredCount() }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+        <!-- Search Input -->
+        <div class="md:col-span-4 relative">
+          <label for="audit-search" class="block text-xs font-semibold text-slate-600 mb-1">
+            Search Audit Stream
+          </label>
+          <input id="audit-search" type="text" data-testid="audit-search-input" [value]="searchQuery()"
+            (input)="onSearchInput($event)" placeholder="Search Event ID, Actor ID, keyword..."
+            class="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition" />
+        </div>
+
+        <!-- Date Range Filter -->
+        <div class="md:col-span-2">
+          <label for="date-range-filter" class="block text-xs font-semibold text-slate-600 mb-1">
+            Date Range
+          </label>
+          <select id="date-range-filter" data-testid="date-range-filter" [value]="dateRangeFilter()"
+            (change)="onDateRangeFilterChange($event)"
+            class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
+            <option value="all">All Dates</option>
+            <option value="today">Today (Nov 21)</option>
+            <option value="yesterday">Yesterday (Nov 20)</option>
+            <option value="last-7-days">Last 7 Days</option>
+          </select>
+        </div>
+
+        <!-- Action Category Filter -->
+        <div class="md:col-span-2">
+          <label for="action-category-filter" class="block text-xs font-semibold text-slate-600 mb-1">
+            Action Category
+          </label>
+          <select id="action-category-filter" data-testid="action-category-filter" [value]="actionCategoryFilter()"
+            (change)="onActionCategoryFilterChange($event)"
+            class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
+            <option value="all">All Categories</option>
+            <option value="Dispute & Complaints">Dispute &amp; Complaints</option>
+            <option value="Verification & Onboarding">Verification &amp; Onboarding</option>
+            <option value="Emergency Triage">Emergency Triage</option>
+            <option value="Relief Coordination">Relief Coordination</option>
+            <option value="System & Governance">System &amp; Governance</option>
+          </select>
+        </div>
+
+        <!-- Workflow / Domain Filter -->
+        <div class="md:col-span-2">
+          <label for="domain-filter" class="block text-xs font-semibold text-slate-600 mb-1">
+            Workflow Domain
+          </label>
+          <select id="domain-filter" data-testid="domain-filter" [value]="domainFilter()"
+            (change)="onDomainFilterChange($event)"
+            class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
+            <option value="all">All Workflows</option>
+            <option value="NearFix">NearFix</option>
+            <option value="RescueLink LK">RescueLink LK</option>
+            <option value="Administration">Administration</option>
+          </select>
+        </div>
+
+        <!-- Severity Filter -->
+        <div class="md:col-span-1">
+          <label for="severity-filter" class="block text-xs font-semibold text-slate-600 mb-1">
+            Severity
+          </label>
+          <select id="severity-filter" data-testid="severity-filter" [value]="severityFilter()"
+            (change)="onSeverityFilterChange($event)"
+            class="w-full px-2 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
+            <option value="all">All</option>
+            <option value="Info">Info</option>
+            <option value="Warning">Warn</option>
+            <option value="Critical">Crit</option>
+          </select>
+        </div>
+
+        <!-- Result Filter -->
+        <div class="md:col-span-1">
+          <label for="result-filter" class="block text-xs font-semibold text-slate-600 mb-1">
+            Result
+          </label>
+          <select id="result-filter" data-testid="result-filter" [value]="resultFilter()"
+            (change)="onResultFilterChange($event)"
+            class="w-full px-2 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
+            <option value="all">All</option>
+            <option value="Success">Success</option>
+            <option value="Under Review">Review</option>
+            <option value="Rejected / Flagged">Flagged</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Count & Reset Row -->
+      <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+        <span class="text-slate-500 font-medium">
+          Showing <span class="font-bold text-[#0a192f]">{{ filteredAuditEvents().length }}</span> of {{
+          totalEventsCount() }} activities
+        </span>
+        <button
+          *ngIf="searchQuery() || domainFilter() !== 'all' || severityFilter() !== 'all' || resultFilter() !== 'all' || dateRangeFilter() !== 'all' || actionCategoryFilter() !== 'all'"
+          type="button" data-testid="reset-audit-filters" (click)="clearAuditFilters()"
+          class="text-xs font-semibold text-[#1976d2] hover:underline">
+          Reset Filters
+        </button>
+      </div>
+    </div>
+
+    <!-- 2 Column Layout: Audit Table (Left) & Event Details Flyout (Right) -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Audit Table -->
+      <div class="xl:col-span-7 2xl:col-span-8 bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs" data-testid="audit-table">
+            <thead>
+              <tr
+                class="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Event ID</th>
+                <th class="py-3 px-4">Timestamp</th>
+                <th class="py-3 px-4">Actor</th>
+                <th class="py-3 px-4">Workflow</th>
+                <th class="py-3 px-4">Action Summary</th>
+                <th class="py-3 px-4">Result</th>
+                <th class="py-3 px-4">Severity</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr *ngFor="let item of filteredAuditEvents()" (click)="selectEvent(item.id)"
+                class="cursor-pointer transition hover:bg-sky-50/40"
+                [class.bg-sky-50/70]="selectedEvent()?.id === item.id" [attr.data-testid]="'audit-row-' + item.id">
+                <!-- Event ID -->
+                <td class="py-3 px-4 font-mono font-bold text-[#1976d2] whitespace-nowrap">
+                  {{ item.id }}
+                </td>
+
+                <!-- Formatted Timestamp -->
+                <td class="py-3 px-4 text-slate-500 whitespace-nowrap font-mono text-[11px]">
+                  {{ formatTimestamp(item.timestamp) }}
+                </td>
+
+                <!-- Actor ID -->
+                <td class="py-3 px-4 whitespace-nowrap">
+                  <span class="font-bold text-slate-800">{{ item.actorId }}</span>
+                </td>
+
+                <!-- Workflow Domain -->
+                <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-700">
+                  {{ item.domain }}
+                </td>
+
+                <!-- Action -->
+                <td class="py-3 px-4 text-slate-800 font-medium max-w-xs truncate" [title]="item.action">
+                  {{ item.action }}
+                </td>
+
+                <!-- Result -->
+                <td class="py-3 px-4 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
+                      'bg-emerald-50 text-emerald-700 border border-emerald-200': item.result === 'Success',
+                      'bg-amber-50 text-amber-700 border border-amber-200': item.result === 'Under Review',
+                      'bg-rose-50 text-rose-700 border border-rose-200': item.result === 'Rejected / Flagged'
+                    }">
+                    {{ item.result }}
+                  </span>
+                </td>
+
+                <!-- Severity -->
+                <td class="py-3 px-4 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
+                      'bg-slate-100 text-slate-600': item.severity === 'Info',
+                      'bg-amber-50 text-amber-700': item.severity === 'Warning',
+                      'bg-rose-50 text-rose-700': item.severity === 'Critical'
+                    }">
+                    {{ item.severity }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="filteredAuditEvents().length === 0" data-testid="empty-audit-state"
+          class="p-8 text-center text-slate-500 text-xs space-y-2">
+          <p class="font-bold text-slate-700">No audit records match your filters.</p>
+          <button type="button" (click)="clearAuditFilters()"
+            class="px-3 py-1.5 rounded-lg bg-sky-50 text-[#1976d2] font-semibold text-xs hover:bg-sky-100">
+            Clear Filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Event Detail Panel -->
+      <div
+        class="xl:col-span-5 2xl:col-span-4 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4 xl:sticky xl:top-6"
+        data-testid="audit-detail-panel">
+        <div *ngIf="selectedEvent(); else noSelection">
+          <!-- Detail Header -->
+          <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <span
+              class="font-mono font-bold text-xs bg-sky-50 text-[#1976d2] px-2 py-0.5 rounded border border-sky-100">
+              {{ selectedEvent()!.id }}
+            </span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
+                'bg-emerald-50 text-emerald-700 border border-emerald-200': selectedEvent()!.result === 'Success',
+                'bg-amber-50 text-amber-700 border border-amber-200': selectedEvent()!.result === 'Under Review',
+                'bg-rose-50 text-rose-700 border border-rose-200': selectedEvent()!.result === 'Rejected / Flagged'
+              }">
+              {{ selectedEvent()!.result }}
+            </span>
+          </div>
+
+          <h3 class="text-sm font-bold text-[#0a192f] pt-1">
+            {{ selectedEvent()!.action }}
+          </h3>
+
+          <!-- Metadata Box -->
+          <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-100 space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Workflow Domain</span>
+              <span class="font-bold text-slate-800">{{ selectedEvent()!.domain }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Actor ID &amp; Role</span>
+              <span class="font-semibold text-slate-800">{{ selectedEvent()!.actorId }} ({{ selectedEvent()!.actorRole
+                }})</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Timestamp</span>
+              <span class="font-mono text-slate-700">{{ formatTimestamp(selectedEvent()!.timestamp) }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Affected Module</span>
+              <span class="text-slate-800">{{ selectedEvent()!.affectedModule }}</span>
+            </div>
+          </div>
+
+          <!-- State Comparison Cards -->
+          <div class="space-y-2 pt-1 text-xs">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              State Diff &amp; Execution Audit
+            </span>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200/80 dark:border-[#354150] space-y-1">
+              <span class="text-[10px] font-bold text-slate-500 dark:text-[#98A6B6] uppercase block">Simulated Previous State</span>
+              <p class="font-mono text-[11px] text-slate-700 dark:text-[#B5C0CD]">{{ selectedEvent()!.previousState || 'None' }}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-sky-50/50 dark:bg-[#232D39] border border-sky-100 dark:border-[#1976D2]/40 space-y-1">
+              <span class="text-[10px] font-bold text-[#1976d2] dark:text-[#88AFD6] uppercase block">Simulated New State</span>
+              <p class="font-mono text-[11px] text-[#0a192f] dark:text-[#EDF0F4] font-semibold">{{ selectedEvent()!.newState || 'None' }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="p-3 rounded-xl bg-slate-50/50 border border-slate-100 text-xs space-y-1">
+            <span class="text-[10px] font-bold text-slate-500 uppercase block">Audit Note</span>
+            <p class="text-slate-600">{{ selectedEvent()!.notes }}</p>
+          </div>
+        </div>
+
+        <ng-template #noSelection>
+          <div class="py-12 text-center text-slate-400 text-xs">
+            Select an event from the audit stream to inspect details.
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>

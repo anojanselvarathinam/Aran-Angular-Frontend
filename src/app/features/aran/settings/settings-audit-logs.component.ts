@@ -173,7 +173,7 @@ export class SettingsAuditLogsComponent {
       domain: 'NearFix',
       actionCategory: 'Dispute & Complaints',
       action: 'Billing discrepancy flagged on booking NF-7211 quote lines',
-      affectedModule: 'Commercial Quotations & Escrow Settlement',
+      affectedModule: 'NearFix Quotations & Payment Review',
       result: 'Rejected / Flagged',
       severity: 'Critical',
       previousState: 'Approved Estimate: LKR 50,000 (No extra parts agreed)',

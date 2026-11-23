@@ -89,6 +89,8 @@ describe('ServiceProvidersComponent', () => {
   it('should allow selecting a provider and inspect evidence checks', () => {
     // Initial selection is SP-2031
     expect(component.selectedProvider().id).toBe('SP-2031');
+    component.selectProvider('SP-2031');
+    fixture.detectChanges();
     expect(compiled.textContent).toContain('Evidence Review – SP-2031 (Nimal Perera)');
     expect(compiled.textContent).toContain('NIC (Front)');
     expect(compiled.textContent).toContain('NIC (Back)');
@@ -106,7 +108,9 @@ describe('ServiceProvidersComponent', () => {
   });
 
   it('should have disabled approval and request update buttons with explanatory note', () => {
-    const buttons = compiled.querySelectorAll('section button[disabled]');
+    component.selectProvider('SP-2031');
+    fixture.detectChanges();
+    const buttons = compiled.querySelectorAll('button[disabled]');
     expect(buttons.length).toBeGreaterThanOrEqual(2);
 
     const approveBtn = Array.from(buttons).find((b) => b.textContent?.includes('Approve'));

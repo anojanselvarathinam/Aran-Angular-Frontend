@@ -195,6 +195,13 @@ export class ComplaintsDisputesComponent {
     },
   ]);
 
+  // Full-Page Detail View State
+  readonly isDetailView = signal<boolean>(false);
+  readonly isDetailDialogOpen = computed(() => this.isDetailView());
+
+  private savedScrollPosition = 0;
+  private lastTriggerElement: HTMLElement | null = null;
+
   // Search & Filter Signals
   readonly searchQuery = signal<string>('');
   readonly statusFilter = signal<string>('all'); // 'all' | 'Open' | 'Under Review' | 'Resolved'
@@ -253,8 +260,58 @@ export class ComplaintsDisputesComponent {
   });
 
   // Actions
-  selectComplaint(id: string): void {
+  openDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+    if (typeof window !== 'undefined') {
+      this.savedScrollPosition = window.scrollY;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    if (triggerBtn instanceof HTMLElement) {
+      this.lastTriggerElement = triggerBtn;
+    }
     this.selectedComplaintId.set(id);
+    this.isDetailView.set(true);
+
+    setTimeout(() => {
+      const heading = document.getElementById('complaint-details-heading');
+      if (heading) {
+        heading.focus();
+      }
+    }, 50);
+  }
+
+  backToList(): void {
+    this.isDetailView.set(false);
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
+        if (this.lastTriggerElement) {
+          this.lastTriggerElement.focus();
+          this.lastTriggerElement = null;
+        }
+      }, 50);
+    }
+  }
+
+  selectPrevious(): void {
+    const list = this.filteredComplaints();
+    const currentId = this.selectedComplaintId();
+    const idx = list.findIndex(c => c.id === currentId);
+    if (idx > 0) {
+      this.selectedComplaintId.set(list[idx - 1].id);
+    }
+  }
+
+  selectNext(): void {
+    const list = this.filteredComplaints();
+    const currentId = this.selectedComplaintId();
+    const idx = list.findIndex(c => c.id === currentId);
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectedComplaintId.set(list[idx + 1].id);
+    }
+  }
+
+  selectComplaint(id: string): void {
+    this.openDetails(id);
   }
 
   onSearchInput(event: Event): void {

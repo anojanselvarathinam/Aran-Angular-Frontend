@@ -217,8 +217,14 @@ export class ReliefRequestsComponent {
     return list;
   });
 
-  // Selected request for details inspection
-  readonly selectedRequestId = signal<string>('RR-1004');
+  // Master-Detail view state: true = full-page detail view, false = list view
+  readonly isDetailView = signal<boolean>(false);
+  // Alias for backward compatibility with existing tests
+  readonly isDetailDialogOpen = computed(() => this.isDetailView());
+  readonly selectedRequestId = signal<string>('RR-1001');
+
+  private lastTriggerElement: HTMLElement | null = null;
+  private savedScrollPosition = 0;
 
   readonly selectedRequest = computed(() => {
     const list = this.filteredRequests();
@@ -228,6 +234,20 @@ export class ReliefRequestsComponent {
       return found;
     }
     return list.length > 0 ? list[0] : null;
+  });
+
+  // Neighboring record navigation helpers respecting current filtered results
+  readonly currentRecordIndex = computed(() => {
+    const list = this.filteredRequests();
+    const current = this.selectedRequest();
+    if (!current) return -1;
+    return list.findIndex((r) => r.id === current.id);
+  });
+
+  readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
+  readonly canNavigateNext = computed(() => {
+    const idx = this.currentRecordIndex();
+    return idx >= 0 && idx < this.filteredRequests().length - 1;
   });
 
   // Calculate still needed per item: pending handovers NEVER reduce remaining need
@@ -248,8 +268,72 @@ export class ReliefRequestsComponent {
       .join(' + ');
   }
 
-  selectRequest(id: string): void {
+  // Open full-page detail view for selected record
+  openDetails(id: string, triggerElement?: HTMLElement): void {
     this.selectedRequestId.set(id);
+    this.isDetailView.set(true);
+    if (triggerElement) {
+      this.lastTriggerElement = triggerElement;
+    } else if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      this.lastTriggerElement = document.activeElement;
+    }
+    if (typeof window !== 'undefined') {
+      this.savedScrollPosition = window.scrollY;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    setTimeout(() => {
+      const heading = document.getElementById('details-heading');
+      if (heading) {
+        heading.focus();
+      }
+    }, 0);
+  }
+
+  // Keep selectRequest backwards-compatible with row selection and existing tests
+  selectRequest(id: string): void {
+    this.openDetails(id);
+  }
+
+  // Return to full-width list view and restore scroll & focus
+  backToList(): void {
+    this.isDetailView.set(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
+    }
+    if (this.lastTriggerElement && typeof this.lastTriggerElement.focus === 'function') {
+      setTimeout(() => {
+        this.lastTriggerElement?.focus();
+      }, 0);
+    }
+  }
+
+  // Backward-compatible alias
+  closeDetails(): void {
+    this.backToList();
+  }
+
+  // Navigate to previous record in current filtered results
+  selectPrevious(): void {
+    const idx = this.currentRecordIndex();
+    const list = this.filteredRequests();
+    if (idx > 0) {
+      this.selectedRequestId.set(list[idx - 1].id);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+  }
+
+  // Navigate to next record in current filtered results
+  selectNext(): void {
+    const idx = this.currentRecordIndex();
+    const list = this.filteredRequests();
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectedRequestId.set(list[idx + 1].id);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
   }
 
   onSearch(event: Event): void {

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Output, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AdminNotificationService } from '../../core/services/admin-notifications.service';
@@ -15,6 +15,16 @@ export class HeaderComponent {
 
   private notificationService = inject(AdminNotificationService);
   readonly unreadCount = this.notificationService.unreadCount;
+
+  readonly unreadBadgeText = computed(() => {
+    const count = this.unreadCount();
+    return count > 99 ? '99+' : count.toString();
+  });
+
+  readonly notificationAriaLabel = computed(() => {
+    const count = this.unreadCount();
+    return count > 0 ? `View notifications (${count} unread)` : 'View notifications';
+  });
 
   onToggle(): void {
     this.toggleSidebar.emit();

@@ -130,6 +130,9 @@ describe('SosMonitoringComponent', () => {
   });
 
   it('should clearly state the server receipt vs. human review distinction', () => {
+    component.openDetails('SOS-1045');
+    fixture.detectChanges();
+
     const compiled = fixture.nativeElement as HTMLElement;
     const textContent = compiled.textContent || '';
 
@@ -158,5 +161,61 @@ describe('SosMonitoringComponent', () => {
 
     expect(hasMaxWidth).toBe(false);
     expect(hasMxAuto).toBe(false);
+  });
+
+  it('should switch between list view and full-page details view on View Details and Back button click', () => {
+    // Initially list view is displayed, details view is not
+    expect(component.isDetailView()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-testid="sos-details-view"]')).toBeNull();
+
+    // Click View Details button for SOS-1045
+    const viewBtn = fixture.nativeElement.querySelector('[data-testid="view-details-SOS-1045"]') as HTMLButtonElement;
+    expect(viewBtn).not.toBeNull();
+    viewBtn.click();
+    fixture.detectChanges();
+
+    // Full-page details view should now be displayed
+    expect(component.isDetailView()).toBe(true);
+    const detailsView = fixture.nativeElement.querySelector('[data-testid="sos-details-view"]') as HTMLElement;
+    expect(detailsView).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-incident-id"]')?.textContent?.trim()).toBe('SOS-1045');
+
+    // Click Back to List button
+    const backBtn = fixture.nativeElement.querySelector('[data-testid="back-to-list-btn"]') as HTMLButtonElement;
+    expect(backBtn).not.toBeNull();
+    backBtn.click();
+    fixture.detectChanges();
+
+    expect(component.isDetailView()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-testid="sos-details-view"]')).toBeNull();
+  });
+
+  it('should navigate between previous and next incident records within the details view', () => {
+    // Open first record (SOS-1045)
+    component.openDetails('SOS-1045');
+    fixture.detectChanges();
+
+    expect(component.currentRecordIndex()).toBe(0);
+    expect(component.canNavigatePrevious()).toBe(false);
+    expect(component.canNavigateNext()).toBe(true);
+
+    const counter = fixture.nativeElement.querySelector('[data-testid="record-counter"]');
+    expect(counter?.textContent?.trim()).toBe('1 / 6');
+
+    // Navigate next
+    component.selectNext();
+    fixture.detectChanges();
+
+    expect(component.selectedIncident()?.id).toBe('SOS-1046');
+    expect(component.currentRecordIndex()).toBe(1);
+    expect(component.canNavigatePrevious()).toBe(true);
+    expect(counter?.textContent?.trim()).toBe('2 / 6');
+
+    // Navigate previous
+    component.selectPrevious();
+    fixture.detectChanges();
+
+    expect(component.selectedIncident()?.id).toBe('SOS-1045');
+    expect(component.currentRecordIndex()).toBe(0);
   });
 });

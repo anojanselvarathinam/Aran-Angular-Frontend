@@ -1,23 +1,5 @@
 import { isDevMode } from '@angular/core';
 import { CanMatchFn, Routes } from '@angular/router';
-import { LoginComponent } from './features/authentication/login/login.component';
-import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
-import { DashboardOverviewComponent } from './features/dashboard/dashboard-overview.component';
-import { ServiceBookingDetailComponent } from './features/nearfix/bookings/service-booking-detail.component';
-import { ServiceProvidersComponent } from './features/nearfix/providers/service-providers.component';
-import { ServiceCategoriesComponent } from './features/nearfix/service-categories/service-categories.component';
-import { PaymentsComponent } from './features/nearfix/payments/payments.component';
-import { RatingsReviewsComponent } from './features/administration/ratings-reviews/ratings-reviews.component';
-import { NotificationsComponent } from './features/aran/notifications/notifications.component';
-import { UsersApprovalsComponent } from './features/aran/users/users-approvals.component';
-import { ComplaintsDisputesComponent } from './features/nearfix/complaints/complaints-disputes.component';
-import { ReportsAnalyticsComponent } from './features/reports/reports-analytics.component';
-import { SettingsAuditLogsComponent } from './features/aran/settings/settings-audit-logs.component';
-import { SosMonitoringComponent } from './features/rescuelink/sos-management/sos-monitoring.component';
-import { ReliefRequestsComponent } from './features/rescuelink/relief/relief-requests.component';
-import { DisasterAlertsComponent } from './features/rescuelink/disaster-information/disaster-alerts.component';
-import { DonorsVolunteersComponent } from './features/rescuelink/donations/donors-volunteers.component';
-import { SheltersInventoryComponent } from './features/rescuelink/shelters/shelters-inventory.component';
 
 export const devModeCanMatch: CanMatchFn = () => isDevMode();
 
@@ -29,76 +11,130 @@ export const routes: Routes = [
   },
   {
     path: 'login',
-    component: LoginComponent,
+    loadComponent: () =>
+      import('./features/authentication/login/login.component').then(
+        (m) => m.LoginComponent
+      ),
   },
   {
     path: 'admin-preview',
     canMatch: [devModeCanMatch],
-    component: AdminLayoutComponent,
+    loadComponent: () =>
+      import('./layout/admin-layout/admin-layout.component').then(
+        (m) => m.AdminLayoutComponent
+      ),
     children: [
       {
         path: '',
-        component: DashboardOverviewComponent,
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-overview.component').then(
+            (m) => m.DashboardOverviewComponent
+          ),
       },
       {
         path: 'nearfix/bookings',
-        component: ServiceBookingDetailComponent,
+        loadComponent: () =>
+          import(
+            './features/nearfix/bookings/service-booking-detail.component'
+          ).then((m) => m.ServiceBookingDetailComponent),
       },
       {
         path: 'nearfix/providers',
-        component: ServiceProvidersComponent,
+        loadComponent: () =>
+          import(
+            './features/nearfix/providers/service-providers.component'
+          ).then((m) => m.ServiceProvidersComponent),
       },
       {
         path: 'nearfix/categories',
-        component: ServiceCategoriesComponent,
+        loadComponent: () =>
+          import(
+            './features/nearfix/service-categories/service-categories.component'
+          ).then((m) => m.ServiceCategoriesComponent),
       },
       {
         path: 'nearfix/payments',
-        component: PaymentsComponent,
+        loadComponent: () =>
+          import('./features/nearfix/payments/payments.component').then(
+            (m) => m.PaymentsComponent
+          ),
       },
       {
         path: 'administration/ratings-reviews',
-        component: RatingsReviewsComponent,
+        loadComponent: () =>
+          import(
+            './features/administration/ratings-reviews/ratings-reviews.component'
+          ).then((m) => m.RatingsReviewsComponent),
       },
       {
         path: 'administration/users-approvals',
-        component: UsersApprovalsComponent,
+        loadComponent: () =>
+          import('./features/aran/users/users-approvals.component').then(
+            (m) => m.UsersApprovalsComponent
+          ),
       },
       {
         path: 'administration/complaints-disputes',
-        component: ComplaintsDisputesComponent,
+        loadComponent: () =>
+          import(
+            './features/nearfix/complaints/complaints-disputes.component'
+          ).then((m) => m.ComplaintsDisputesComponent),
       },
       {
         path: 'administration/reports-analytics',
-        component: ReportsAnalyticsComponent,
+        loadComponent: () =>
+          import(
+            './features/reports/reports-analytics.component'
+          ).then((m) => m.ReportsAnalyticsComponent),
       },
       {
         path: 'administration/notifications',
-        component: NotificationsComponent,
+        loadComponent: () =>
+          import(
+            './features/aran/notifications/notifications.component'
+          ).then((m) => m.NotificationsComponent),
       },
       {
         path: 'administration/settings-audit-logs',
-        component: SettingsAuditLogsComponent,
+        loadComponent: () =>
+          import(
+            './features/aran/settings/settings-audit-logs.component'
+          ).then((m) => m.SettingsAuditLogsComponent),
       },
       {
         path: 'rescuelink/sos-monitoring',
-        component: SosMonitoringComponent,
+        loadComponent: () =>
+          import(
+            './features/rescuelink/sos-management/sos-monitoring.component'
+          ).then((m) => m.SosMonitoringComponent),
       },
       {
         path: 'rescuelink/relief-requests',
-        component: ReliefRequestsComponent,
+        loadComponent: () =>
+          import(
+            './features/rescuelink/relief/relief-requests.component'
+          ).then((m) => m.ReliefRequestsComponent),
       },
       {
         path: 'rescuelink/disaster-alerts',
-        component: DisasterAlertsComponent,
+        loadComponent: () =>
+          import(
+            './features/rescuelink/disaster-information/disaster-alerts.component'
+          ).then((m) => m.DisasterAlertsComponent),
       },
       {
         path: 'rescuelink/donors-volunteers',
-        component: DonorsVolunteersComponent,
+        loadComponent: () =>
+          import(
+            './features/rescuelink/donations/donors-volunteers.component'
+          ).then((m) => m.DonorsVolunteersComponent),
       },
       {
         path: 'rescuelink/shelters-inventory',
-        component: SheltersInventoryComponent,
+        loadComponent: () =>
+          import(
+            './features/rescuelink/shelters/shelters-inventory.component'
+          ).then((m) => m.SheltersInventoryComponent),
       },
       {
         path: '**',

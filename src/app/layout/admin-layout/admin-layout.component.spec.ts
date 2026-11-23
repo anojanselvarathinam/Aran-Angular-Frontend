@@ -142,7 +142,15 @@ describe('AdminLayoutComponent', () => {
     expect(linkTexts).toContain('Disaster Alerts');
     expect(linkTexts).toContain('Donors & Volunteers');
     expect(linkTexts).toContain('Shelters & Inventory');
+    expect(linkTexts.some((l) => l?.includes('Notifications'))).toBe(true);
     expect(linkTexts).not.toContain('Payments & Commissions');
+  });
+
+  it('should render header notification bell linking to notifications screen', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const bellLink = compiled.querySelector('[data-testid="header-notification-bell"]') as HTMLAnchorElement;
+    expect(bellLink).not.toBeNull();
+    expect(bellLink.getAttribute('href')).toContain('/admin-preview/administration/notifications');
   });
 
   it('should configure desktop sidebar as sticky and full viewport height at the xl (1280px) breakpoint', () => {

@@ -8,6 +8,7 @@ import { ServiceProvidersComponent } from './features/nearfix/providers/service-
 import { ServiceCategoriesComponent } from './features/nearfix/service-categories/service-categories.component';
 import { PaymentsComponent } from './features/nearfix/payments/payments.component';
 import { RatingsReviewsComponent } from './features/administration/ratings-reviews/ratings-reviews.component';
+import { NotificationsComponent } from './features/aran/notifications/notifications.component';
 import { UsersApprovalsComponent } from './features/aran/users/users-approvals.component';
 import { ComplaintsDisputesComponent } from './features/nearfix/complaints/complaints-disputes.component';
 import { ReportsAnalyticsComponent } from './features/reports/reports-analytics.component';
@@ -70,6 +71,10 @@ export const routes: Routes = [
       {
         path: 'administration/reports-analytics',
         component: ReportsAnalyticsComponent,
+      },
+      {
+        path: 'administration/notifications',
+        component: NotificationsComponent,
       },
       {
         path: 'administration/settings-audit-logs',

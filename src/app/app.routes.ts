@@ -100,6 +100,14 @@ export const routes: Routes = [
         path: 'rescuelink/shelters-inventory',
         component: SheltersInventoryComponent,
       },
+      {
+        path: '**',
+        redirectTo: '',
+      },
     ],
+  },
+  {
+    path: '**',
+    redirectTo: 'login',
   },
 ];

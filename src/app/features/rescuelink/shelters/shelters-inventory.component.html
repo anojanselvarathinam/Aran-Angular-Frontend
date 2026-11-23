@@ -1,11 +1,4 @@
 <div class="space-y-6 relative w-full min-w-0 antialiased">
-  <!-- Decorative Background Wave across top-right -->
-  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0" aria-hidden="true">
-    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
-      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd" opacity="0.4" />
-      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8" opacity="0.25" />
-    </svg>
-  </div>
 
   <!-- Page Header -->
   <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
@@ -42,15 +35,15 @@
   </div>
 
   <!-- Primary Tab Switcher -->
-  <div class="relative z-10 flex items-center border-b border-slate-200 gap-4" role="tablist">
+  <div class="relative z-10 flex items-center border-b border-slate-200 dark:border-[#354150] gap-4" role="tablist">
     <button
       type="button"
       role="tab"
       [attr.aria-selected]="activeTab() === 'shelters'"
       (click)="setTab('shelters')"
       data-testid="tab-shelters"
-      class="pb-3 px-1 text-sm font-bold border-b-2 transition duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-400 rounded-t"
-      [ngClass]="activeTab() === 'shelters' ? 'border-[#1976d2] text-[#1976d2]' : 'border-transparent text-slate-500 hover:text-slate-800'"
+      class="pb-3 px-1 text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t"
+      [ngClass]="activeTab() === 'shelters' ? 'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]' : 'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-800 dark:hover:text-[#EDF0F4]'"
     >
       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -58,7 +51,7 @@
       <span>Shelters</span>
       <span
         class="text-xs px-2 py-0.5 rounded-full font-semibold"
-        [ngClass]="activeTab() === 'shelters' ? 'bg-sky-100 text-[#1976d2]' : 'bg-slate-100 text-slate-600'"
+        [ngClass]="activeTab() === 'shelters' ? 'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]'"
       >
         {{ totalSheltersCount() }}
       </span>
@@ -70,8 +63,8 @@
       [attr.aria-selected]="activeTab() === 'inventory'"
       (click)="setTab('inventory')"
       data-testid="tab-inventory"
-      class="pb-3 px-1 text-sm font-bold border-b-2 transition duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-400 rounded-t"
-      [ngClass]="activeTab() === 'inventory' ? 'border-[#1976d2] text-[#1976d2]' : 'border-transparent text-slate-500 hover:text-slate-800'"
+      class="pb-3 px-1 text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t"
+      [ngClass]="activeTab() === 'inventory' ? 'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]' : 'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-800 dark:hover:text-[#EDF0F4]'"
     >
       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
@@ -79,7 +72,7 @@
       <span>Donated Inventory</span>
       <span
         class="text-xs px-2 py-0.5 rounded-full font-semibold"
-        [ngClass]="activeTab() === 'inventory' ? 'bg-sky-100 text-[#1976d2]' : 'bg-slate-100 text-slate-600'"
+        [ngClass]="activeTab() === 'inventory' ? 'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]'"
       >
         {{ totalInventoryCount() }}
       </span>
@@ -223,8 +216,8 @@
               <tr
                 *ngFor="let shelter of filteredShelters()"
                 (click)="selectShelter(shelter.id)"
-                class="hover:bg-sky-50/40 transition cursor-pointer"
-                [ngClass]="selectedShelterId() === shelter.id ? 'bg-sky-50/70 border-l-4 border-l-[#1976d2] selected-row' : ''"
+                class="hover:bg-sky-50/40 cursor-pointer"
+                [ngClass]="selectedShelterId() === shelter.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
               >
                 <!-- ID & Name -->
                 <td class="px-4 py-3 font-semibold text-[#0a192f] whitespace-nowrap">
@@ -638,8 +631,8 @@
               <tr
                 *ngFor="let item of filteredInventory()"
                 (click)="selectInventory(item.id)"
-                class="hover:bg-sky-50/40 transition cursor-pointer"
-                [ngClass]="selectedInventoryId() === item.id ? 'bg-sky-50/70 border-l-4 border-l-[#1976d2] selected-row' : ''"
+                class="hover:bg-sky-50/40 cursor-pointer"
+                [ngClass]="selectedInventoryId() === item.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
               >
                 <!-- Item Name -->
                 <td class="px-4 py-3 font-semibold text-[#0a192f]">

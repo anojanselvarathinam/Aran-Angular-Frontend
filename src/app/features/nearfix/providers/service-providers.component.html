@@ -1,11 +1,4 @@
 <div class="space-y-6 relative w-full min-w-0 antialiased">
-  <!-- Decorative Background Wave across top-right -->
-  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0" aria-hidden="true">
-    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
-      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd" opacity="0.4" />
-      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8" opacity="0.25" />
-    </svg>
-  </div>
 
   <!-- Page Header -->
   <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
@@ -105,7 +98,7 @@
           role="tab"
           [attr.aria-selected]="activeTabFilter() === 'queue'"
           (click)="selectTab('queue')"
-          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all focus:outline-none focus:ring-2 focus:ring-sky-400"
+          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
           [ngClass]="{
             'bg-[#1976d2] text-white shadow-xs': activeTabFilter() === 'queue',
             'bg-slate-100 text-slate-600 hover:bg-slate-200': activeTabFilter() !== 'queue'
@@ -119,7 +112,7 @@
           role="tab"
           [attr.aria-selected]="activeTabFilter() === 'verified'"
           (click)="selectTab('verified')"
-          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all focus:outline-none focus:ring-2 focus:ring-sky-400"
+          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
           [ngClass]="{
             'bg-[#1976d2] text-white shadow-xs': activeTabFilter() === 'verified',
             'bg-slate-100 text-slate-600 hover:bg-slate-200': activeTabFilter() !== 'verified'
@@ -133,7 +126,7 @@
           role="tab"
           [attr.aria-selected]="activeTabFilter() === 're-verification'"
           (click)="selectTab('re-verification')"
-          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all focus:outline-none focus:ring-2 focus:ring-sky-400"
+          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
           [ngClass]="{
             'bg-[#1976d2] text-white shadow-xs': activeTabFilter() === 're-verification',
             'bg-slate-100 text-slate-600 hover:bg-slate-200': activeTabFilter() !== 're-verification'
@@ -147,7 +140,7 @@
           role="tab"
           [attr.aria-selected]="activeTabFilter() === 'all'"
           (click)="selectTab('all')"
-          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all focus:outline-none focus:ring-2 focus:ring-sky-400"
+          class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
           [ngClass]="{
             'bg-[#1976d2] text-white shadow-xs': activeTabFilter() === 'all',
             'bg-slate-100 text-slate-600 hover:bg-slate-200': activeTabFilter() !== 'all'
@@ -259,7 +252,7 @@
                 <button
                   type="button"
                   (click)="selectProvider(p.id); $event.stopPropagation()"
-                  class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
                   [ngClass]="{
                     'bg-[#1976d2] text-white shadow-xs': selectedProviderId() === p.id,
                     'text-[#1976d2] hover:bg-sky-50': selectedProviderId() !== p.id
@@ -343,12 +336,12 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                 }
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Doc Preview</span>
+                <span class="text-[10px] font-bold text-slate-500 dark:text-[#88AFD6] uppercase tracking-tight">Doc Preview</span>
               </div>
 
               <!-- Check Name & Status -->
               <div>
-                <span class="block text-xs font-bold text-[#0a192f] truncate">{{ check.name }}</span>
+                <span class="block text-xs font-bold text-[#0a192f] dark:text-[#EDF0F4] truncate">{{ check.name }}</span>
                 <span
                   class="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold"
                   [ngClass]="{
@@ -366,7 +359,7 @@
                   }
                   <span>{{ check.status }}</span>
                 </span>
-                <p class="text-[10px] text-slate-500 mt-0.5 line-clamp-2">
+                <p class="text-[10px] text-slate-500 dark:text-[#B5C0CD] mt-0.5 line-clamp-2">
                   {{ check.details }}
                 </p>
               </div>

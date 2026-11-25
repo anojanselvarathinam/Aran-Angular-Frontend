@@ -186,6 +186,8 @@ describe('SheltersInventoryComponent', () => {
     });
 
     it('should display the pending inbound exclusion notice for DON-2041', () => {
+      component.selectInventory('INV-101');
+      fixture.detectChanges();
       const compiled = fixture.nativeElement as HTMLElement;
       const notice = compiled.querySelector('[data-testid="pending-inbound-exclusion-notice"]');
       expect(notice).not.toBeNull();

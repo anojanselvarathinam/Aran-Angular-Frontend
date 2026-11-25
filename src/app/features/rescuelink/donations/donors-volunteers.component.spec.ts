@@ -186,6 +186,8 @@ describe('DonorsVolunteersComponent', () => {
     });
 
     it('should render the 5-stage progression stepper', () => {
+      component.selectAssignment('ASG-3078');
+      fixture.detectChanges();
       const compiled = fixture.nativeElement as HTMLElement;
       const stepper = compiled.querySelector('[data-testid="stage-stepper"]');
       expect(stepper).not.toBeNull();

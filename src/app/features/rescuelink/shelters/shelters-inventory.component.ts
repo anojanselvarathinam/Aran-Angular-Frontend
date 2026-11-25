@@ -53,6 +53,14 @@ export class SheltersInventoryComponent {
   // Tab State: 'shelters' | 'inventory'
   readonly activeTab = signal<ActiveTab>('shelters');
 
+  // Full-Page Detail View States
+  readonly isShelterDetailView = signal<boolean>(false);
+  readonly isInventoryDetailView = signal<boolean>(false);
+  readonly isDetailDialogOpen = computed(() => this.isShelterDetailView() || this.isInventoryDetailView());
+
+  private savedScrollPosition = 0;
+  private lastTriggerElement: HTMLElement | null = null;
+
   // Master Synthetic Shelters
   readonly allShelters = signal<ShelterRecord[]>([
     {
@@ -326,14 +334,116 @@ export class SheltersInventoryComponent {
   // Action Methods
   setTab(tab: ActiveTab): void {
     this.activeTab.set(tab);
+    this.isShelterDetailView.set(false);
+    this.isInventoryDetailView.set(false);
+  }
+
+  openShelterDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+    if (typeof window !== 'undefined') {
+      this.savedScrollPosition = window.scrollY;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    if (triggerBtn instanceof HTMLElement) {
+      this.lastTriggerElement = triggerBtn;
+    }
+    this.selectedShelterId.set(id);
+    this.isShelterDetailView.set(true);
+
+    setTimeout(() => {
+      const heading = document.getElementById('shelter-details-heading');
+      if (heading) {
+        heading.focus();
+      }
+    }, 50);
+  }
+
+  backToSheltersList(): void {
+    this.isShelterDetailView.set(false);
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
+        if (this.lastTriggerElement) {
+          this.lastTriggerElement.focus();
+          this.lastTriggerElement = null;
+        }
+      }, 50);
+    }
+  }
+
+  selectPreviousShelter(): void {
+    const list = this.filteredShelters();
+    const currentId = this.selectedShelterId();
+    const idx = list.findIndex(s => s.id === currentId);
+    if (idx > 0) {
+      this.selectedShelterId.set(list[idx - 1].id);
+    }
+  }
+
+  selectNextShelter(): void {
+    const list = this.filteredShelters();
+    const currentId = this.selectedShelterId();
+    const idx = list.findIndex(s => s.id === currentId);
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectedShelterId.set(list[idx + 1].id);
+    }
   }
 
   selectShelter(id: string): void {
-    this.selectedShelterId.set(id);
+    this.openShelterDetails(id);
+  }
+
+  openInventoryDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+    if (typeof window !== 'undefined') {
+      this.savedScrollPosition = window.scrollY;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    if (triggerBtn instanceof HTMLElement) {
+      this.lastTriggerElement = triggerBtn;
+    }
+    this.selectedInventoryId.set(id);
+    this.isInventoryDetailView.set(true);
+
+    setTimeout(() => {
+      const heading = document.getElementById('inventory-details-heading');
+      if (heading) {
+        heading.focus();
+      }
+    }, 50);
+  }
+
+  backToInventoryList(): void {
+    this.isInventoryDetailView.set(false);
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
+        if (this.lastTriggerElement) {
+          this.lastTriggerElement.focus();
+          this.lastTriggerElement = null;
+        }
+      }, 50);
+    }
+  }
+
+  selectPreviousInventory(): void {
+    const list = this.filteredInventory();
+    const currentId = this.selectedInventoryId();
+    const idx = list.findIndex(i => i.id === currentId);
+    if (idx > 0) {
+      this.selectedInventoryId.set(list[idx - 1].id);
+    }
+  }
+
+  selectNextInventory(): void {
+    const list = this.filteredInventory();
+    const currentId = this.selectedInventoryId();
+    const idx = list.findIndex(i => i.id === currentId);
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectedInventoryId.set(list[idx + 1].id);
+    }
   }
 
   selectInventory(id: string): void {
-    this.selectedInventoryId.set(id);
+    this.openInventoryDetails(id);
   }
 
   onShelterSearch(event: Event): void {

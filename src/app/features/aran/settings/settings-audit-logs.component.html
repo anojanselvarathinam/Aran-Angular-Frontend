@@ -382,14 +382,14 @@
 
   <!-- TAB 2: NOTIFICATIONS -->
   <div *ngIf="activeTab() === 'notifications'" class="space-y-6">
-    <div class="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl flex items-start gap-3 text-xs text-amber-800">
-      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+    <div class="p-4 bg-amber-50/70 dark:bg-[#1C242F] border border-amber-200 dark:border-[#D8B77A]/40 rounded-2xl flex items-start gap-3 text-xs text-amber-800 dark:text-[#B5C0CD]">
+      <svg class="w-5 h-5 text-amber-600 dark:text-[#D8B77A] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
         stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round"
           d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
       </svg>
       <div>
-        <span class="font-bold">Local preview preference:</span>
+        <span class="font-bold dark:text-[#EDF0F4]">Local preview preference:</span>
         No external notifications are being dispatched. Toggles never suppress emergency SOS ingestions, field
         dispatches, or volunteer coordination.
       </div>

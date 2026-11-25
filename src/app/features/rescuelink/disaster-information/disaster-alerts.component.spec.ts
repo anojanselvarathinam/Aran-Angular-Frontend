@@ -158,4 +158,60 @@ describe('DisasterAlertsComponent', () => {
     expect(hasMaxWidth).toBe(false);
     expect(hasMxAuto).toBe(false);
   });
+
+  it('should switch between list view and full-page details view on View Details and Back button click', () => {
+    // Initially list view is displayed, details view is not
+    expect(component.isDetailView()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-testid="alert-details-view"]')).toBeNull();
+
+    // Click View Details button for DA-1001
+    const viewBtn = fixture.nativeElement.querySelector('[data-testid="view-details-DA-1001"]') as HTMLButtonElement;
+    expect(viewBtn).not.toBeNull();
+    viewBtn.click();
+    fixture.detectChanges();
+
+    // Full-page details view should now be displayed
+    expect(component.isDetailView()).toBe(true);
+    const detailsView = fixture.nativeElement.querySelector('[data-testid="alert-details-view"]') as HTMLElement;
+    expect(detailsView).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="detail-alert-id"]')?.textContent?.trim()).toBe('DA-1001');
+
+    // Click Back to Alerts button
+    const backBtn = fixture.nativeElement.querySelector('[data-testid="back-to-list-btn"]') as HTMLButtonElement;
+    expect(backBtn).not.toBeNull();
+    backBtn.click();
+    fixture.detectChanges();
+
+    expect(component.isDetailView()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-testid="alert-details-view"]')).toBeNull();
+  });
+
+  it('should navigate between previous and next alert records within the details view', () => {
+    // Open first record (DA-1001)
+    component.openDetails('DA-1001');
+    fixture.detectChanges();
+
+    expect(component.currentRecordIndex()).toBe(0);
+    expect(component.canNavigatePrevious()).toBe(false);
+    expect(component.canNavigateNext()).toBe(true);
+
+    const counter = fixture.nativeElement.querySelector('[data-testid="record-counter"]');
+    expect(counter?.textContent?.trim()).toBe('1 / 6');
+
+    // Navigate next
+    component.selectNext();
+    fixture.detectChanges();
+
+    expect(component.selectedAlert()?.id).toBe('DA-1002');
+    expect(component.currentRecordIndex()).toBe(1);
+    expect(component.canNavigatePrevious()).toBe(true);
+    expect(counter?.textContent?.trim()).toBe('2 / 6');
+
+    // Navigate previous
+    component.selectPrevious();
+    fixture.detectChanges();
+
+    expect(component.selectedAlert()?.id).toBe('DA-1001');
+    expect(component.currentRecordIndex()).toBe(0);
+  });
 });

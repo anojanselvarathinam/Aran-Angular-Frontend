@@ -188,6 +188,8 @@ describe('ComplaintsDisputesComponent', () => {
   });
 
   it('should keep dispute action buttons disabled in read-only preview mode', () => {
+    component.selectComplaint('CMP-1041');
+    fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     const disabledButtons = Array.from(compiled.querySelectorAll('[data-testid="details-panel"] button[disabled]'));
     expect(disabledButtons.length).toBeGreaterThanOrEqual(3);

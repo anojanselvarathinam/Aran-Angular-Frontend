@@ -243,4 +243,13 @@ describe('SosMonitoringComponent', () => {
     expect(component.sortDirection()).toBe('desc');
     expect(component.sortedIncidents()[0].id).toBe('SOS-1050');
   });
+
+  it('should not open details when clicking a table row', () => {
+    const row = fixture.nativeElement.querySelector('[data-testid="row-SOS-1045"]') as HTMLTableRowElement;
+    expect(row).not.toBeNull();
+    expect(row.hasAttribute('tabindex')).toBe(false);
+    row.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(false);
+  });
 });

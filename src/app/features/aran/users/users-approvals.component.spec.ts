@@ -166,4 +166,19 @@ describe('UsersApprovalsComponent', () => {
     expect(rootDiv.className).not.toMatch(/max-w-[a-z0-9]+/);
     expect(rootDiv.classList.contains('mx-auto')).toBe(false);
   });
+
+  it('should open details only via View Details button and not when clicking a table row', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const firstRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+    expect(firstRow).not.toBeNull();
+    firstRow.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(false);
+
+    const viewBtn = compiled.querySelector('[data-testid^="view-details-"]') as HTMLButtonElement;
+    expect(viewBtn).not.toBeNull();
+    viewBtn.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(true);
+  });
 });

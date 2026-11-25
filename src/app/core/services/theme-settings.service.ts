@@ -175,6 +175,17 @@ export class ThemeSettingsService {
     });
   }
 
+  saveNotificationPrefs(prefs: NotificationPreferences): boolean {
+    const copy = { ...prefs };
+    try {
+      localStorage.setItem(this.NOTIF_KEY, JSON.stringify(copy));
+      this.notificationPrefs.set(copy);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   getSystemReducedMotion(): boolean {
     if (typeof window !== 'undefined' && window.matchMedia) {
       try {

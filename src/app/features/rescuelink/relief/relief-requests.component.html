@@ -190,32 +190,32 @@
             Demo Data
           </span>
         </h2>
-        <p class="text-xs text-slate-500 dark:text-[#98A6B6] mt-0.5">Select a row to inspect itemized needs, receipts, and pending handovers</p>
+        <p class="text-xs text-slate-500 dark:text-[#98A6B6] mt-0.5">Click View Details to inspect itemized needs, receipts, and pending handovers</p>
       </div>
     </div>
 
     <div class="overflow-x-auto w-full">
-      <table class="w-full text-left border-collapse text-xs" aria-label="Community relief requests queue">
+      <table class="w-full text-left border-collapse text-sm" aria-label="Community relief requests queue">
         <thead>
-          <tr class="bg-slate-50/80 dark:bg-[#232D39]/80 border-b border-slate-100 dark:border-[#354150] text-slate-600 dark:text-[#98A6B6] font-semibold uppercase tracking-wider text-[11px]">
-            <th scope="col" class="py-3 px-4">
-              <button type="button" (click)="toggleSort('id')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] focus:outline-none" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+          <tr class="bg-slate-50/80 dark:bg-[#232D39]/80 border-b border-slate-100 dark:border-[#354150] text-slate-600 dark:text-[#98A6B6] font-semibold uppercase tracking-wider text-xs">
+            <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" (click)="toggleSort('id')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                 <span>Request ID</span>
                 @if (sortColumn() === 'id') {
                   <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                 }
               </button>
             </th>
-            <th scope="col" class="py-3 px-4">
-              <button type="button" (click)="toggleSort('category')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] focus:outline-none" [attr.aria-sort]="sortColumn() === 'category' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'category' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" (click)="toggleSort('category')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                 <span>Needed Items</span>
                 @if (sortColumn() === 'category') {
                   <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                 }
               </button>
             </th>
-            <th scope="col" class="py-3 px-4">
-              <button type="button" (click)="toggleSort('district')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] focus:outline-none" [attr.aria-sort]="sortColumn() === 'district' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'district' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" (click)="toggleSort('district')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                 <span>Area (District)</span>
                 @if (sortColumn() === 'district') {
                   <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
@@ -223,8 +223,8 @@
               </button>
             </th>
             <th scope="col" class="py-3 px-4">Quantity</th>
-            <th scope="col" class="py-3 px-4">
-              <button type="button" (click)="toggleSort('status')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] focus:outline-none" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" (click)="toggleSort('status')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                 <span>Status</span>
                 @if (sortColumn() === 'status') {
                   <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
@@ -237,17 +237,11 @@
         <tbody class="divide-y divide-slate-100 dark:divide-[#232D39]">
           @for (req of sortedRequests(); track req.id) {
             <tr
-              (click)="selectRequest(req.id)"
               [class.bg-sky-50]="selectedRequest()?.id === req.id"
               [class.dark:bg-[#232D39]]="selectedRequest()?.id === req.id"
               [class.selected-row]="selectedRequest()?.id === req.id"
               [class.hover:bg-slate-50]="selectedRequest()?.id !== req.id"
               [class.dark:hover:bg-[#232D39]/60]="selectedRequest()?.id !== req.id"
-              class="cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
-              tabindex="0"
-              (keydown.enter)="selectRequest(req.id)"
-              (keydown.space)="selectRequest(req.id)"
-              [attr.aria-selected]="selectedRequest()?.id === req.id"
               [attr.data-testid]="'row-' + req.id"
             >
               <!-- ID -->
@@ -321,8 +315,8 @@
                 <button
                   type="button"
                   #viewBtn
-                  (click)="openDetails(req.id, viewBtn); $event.stopPropagation()"
-                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#1976d2] dark:text-[#88AFD6] bg-sky-50 dark:bg-[#232D39] hover:bg-sky-100 dark:hover:bg-[#354150] transition focus:outline-none focus:ring-2 focus:ring-[#1976d2] cursor-pointer"
+                  (click)="openDetails(req.id, viewBtn)"
+                  class="admin-view-details-btn"
                   [attr.aria-label]="'View details for ' + req.id"
                   [attr.data-testid]="'view-details-' + req.id"
                 >
@@ -470,7 +464,7 @@
     </div>
   } @else if (selectedRequest(); as current) {
     <!-- DETAILS VIEW: Full-page details within admin workspace -->
-    <div class="space-y-6 relative w-full min-w-0" data-testid="relief-details-view">
+    <div class="space-y-4 relative w-full min-w-0" data-testid="relief-details-view">
       <!-- Level 1: Navigation Row -->
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
         <!-- Back Navigation Link -->
@@ -478,7 +472,7 @@
           type="button"
           (click)="backToList()"
           data-testid="back-to-list-btn"
-          class="inline-flex items-center gap-2 text-sm font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+          class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
           aria-label="Back to Requests"
         >
           <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -490,7 +484,7 @@
         <!-- Record Position & Compact Prev/Next Control -->
         <div class="flex items-center gap-3">
           <span
-            class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#98A6B6]"
+            class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
             data-testid="record-counter"
             [attr.aria-label]="'Record ' + (currentRecordIndex() + 1) + ' of ' + filteredRequests().length"
           >
@@ -534,57 +528,57 @@
             <h1 id="details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
               Request Details
             </h1>
-            <span class="font-mono text-sm font-bold text-[#1976d2] dark:text-[#88AFD6] bg-sky-50 dark:bg-[#232D39] px-2.5 py-0.5 rounded-lg border border-sky-100 dark:border-[#354150]" data-testid="detail-request-id">
+            <span class="font-mono text-base font-bold text-[#1976d2] dark:text-[#88AFD6] bg-sky-50 dark:bg-[#232D39] px-2.5 py-0.5 rounded-lg border border-sky-100 dark:border-[#354150]" data-testid="detail-request-id">
               {{ current.id }}
             </span>
             <!-- Status Badge -->
             @if (current.status === 'Pending') {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-amber-800 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]" data-testid="detail-request-status">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-amber-800 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]" data-testid="detail-request-status">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                 Pending
               </span>
             } @else if (current.status === 'In Coordination') {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 dark:bg-[rgba(136,175,214,0.15)] text-sky-800 dark:text-[#88AFD6] border border-sky-200 dark:border-[rgba(136,175,214,0.3)]" data-testid="detail-request-status">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-50 dark:bg-[rgba(136,175,214,0.15)] text-sky-800 dark:text-[#88AFD6] border border-sky-200 dark:border-[rgba(136,175,214,0.3)]" data-testid="detail-request-status">
                 <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
                 In Coordination
               </span>
             } @else {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40" data-testid="detail-request-status">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40" data-testid="detail-request-status">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 Fulfilled
               </span>
             }
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-[#98A6B6] mt-1">
+          <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#98A6B6] mt-1">
             {{ current.district }} District &bull; {{ current.communityLabel }}
           </p>
         </div>
       </div>
 
       <!-- Main Full-Page Details Card -->
-      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#232D39] shadow-xs p-5 sm:p-6 space-y-6" data-testid="relief-dialog-body">
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#232D39] shadow-xs p-4 sm:p-4 space-y-4" data-testid="relief-dialog-body">
         <!-- SECTION 1: Overview -->
         <div class="space-y-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] flex items-center gap-1.5">
+          <h3 class="text-lg font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] flex items-center gap-1.5">
             <span>Overview</span>
           </h3>
 
           <!-- 4-column compact grid -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200/70 dark:border-[#354150]">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[15px] p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200/70 dark:border-[#354150]">
             <div>
-              <span class="text-slate-500 dark:text-[#98A6B6] block text-[11px]">Area & Community Point:</span>
+              <span class="text-slate-500 dark:text-[#98A6B6] block text-[15px]">Area & Community Point:</span>
               <span class="font-semibold text-slate-800 dark:text-[#EDF0F4]">{{ current.district }} ({{ current.communityLabel }})</span>
             </div>
             <div>
-              <span class="text-slate-500 dark:text-[#98A6B6] block text-[11px]">Submission Time:</span>
+              <span class="text-slate-500 dark:text-[#98A6B6] block text-[15px]">Submission Time:</span>
               <span class="font-semibold text-slate-800 dark:text-[#EDF0F4]">{{ current.submissionDate }}</span>
             </div>
             <div>
-              <span class="text-slate-500 dark:text-[#98A6B6] block text-[11px]">Primary Category:</span>
+              <span class="text-slate-500 dark:text-[#98A6B6] block text-[15px]">Primary Category:</span>
               <span class="font-semibold text-slate-800 dark:text-[#EDF0F4]">{{ current.category }}</span>
             </div>
             <div>
-              <span class="text-slate-500 dark:text-[#98A6B6] block text-[11px]">Fulfillment Status:</span>
+              <span class="text-slate-500 dark:text-[#98A6B6] block text-[15px]">Fulfillment Status:</span>
               <span class="font-semibold text-slate-800 dark:text-[#EDF0F4]">{{ current.status }}</span>
             </div>
           </div>
@@ -592,7 +586,7 @@
           <!-- Operational Boundary Disclaimer -->
           <div
             role="note"
-            class="p-3.5 rounded-xl bg-sky-50/70 dark:bg-[rgba(136,175,214,0.12)] border border-sky-200 dark:border-[rgba(136,175,214,0.3)] text-slate-700 dark:text-[#EDF0F4] text-xs space-y-1 shadow-xs"
+            class="p-3.5 rounded-xl bg-sky-50/70 dark:bg-[rgba(136,175,214,0.12)] border border-sky-200 dark:border-[rgba(136,175,214,0.3)] text-slate-700 dark:text-[#EDF0F4] text-[15px] space-y-1 shadow-xs"
           >
             <div class="flex items-start gap-2 font-bold text-[#0a192f] dark:text-[#EDF0F4]">
               <svg class="w-4 h-4 text-[#1976d2] dark:text-[#88AFD6] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -600,7 +594,7 @@
               </svg>
               <span>Proposed Community Relief Workflow · Demo Only</span>
             </div>
-            <p class="text-[11px] leading-relaxed text-slate-600 dark:text-[#B5C0CD] pl-6">
+            <p class="text-[15px] leading-relaxed text-slate-600 dark:text-[#B5C0CD] pl-6">
               Relief coordination is free, non-commercial, and community-driven. No agency or NGO involvement is implied. Beneficiary identities and exact private locations are withheld for privacy.
             </p>
           </div>
@@ -609,10 +603,10 @@
         <!-- SECTION 2: Itemized Needs & Fulfillment -->
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6]">
+            <h3 class="text-lg font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6]">
               Itemized Needs & Fulfillment
             </h3>
-            <span class="text-[11px] text-slate-500 dark:text-[#98A6B6]">Units tracked independently</span>
+            <span class="text-[15px] text-slate-500 dark:text-[#98A6B6]">Units tracked independently</span>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -620,27 +614,27 @@
               <div class="p-4 rounded-xl border border-slate-200/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] space-y-3 flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-slate-800 dark:text-[#EDF0F4]">{{ item.name }}</span>
-                    <span class="text-[11px] text-slate-500 dark:text-[#98A6B6]">Unit: <strong class="text-slate-700 dark:text-[#EDF0F4]">{{ item.unit }}</strong></span>
+                    <span class="text-[15px] font-bold text-slate-800 dark:text-[#EDF0F4]">{{ item.name }}</span>
+                    <span class="text-[15px] text-slate-500 dark:text-[#98A6B6]">Unit: <strong class="text-slate-700 dark:text-[#EDF0F4]">{{ item.unit }}</strong></span>
                   </div>
 
                   <!-- 3 Column Metrics: Requested / Confirmed Received / Still Needed -->
                   <div class="grid grid-cols-3 gap-2 text-center bg-white dark:bg-[#1C242F] p-2.5 rounded-lg border border-slate-100 dark:border-[#354150]">
                     <div class="p-1">
-                      <span class="block text-[10px] text-slate-500 dark:text-[#98A6B6] uppercase font-semibold">Requested</span>
-                      <span class="text-xs font-bold text-slate-800 dark:text-[#EDF0F4]" data-testid="item-requested">
+                      <span class="block text-[15px] text-slate-500 dark:text-[#98A6B6] uppercase font-semibold">Requested</span>
+                      <span class="text-[15px] font-bold text-slate-800 dark:text-[#EDF0F4]" data-testid="item-requested">
                         {{ item.requested }} {{ item.unit }}
                       </span>
                     </div>
                     <div class="p-1 border-x border-slate-100 dark:border-[#354150]">
-                      <span class="block text-[10px] text-emerald-700 dark:text-emerald-400 uppercase font-semibold">Confirmed Received</span>
-                      <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400" data-testid="item-confirmed">
+                      <span class="block text-[15px] text-emerald-700 dark:text-emerald-400 uppercase font-semibold">Confirmed Received</span>
+                      <span class="text-[15px] font-bold text-emerald-700 dark:text-emerald-400" data-testid="item-confirmed">
                         {{ item.confirmedReceived }} {{ item.unit }}
                       </span>
                     </div>
                     <div class="p-1">
-                      <span class="block text-[10px] text-rose-700 dark:text-rose-400 uppercase font-semibold">Still Needed</span>
-                      <span class="text-xs font-black text-rose-700 dark:text-rose-400" data-testid="item-still-needed">
+                      <span class="block text-[15px] text-rose-700 dark:text-rose-400 uppercase font-semibold">Still Needed</span>
+                      <span class="text-[15px] font-black text-rose-700 dark:text-rose-400" data-testid="item-still-needed">
                         {{ calculateStillNeeded(item) }} {{ item.unit }}
                       </span>
                     </div>
@@ -649,7 +643,7 @@
 
                 <!-- Progress bar -->
                 <div class="space-y-1 pt-1">
-                  <div class="flex justify-between text-[10px] text-slate-500 dark:text-[#98A6B6]">
+                  <div class="flex justify-between text-[15px] text-slate-500 dark:text-[#98A6B6]">
                     <span>{{ calculateConfirmedPercentage(item) }}% confirmed received</span>
                     <span>{{ calculateStillNeeded(item) }} {{ item.unit }} remaining</span>
                   </div>
@@ -668,7 +662,7 @@
                 @if (item.pendingHandover && item.pendingHandover > 0) {
                   <div
                     role="status"
-                    class="mt-1 p-2.5 rounded-lg bg-amber-50 dark:bg-[#1C242F] border border-amber-200/90 dark:border-[#D8B77A]/40 text-[11px] text-amber-900 dark:text-[#D8B77A] space-y-1"
+                    class="mt-1 p-2.5 rounded-lg bg-amber-50 dark:bg-[#1C242F] border border-amber-200/90 dark:border-[#D8B77A]/40 text-[15px] text-amber-900 dark:text-[#D8B77A] space-y-1"
                     data-testid="pending-handover-alert"
                   >
                     <div class="flex items-center gap-1.5 font-bold text-amber-900 dark:text-[#D8B77A]">
@@ -676,11 +670,11 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                       </svg>
                       <span>Donor-Reported Handover: {{ item.pendingHandover }} {{ item.unit }}</span>
-                      <span class="ml-auto px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-[#232D39] text-amber-900 dark:text-[#D8B77A] border border-amber-300 dark:border-[#354150]">
+                      <span class="ml-auto px-1.5 py-0.5 rounded text-[15px] font-semibold bg-amber-100 dark:bg-[#232D39] text-amber-900 dark:text-[#D8B77A] border border-amber-300 dark:border-[#354150]">
                         Receiver confirmation pending
                       </span>
                     </div>
-                    <p class="text-[10px] text-amber-800 dark:text-[#B5C0CD] leading-tight">
+                    <p class="text-[15px] text-amber-800 dark:text-[#B5C0CD] leading-tight">
                       * Receiver confirmation pending does not reduce remaining need until confirmed by recipient.
                     </p>
                   </div>
@@ -692,29 +686,29 @@
           <!-- Simulated Donor Handover Dossier (If present) -->
           @if (current.donorHandovers && current.donorHandovers.length > 0) {
             <div class="p-3.5 sm:p-4 rounded-xl border border-sky-100 dark:border-[#354150] bg-sky-50/40 dark:bg-[#232D39] space-y-3">
-              <div class="flex items-center justify-between text-xs font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+              <div class="flex items-center justify-between text-[15px] font-bold text-[#0a192f] dark:text-[#EDF0F4]">
                 <div class="flex items-center gap-1.5">
                   <svg class="w-4 h-4 text-[#1976d2] dark:text-[#88AFD6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                   <span>Direct Donations Awaiting Confirmation</span>
                 </div>
-                <span class="text-[10px] px-2 py-0.5 rounded bg-amber-100 dark:bg-[rgba(216,183,122,0.15)] text-amber-800 dark:text-[#D8B77A] border border-transparent dark:border-[rgba(216,183,122,0.3)] font-semibold">
+                <span class="text-[15px] px-2 py-0.5 rounded bg-amber-100 dark:bg-[rgba(216,183,122,0.15)] text-amber-800 dark:text-[#D8B77A] border border-transparent dark:border-[rgba(216,183,122,0.3)] font-semibold">
                   Pending Verification
                 </span>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 @for (handover of current.donorHandovers; track handover.donorId) {
-                  <div class="text-xs bg-white dark:bg-[#1C242F] p-3 rounded-lg border border-sky-100 dark:border-[#354150] space-y-1">
+                  <div class="text-[15px] bg-white dark:bg-[#1C242F] p-3 rounded-lg border border-sky-100 dark:border-[#354150] space-y-1">
                     <div class="flex items-center justify-between">
-                      <span class="text-slate-500 dark:text-[#98A6B6] text-[11px]">Donor Reference: <strong class="dark:text-[#EDF0F4]">{{ handover.donorId }}</strong></span>
-                      <span class="text-slate-400 dark:text-[#98A6B6] text-[10px]">{{ handover.reportedAt }}</span>
+                      <span class="text-slate-500 dark:text-[#98A6B6] text-[15px]">Donor Reference: <strong class="dark:text-[#EDF0F4]">{{ handover.donorId }}</strong></span>
+                      <span class="text-slate-400 dark:text-[#98A6B6] text-[15px]">{{ handover.reportedAt }}</span>
                     </div>
                     <div class="font-semibold text-slate-800 dark:text-[#EDF0F4]">
                       {{ handover.quantity }} {{ handover.unit }} &rarr; {{ handover.destination }}
                     </div>
-                    <div class="text-[11px] text-amber-800 dark:text-[#D8B77A] font-medium">
+                    <div class="text-[15px] text-amber-800 dark:text-[#D8B77A] font-medium">
                       Status: Receiver confirmation pending (need not yet decremented)
                     </div>
                   </div>
@@ -726,19 +720,19 @@
 
         <!-- SECTION 3: Coordination Notes -->
         <div class="space-y-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6]">
+          <h3 class="text-lg font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6]">
             Coordination Notes
           </h3>
 
-          <div class="p-3.5 sm:p-4 rounded-xl border border-slate-100 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] space-y-1 text-xs">
-            <span class="text-slate-500 dark:text-[#98A6B6] font-semibold block text-[11px]">Community Triage Notes:</span>
-            <p class="text-slate-700 dark:text-[#B5C0CD] bg-white dark:bg-[#1C242F] p-2.5 rounded-lg border border-slate-100 dark:border-[#354150] leading-relaxed text-xs">
+          <div class="p-3.5 sm:p-4 rounded-xl border border-slate-100 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] space-y-1 text-[15px]">
+            <span class="text-slate-500 dark:text-[#98A6B6] font-semibold block text-[15px]">Community Triage Notes:</span>
+            <p class="text-slate-700 dark:text-[#B5C0CD] bg-white dark:bg-[#1C242F] p-2.5 rounded-lg border border-slate-100 dark:border-[#354150] leading-relaxed text-[15px]">
               {{ current.notes }}
             </p>
           </div>
 
           <!-- Read-Only Notice -->
-          <div class="text-[11px] text-slate-400 dark:text-[#98A6B6] border-t border-slate-100 dark:border-[#232D39] pt-3 flex items-center gap-1.5">
+          <div class="text-[15px] text-slate-400 dark:text-[#98A6B6] border-t border-slate-100 dark:border-[#232D39] pt-3 flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-slate-400 dark:text-[#98A6B6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>

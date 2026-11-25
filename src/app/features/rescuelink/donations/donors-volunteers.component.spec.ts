@@ -274,5 +274,32 @@ describe('DonorsVolunteersComponent', () => {
       expect(rootDiv.className).not.toMatch(/max-w-[a-z0-9]+/);
       expect(rootDiv.classList.contains('mx-auto')).toBe(false);
     });
+
+    it('should open donation and assignment details only via View Details buttons', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const donationRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+      donationRow.click();
+      fixture.detectChanges();
+      expect(component.isDonationDetailView()).toBe(false);
+
+      const donationBtn = compiled.querySelector('[data-testid^="view-details-donation-"]') as HTMLButtonElement;
+      donationBtn.click();
+      fixture.detectChanges();
+      expect(component.isDonationDetailView()).toBe(true);
+      component.backToDonationsList();
+      fixture.detectChanges();
+
+      component.setTab('volunteers');
+      fixture.detectChanges();
+      const assignmentRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+      assignmentRow.click();
+      fixture.detectChanges();
+      expect(component.isVolunteerDetailView()).toBe(false);
+
+      const assignmentBtn = compiled.querySelector('[data-testid^="view-details-assignment-"]') as HTMLButtonElement;
+      assignmentBtn.click();
+      fixture.detectChanges();
+      expect(component.isVolunteerDetailView()).toBe(true);
+    });
   });
 });

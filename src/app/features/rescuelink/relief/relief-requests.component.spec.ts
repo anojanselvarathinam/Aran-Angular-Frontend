@@ -255,4 +255,13 @@ describe('ReliefRequestsComponent', () => {
     expect(component.selectedRequest()?.id).toBe('RR-1001');
     expect(component.currentRecordIndex()).toBe(0);
   });
+
+  it('should not open details or select when clicking a table row', () => {
+    const row = fixture.nativeElement.querySelector('[data-testid="row-RR-1002"]') as HTMLTableRowElement;
+    expect(row).not.toBeNull();
+    expect(row.hasAttribute('tabindex')).toBe(false);
+    row.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(false);
+  });
 });

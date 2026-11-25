@@ -624,3 +624,57 @@ html.reduced-motion *::after {
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
 }
+
+/* ==========================================================================
+   Standardized View Details Action Button
+   ========================================================================== */
+
+.admin-view-details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: #1976d2;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.admin-view-details-btn:hover {
+  background-color: #e0f2fe;
+  color: #1565c0;
+  text-decoration: none;
+}
+
+.admin-view-details-btn:focus {
+  outline: none;
+}
+
+.admin-view-details-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #1976d2;
+}
+
+html.dark .admin-view-details-btn {
+  color: #88afd6 !important;
+  background-color: #232d39 !important;
+  border-color: #354150 !important;
+  text-decoration: none;
+}
+
+html.dark .admin-view-details-btn:hover {
+  background-color: #354150 !important;
+  color: #edf0f4 !important;
+  text-decoration: none;
+}
+
+html.dark .admin-view-details-btn:focus-visible {
+  box-shadow: 0 0 0 2px #88afd6;
+}

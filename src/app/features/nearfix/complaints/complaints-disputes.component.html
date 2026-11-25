@@ -156,13 +156,12 @@
       </div>
 
       <!-- Active Filters & Count Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#354150] text-xs">
+      <div *ngIf="hasActiveFilters()" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#354150] text-xs">
         <div class="text-slate-500 dark:text-[#B5C0CD] font-medium" data-testid="results-count">
           Showing <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ sortedComplaints().length }}</span> of
           <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ totalComplaintsCount() }}</span> complaints
         </div>
         <button
-          *ngIf="hasActiveFilters()"
           type="button"
           data-testid="reset-filters-btn"
           (click)="clearFilters()"
@@ -192,16 +191,16 @@
         <table class="w-full text-left border-collapse" data-testid="complaints-table">
           <thead>
             <tr class="bg-slate-50/75 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#B5C0CD]">
-              <th scope="col" class="py-3 px-4">
-                <button type="button" (click)="toggleSort('id')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] focus:outline-none" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('id')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                   <span>Complaint ID</span>
                   @if (sortColumn() === 'id') {
                     <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                   }
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4">
-                <button type="button" (click)="toggleSort('serviceName')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] focus:outline-none" [attr.aria-sort]="sortColumn() === 'serviceName' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'serviceName' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('serviceName')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                   <span>Linked Booking</span>
                   @if (sortColumn() === 'serviceName') {
                     <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
@@ -209,16 +208,16 @@
                 </button>
               </th>
               <th scope="col" class="py-3 px-4">Issue Type</th>
-              <th scope="col" class="py-3 px-4">
-                <button type="button" (click)="toggleSort('submittedAt')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] focus:outline-none" [attr.aria-sort]="sortColumn() === 'submittedAt' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'submittedAt' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('submittedAt')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                   <span>Submitted</span>
                   @if (sortColumn() === 'submittedAt') {
                     <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                   }
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4">
-                <button type="button" (click)="toggleSort('status')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] focus:outline-none" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('status')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                   <span>Status</span>
                   @if (sortColumn() === 'status') {
                     <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
@@ -231,8 +230,7 @@
           <tbody class="divide-y divide-slate-100 dark:divide-[#354150] text-xs sm:text-sm">
             <tr
               *ngFor="let item of sortedComplaints()"
-              (click)="openDetails(item.id)"
-              class="cursor-pointer hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
+              class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
               [class.bg-sky-50/70]="selectedComplaint()?.id === item.id"
               [class.dark:bg-[#2B3745]]="selectedComplaint()?.id === item.id"
               [class.selected-row]="selectedComplaint()?.id === item.id"
@@ -300,8 +298,8 @@
                 <button
                   type="button"
                   [attr.data-testid]="'view-details-' + item.id"
-                  (click)="openDetails(item.id, $event.currentTarget); $event.stopPropagation()"
-                  class="inline-flex items-center gap-1 text-xs font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:text-blue-800 dark:hover:text-[#A9C7E8] transition focus:outline-none cursor-pointer"
+                  (click)="openDetails(item.id, $event.currentTarget)"
+                  class="admin-view-details-btn"
                   [attr.aria-label]="'View details for complaint ' + item.id"
                 >
                   <span>View Details</span>
@@ -339,7 +337,7 @@
     </div>
   } @else if (selectedComplaint(); as comp) {
     <!-- Full-Page Dispute Dossier Details Workspace -->
-    <div class="space-y-6 relative z-10" data-testid="details-panel">
+    <div class="space-y-4 relative z-10" data-testid="details-panel">
       <!-- Level 1: Navigation Row -->
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
         <!-- Back Navigation Link -->
@@ -347,7 +345,7 @@
           type="button"
           (click)="backToList()"
           data-testid="back-to-list-btn"
-          class="inline-flex items-center gap-2 text-sm font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+          class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
           aria-label="Back to Complaints"
         >
           <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -359,7 +357,7 @@
         <!-- Record Position & Compact Prev/Next Control -->
         <div class="flex items-center gap-3">
           <span
-            class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#98A6B6]"
+            class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
             data-testid="record-counter"
             [attr.aria-label]="'Record ' + (currentRecordIndex() + 1) + ' of ' + filteredComplaints().length"
           >
@@ -405,74 +403,74 @@
             </h1>
             <span
               *ngIf="comp.status === 'Open'"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
             >
               Open Dispute
             </span>
             <span
               *ngIf="comp.status === 'Under Review'"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40"
             >
               Under Review
             </span>
             <span
               *ngIf="comp.status === 'Resolved'"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40"
             >
               Resolved
             </span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-[#B5C0CD] mt-1">
+          <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
             {{ comp.issueType }} &bull; Lodged: {{ comp.submittedAt }}
           </p>
         </div>
       </div>
 
       <!-- Main Full-Width Details Content -->
-      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-6 space-y-6">
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
         <!-- Linked NearFix Booking Card -->
         <div class="p-4 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6]">Linked NearFix Booking</span>
-            <span class="text-xs font-mono font-bold text-[#1976d2] dark:text-[#88AFD6] bg-blue-50 dark:bg-[#1C242F] px-2.5 py-1 rounded border border-blue-100 dark:border-[#354150]" data-testid="detail-booking-id">
+            <span class="text-[15px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6]">Linked NearFix Booking</span>
+            <span class="text-[15px] font-mono font-bold text-[#1976d2] dark:text-[#88AFD6] bg-blue-50 dark:bg-[#1C242F] px-2.5 py-1 rounded border border-blue-100 dark:border-[#354150]" data-testid="detail-booking-id">
               {{ comp.bookingId }}
             </span>
           </div>
-          <div class="text-sm text-slate-700 dark:text-[#EDF0F4] font-medium">
+          <div class="text-base text-slate-700 dark:text-[#EDF0F4] font-medium">
             Service: <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ comp.serviceName }}</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2 border-t border-slate-200/60 dark:border-[#354150]">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[15px] pt-2 border-t border-slate-200/60 dark:border-[#354150]">
             <div>
               <span class="text-slate-400 dark:text-[#98A6B6] block">Customer</span>
-              <span class="font-semibold text-slate-700 dark:text-[#EDF0F4] text-sm">{{ comp.customerPseudonym }}</span>
+              <span class="font-semibold text-slate-700 dark:text-[#EDF0F4] text-base">{{ comp.customerPseudonym }}</span>
             </div>
             <div>
               <span class="text-slate-400 dark:text-[#98A6B6] block">Service Provider</span>
-              <span class="font-semibold text-slate-700 dark:text-[#EDF0F4] text-sm">{{ comp.providerPseudonym }}</span>
+              <span class="font-semibold text-slate-700 dark:text-[#EDF0F4] text-base">{{ comp.providerPseudonym }}</span>
             </div>
           </div>
         </div>
 
         <!-- Status Separation Matrix (Complaint vs Job vs Payment) -->
         <div class="space-y-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] block">
+          <span class="text-[15px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] block">
             Status Breakdown (Operational &amp; Financial Separation)
           </span>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-[15px]">
             <!-- Complaint Status -->
             <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
-              <span class="block text-xs text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Dispute</span>
-              <span class="font-bold text-sm text-[#0a192f] dark:text-[#EDF0F4]">{{ comp.status }}</span>
+              <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Dispute</span>
+              <span class="font-bold text-base text-[#0a192f] dark:text-[#EDF0F4]">{{ comp.status }}</span>
             </div>
             <!-- Job Status -->
             <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
-              <span class="block text-xs text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Job Status</span>
-              <span class="font-bold text-sm text-[#0a192f] dark:text-[#EDF0F4]">{{ comp.jobStatus }}</span>
+              <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Job Status</span>
+              <span class="font-bold text-base text-[#0a192f] dark:text-[#EDF0F4]">{{ comp.jobStatus }}</span>
             </div>
             <!-- Payment Status -->
             <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
-              <span class="block text-xs text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Payment</span>
-              <span class="font-bold text-sm"
+              <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Payment</span>
+              <span class="font-bold text-base"
                 [class.text-amber-700]="comp.paymentStatus === 'Payment Held'"
                 [class.dark:text-[#E5B567]]="comp.paymentStatus === 'Payment Held'"
                 [class.text-emerald-700]="comp.paymentStatus === 'Paid'"
@@ -489,36 +487,36 @@
         <div class="space-y-4">
           <!-- Customer Allegation -->
           <div class="p-4 rounded-xl bg-amber-50/40 dark:bg-[#232D39] border border-amber-100/80 dark:border-[#354150] space-y-2" data-testid="allegation-section">
-            <div class="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-[#E5B567]">
+            <div class="flex items-center gap-2 text-[15px] font-bold text-amber-800 dark:text-[#E5B567]">
               <svg class="w-4 h-4 text-amber-600 dark:text-[#E5B567] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
               </svg>
               <span>Customer Allegation (Unverified Claim)</span>
             </div>
-            <p class="text-xs text-slate-700 dark:text-[#EDF0F4] leading-relaxed">
+            <p class="text-[15px] text-slate-700 dark:text-[#EDF0F4] leading-relaxed">
               {{ comp.allegationSummary }}
             </p>
           </div>
 
           <!-- Verified Administrative Finding -->
           <div class="p-4 rounded-xl bg-sky-50/40 dark:bg-[#232D39] border border-sky-100/80 dark:border-[#354150] space-y-2" data-testid="finding-section">
-            <div class="flex items-center gap-2 text-xs font-bold text-sky-800 dark:text-[#88AFD6]">
+            <div class="flex items-center gap-2 text-[15px] font-bold text-sky-800 dark:text-[#88AFD6]">
               <svg class="w-4 h-4 text-[#1976d2] dark:text-[#88AFD6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
               <span>Technical &amp; Administrative Finding</span>
             </div>
-            <p *ngIf="comp.verifiedFinding" class="text-xs text-slate-700 dark:text-[#EDF0F4] leading-relaxed font-medium">
+            <p *ngIf="comp.verifiedFinding" class="text-[15px] text-slate-700 dark:text-[#EDF0F4] leading-relaxed font-medium">
               {{ comp.verifiedFinding }}
             </p>
-            <p *ngIf="!comp.verifiedFinding" class="text-xs text-slate-500 dark:text-[#B5C0CD] italic">
+            <p *ngIf="!comp.verifiedFinding" class="text-[15px] text-slate-500 dark:text-[#B5C0CD] italic">
               Pending administrative review. No verified findings established yet.
             </p>
           </div>
         </div>
 
         <!-- Read-only Financial Adjustments Notice -->
-        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200 dark:border-[#354150] text-xs text-slate-600 dark:text-[#B5C0CD] flex items-start gap-2">
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200 dark:border-[#354150] text-[15px] text-slate-600 dark:text-[#B5C0CD] flex items-start gap-2">
           <svg class="w-4 h-4 text-slate-500 dark:text-[#88AFD6] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -530,15 +528,15 @@
 
         <!-- Synthetic Review History / Audit Trail -->
         <div class="space-y-3">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] block">
+          <span class="text-[15px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] block">
             Review Activity &amp; Audit Trail
           </span>
           <div class="space-y-2">
             <div
               *ngFor="let entry of comp.reviewHistory"
-              class="p-3.5 rounded-lg bg-slate-50/70 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] text-xs space-y-1"
+              class="p-3.5 rounded-lg bg-slate-50/70 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] text-[15px] space-y-1"
             >
-              <div class="flex items-center justify-between text-[11px]">
+              <div class="flex items-center justify-between text-[15px]">
                 <span class="font-semibold text-slate-600 dark:text-[#88AFD6] font-mono">{{ entry.reviewerId }}</span>
                 <span class="text-slate-400 dark:text-[#98A6B6]">{{ entry.timestamp }}</span>
               </div>
@@ -554,7 +552,7 @@
             disabled
             aria-disabled="true"
             title="Read-only preview mode: Resolve action disabled"
-            class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
+            class="px-4 py-2 rounded-xl text-[15px] font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
           >
             Resolve Dispute
           </button>
@@ -563,7 +561,7 @@
             disabled
             aria-disabled="true"
             title="Read-only preview mode: Re-inspection request disabled"
-            class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
+            class="px-4 py-2 rounded-xl text-[15px] font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
           >
             Order Re-Inspection
           </button>
@@ -572,7 +570,7 @@
             disabled
             aria-disabled="true"
             title="Read-only preview mode: Refund action disabled"
-            class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
+            class="px-4 py-2 rounded-xl text-[15px] font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
           >
             Issue Refund
           </button>

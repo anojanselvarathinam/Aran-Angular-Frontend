@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SettingsAuditLogsComponent } from './settings-audit-logs.component';
 import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 describe('SettingsAuditLogsComponent', () => {
   let component: SettingsAuditLogsComponent;
@@ -25,6 +26,7 @@ describe('SettingsAuditLogsComponent', () => {
   afterEach(() => {
     localStorage.clear();
     document.documentElement.className = '';
+    TestBed.inject(ToastService).clear();
   });
 
   it('should create the component and display the read-only preview badge', () => {
@@ -34,8 +36,17 @@ describe('SettingsAuditLogsComponent', () => {
     expect(compiled.textContent).toContain('Demo data · Read-only preview');
   });
 
-  it('should switch between all 6 settings tabs', () => {
+  it('should default to Audit Logs as first tab and switch between all 6 settings tabs', () => {
+    expect(component.activeTab()).toBe('audit-logs');
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const firstTab = compiled.querySelector('[data-testid^="tab-"]');
+    expect(firstTab?.getAttribute('data-testid')).toBe('tab-audit-logs');
+
+    component.setTab('appearance');
+    fixture.detectChanges();
     expect(component.activeTab()).toBe('appearance');
+    expect(compiled.textContent).not.toContain('Platform Language & Localization');
 
     component.setTab('notifications');
     fixture.detectChanges();
@@ -187,6 +198,60 @@ describe('SettingsAuditLogsComponent', () => {
       themeService.toggleNotificationPref('nearfixNewBooking');
       expect(themeService.notificationPrefs().nearfixNewBooking).toBe(false);
     });
+
+    it('should stage notification preference changes in draft state until Save Changes, support Cancel, and persist across refresh', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const saveBtn = compiled.querySelector('[data-testid="save-notif-prefs-btn"]') as HTMLButtonElement;
+      const cancelBtn = compiled.querySelector('[data-testid="cancel-notif-prefs-btn"]') as HTMLButtonElement;
+      expect(saveBtn.disabled).toBe(true);
+      expect(cancelBtn.disabled).toBe(true);
+      expect(compiled.querySelector('[data-testid="unsaved-notif-indicator"]')).toBeNull();
+
+      // Toggle draft preference: saved service value must remain unchanged
+      component.toggleDraftNotificationPref('nearfixNewBooking');
+      fixture.detectChanges();
+      expect(component.draftNotificationPrefs().nearfixNewBooking).toBe(false);
+      expect(themeService.notificationPrefs().nearfixNewBooking).toBe(true);
+      expect(saveBtn.disabled).toBe(false);
+      expect(cancelBtn.disabled).toBe(false);
+      expect(compiled.querySelector('[data-testid="unsaved-notif-indicator"]')).not.toBeNull();
+
+      // Cancel restores saved preferences and clears unsaved state
+      cancelBtn.click();
+      fixture.detectChanges();
+      expect(component.draftNotificationPrefs().nearfixNewBooking).toBe(true);
+      expect(saveBtn.disabled).toBe(true);
+
+      // Toggle again and Save Changes
+      component.toggleDraftNotificationPref('nearfixNewBooking');
+      fixture.detectChanges();
+      saveBtn.click();
+      fixture.detectChanges();
+
+      expect(themeService.notificationPrefs().nearfixNewBooking).toBe(false);
+      expect(saveBtn.disabled).toBe(true);
+      const toastService = TestBed.inject(ToastService);
+      expect(toastService.toasts().some((t) => t.type === 'success' && t.title === 'Preferences saved')).toBe(true);
+
+      // Verify persistence across simulated page refresh
+      const freshService = new ThemeSettingsService();
+      expect(freshService.notificationPrefs().nearfixNewBooking).toBe(false);
+    });
+
+    it('should report an error toast when persisting notification preferences fails', () => {
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+      try {
+        component.toggleDraftNotificationPref('nearfixCancellation');
+        component.saveNotificationPreferences();
+
+        const toastService = TestBed.inject(ToastService);
+        expect(toastService.toasts().some((t) => t.type === 'error' && t.title === 'Save failed')).toBe(true);
+      } finally {
+        setItemSpy.mockRestore();
+      }
+    });
   });
 
   describe('Security & Permissions Read-Only Section', () => {
@@ -311,18 +376,115 @@ describe('SettingsAuditLogsComponent', () => {
       expect(component.filteredAuditEvents().length).toBe(9);
     });
 
-    it('should select an event and display detail panel with previous and new states', () => {
-      component.selectEvent('AUD-1048');
+    it('should open full-page audit details only via View Details button with Back, Previous, and Next navigation', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('[data-testid="audit-detail-panel"]')).toBeNull();
+      expect(component.isDetailView()).toBe(false);
+
+      // Clicking a table row must NOT open details
+      const firstRow = compiled.querySelector('[data-testid^="audit-row-"]') as HTMLTableRowElement;
+      expect(firstRow).not.toBeNull();
+      firstRow.click();
+      fixture.detectChanges();
+      expect(component.isDetailView()).toBe(false);
+
+      // Clicking View Details opens full-page details
+      const viewBtn = compiled.querySelector('[data-testid="view-details-audit-AUD-1048"]') as HTMLButtonElement;
+      expect(viewBtn).not.toBeNull();
+      viewBtn.click();
       fixture.detectChanges();
 
-      expect(component.selectedEventId()).toBe('AUD-1048');
-      const selected = component.selectedEvent()!;
-      expect(selected.id).toBe('AUD-1048');
-      expect(selected.previousState).toContain('Approved Estimate');
-      expect(selected.newState).toContain('Disputed Invoice');
+      expect(component.isDetailView()).toBe(true);
+      expect(component.selectedEvent()?.id).toBe('AUD-1048');
+      const detailsView = compiled.querySelector('[data-testid="audit-details-view"]') as HTMLElement;
+      expect(detailsView).not.toBeNull();
+      expect(detailsView.textContent).toContain('Approved Estimate');
+      expect(detailsView.textContent).toContain('Disputed Invoice');
 
+      // Previous / Next navigation
+      component.selectPrevious();
+      fixture.detectChanges();
+      expect(component.selectedEvent()?.id).not.toBe('AUD-1048');
+
+      // Back to list preserves Audit Logs tab
+      const backBtn = compiled.querySelector('[data-testid="back-to-audit-list-btn"]') as HTMLButtonElement;
+      backBtn.click();
+      fixture.detectChanges();
+      expect(component.isDetailView()).toBe(false);
+      expect(component.activeTab()).toBe('audit-logs');
+    });
+
+    it('should hide list KPI/filters in detail view and directly download a standalone HTML report for only the selected audit record', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('[data-testid="audit-detail-panel"]')?.textContent).toContain('AUD-1048');
+      expect(compiled.querySelector('[data-testid="download-audit-report-btn"]')).toBeNull();
+
+      // Open details for AUD-1048
+      component.openDetails('AUD-1048');
+      fixture.detectChanges();
+
+      expect(compiled.querySelector('[data-testid="kpi-total-audit"]')).toBeNull();
+      expect(compiled.querySelector('[data-testid="audit-search-input"]')).toBeNull();
+
+      const downloadBtn = compiled.querySelector('[data-testid="download-audit-record-report-btn"]') as HTMLButtonElement;
+      expect(downloadBtn).not.toBeNull();
+      expect(downloadBtn.textContent).toContain('Download HTML Report');
+
+      // Verify HTML content includes only AUD-1048 and escapes dynamic HTML
+      const selected = component.selectedEvent()!;
+      const html = component.buildAuditReportHtml({
+        ...selected,
+        notes: '<script>alert(1)</script> & verified',
+      });
+      expect(html).toContain('ARAN Admin Console');
+      expect(html).toContain('Individual Audit Record Report');
+      expect(html).toContain('Simulated, read-only demonstration record');
+      expect(html).toContain('AUD-1048');
+      expect(html).toContain('Approved Estimate');
+      expect(html).toContain('Disputed Invoice');
+      expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; verified');
+      expect(html).not.toContain('AUD-1041');
+
+      // Spy on Blob URL lifecycle & anchor download attribute
+      const createUrlSpy = vi.fn().mockReturnValue('blob:mock-url');
+      const revokeUrlSpy = vi.fn();
+      const origCreate = URL.createObjectURL;
+      const origRevoke = URL.revokeObjectURL;
+      URL.createObjectURL = createUrlSpy;
+      URL.revokeObjectURL = revokeUrlSpy;
+
+      const downloadedFiles: string[] = [];
+      const origCreateElement = document.createElement.bind(document);
+      const createElementSpy = vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+        const el = origCreateElement(tag);
+        if (tag === 'a') {
+          el.click = () => {
+            downloadedFiles.push(el.getAttribute('download') ?? '');
+          };
+        }
+        return el;
+      });
+
+      try {
+        downloadBtn.click();
+        fixture.detectChanges();
+
+        expect(createUrlSpy).toHaveBeenCalledTimes(1);
+        expect(revokeUrlSpy).toHaveBeenCalledWith('blob:mock-url');
+        expect(downloadedFiles[0]).toBe('AUD-1048-Audit-Report.html');
+
+        // Navigate to previous/next record and verify the downloaded report matches the newly displayed record
+        component.selectPrevious();
+        fixture.detectChanges();
+        const nextRecord = component.selectedEvent()!;
+        expect(nextRecord.id).not.toBe('AUD-1048');
+
+        component.downloadIndividualAuditReport();
+        expect(downloadedFiles[1]).toBe(`${nextRecord.id}-Audit-Report.html`);
+      } finally {
+        createElementSpy.mockRestore();
+        URL.createObjectURL = origCreate;
+        URL.revokeObjectURL = origRevoke;
+      }
     });
 
     it('should support sorting audit events and paginating the table', () => {
@@ -358,5 +520,22 @@ describe('SettingsAuditLogsComponent', () => {
     const rootDiv = compiled.firstElementChild as HTMLElement;
     expect(rootDiv.classList.contains('w-full')).toBe(true);
     expect(rootDiv.classList.contains('min-w-0')).toBe(true);
+  });
+
+  it('should trigger toast notifications when local settings actions succeed', () => {
+    const toastService = TestBed.inject(ToastService);
+
+    component.selectTheme('dark');
+    component.togglePrivacyMode({ target: { checked: true } } as unknown as Event);
+    component.confirmClearPreferences();
+
+    const toasts = toastService.toasts();
+    expect(toasts.length).toBe(3);
+    expect(toasts[0].type).toBe('success');
+    expect(toasts[0].message).toContain('Dark mode');
+    expect(toasts[1].type).toBe('info');
+    expect(toasts[1].message).toContain('Privacy mode enabled');
+    expect(toasts[2].type).toBe('success');
+    expect(toasts[2].message).toContain('cleared');
   });
 });

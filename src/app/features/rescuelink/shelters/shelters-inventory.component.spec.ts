@@ -240,5 +240,32 @@ describe('SheltersInventoryComponent', () => {
       expect(rootDiv.className).not.toMatch(/max-w-[a-z0-9]+/);
       expect(rootDiv.classList.contains('mx-auto')).toBe(false);
     });
+
+    it('should open shelter and inventory details only via View Details buttons', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const shelterRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+      shelterRow.click();
+      fixture.detectChanges();
+      expect(component.isShelterDetailView()).toBe(false);
+
+      const shelterBtn = compiled.querySelector('[data-testid^="view-details-shelter-"]') as HTMLButtonElement;
+      shelterBtn.click();
+      fixture.detectChanges();
+      expect(component.isShelterDetailView()).toBe(true);
+      component.backToSheltersList();
+      fixture.detectChanges();
+
+      component.setTab('inventory');
+      fixture.detectChanges();
+      const inventoryRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+      inventoryRow.click();
+      fixture.detectChanges();
+      expect(component.isInventoryDetailView()).toBe(false);
+
+      const inventoryBtn = compiled.querySelector('[data-testid^="view-details-inventory-"]') as HTMLButtonElement;
+      inventoryBtn.click();
+      fixture.detectChanges();
+      expect(component.isInventoryDetailView()).toBe(true);
+    });
   });
 });

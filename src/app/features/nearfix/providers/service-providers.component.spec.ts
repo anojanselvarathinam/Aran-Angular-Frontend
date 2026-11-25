@@ -45,7 +45,14 @@ describe('ServiceProvidersComponent', () => {
     expect(compiled.textContent).toContain('7');
   });
 
-  it('should filter providers by tab selection', () => {
+  it('should filter providers by tab selection and order tabs as All, Verification Queue, Verified Providers, Re-Verification', () => {
+    const tabs = Array.from(compiled.querySelectorAll('[role="tab"]')).map((el) => el.textContent?.trim() ?? '');
+    expect(tabs.length).toBe(4);
+    expect(tabs[0]).toContain('All');
+    expect(tabs[1]).toContain('Verification Queue');
+    expect(tabs[2]).toContain('Verified Providers');
+    expect(tabs[3]).toContain('Re-Verification');
+
     // Default tab is 'queue' with 12 items
     expect(component.activeTabFilter()).toBe('queue');
     expect(component.filteredProviders().length).toBe(12);
@@ -193,5 +200,19 @@ describe('ServiceProvidersComponent', () => {
     expect(root.classList.contains('min-w-0')).toBe(true);
     expect(root.className).not.toMatch(/max-w-/);
     expect(root.className).not.toMatch(/\bmx-auto\b/);
+  });
+
+  it('should open details only via View Details button and not when clicking a table row', () => {
+    const firstRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+    expect(firstRow).not.toBeNull();
+    firstRow.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(false);
+
+    const viewBtn = compiled.querySelector('[data-testid^="view-details-"]') as HTMLButtonElement;
+    expect(viewBtn).not.toBeNull();
+    viewBtn.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(true);
   });
 });

@@ -4,8 +4,6 @@ import { RouterModule } from '@angular/router';
 import {
   AdminNotification,
   NotificationCategoryFilter,
-  NotificationPriorityFilter,
-  NotificationStatusFilter,
 } from './notifications.model';
 import { AdminNotificationService } from '../../../core/services/admin-notifications.service';
 import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
@@ -21,10 +19,8 @@ export class NotificationsComponent {
   readonly notificationService = inject(AdminNotificationService);
   readonly themeService = inject(ThemeSettingsService);
 
-  // Filter signals
+  // Filter signal
   readonly selectedCategory = signal<NotificationCategoryFilter>('all');
-  readonly selectedStatus = signal<NotificationStatusFilter>('all');
-  readonly selectedPriority = signal<NotificationPriorityFilter>('all');
 
   // Summary counts
   readonly totalCount = this.notificationService.totalCount;
@@ -59,27 +55,11 @@ export class NotificationsComponent {
   readonly filteredNotifications = computed<AdminNotification[]>(() => {
     const list = this.notificationService.notifications();
     const cat = this.selectedCategory();
-    const status = this.selectedStatus();
-    const priority = this.selectedPriority();
 
-    return list.filter((item) => {
-      // Category filter
-      if (cat !== 'all' && item.category !== cat) {
-        return false;
-      }
-      // Status filter
-      if (status === 'unread' && item.isRead) {
-        return false;
-      }
-      if (status === 'read' && !item.isRead) {
-        return false;
-      }
-      // Priority filter
-      if (priority !== 'all' && item.priority !== priority) {
-        return false;
-      }
-      return true;
-    });
+    if (cat === 'all') {
+      return list;
+    }
+    return list.filter((item) => item.category === cat);
   });
 
   readonly filteredCount = computed(() => this.filteredNotifications().length);
@@ -90,14 +70,6 @@ export class NotificationsComponent {
 
   setCategory(cat: NotificationCategoryFilter): void {
     this.selectedCategory.set(cat);
-  }
-
-  setStatus(status: NotificationStatusFilter): void {
-    this.selectedStatus.set(status);
-  }
-
-  setPriority(priority: NotificationPriorityFilter): void {
-    this.selectedPriority.set(priority);
   }
 
   markAsRead(id: string): void {
@@ -123,7 +95,5 @@ export class NotificationsComponent {
 
   resetFilters(): void {
     this.selectedCategory.set('all');
-    this.selectedStatus.set('all');
-    this.selectedPriority.set('all');
   }
 }

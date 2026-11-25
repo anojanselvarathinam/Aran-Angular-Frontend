@@ -99,12 +99,21 @@
             </svg>
             <input
               type="text"
-              placeholder="Search by account ID (e.g., ACC-1021)..."
+              placeholder="Search by account ID, role, or workflow..."
               [value]="searchAccountId()"
               (input)="onSearchInput($event)"
               data-testid="account-search-input"
-              class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition"
+              class="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition"
             />
+            <button
+              *ngIf="searchAccountId()"
+              type="button"
+              (click)="searchAccountId.set('')"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs"
+              aria-label="Clear search input"
+            >
+              ✕
+            </button>
           </div>
 
           <!-- Workflow Filter -->
@@ -156,30 +165,49 @@
         <div>
           <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">Account Governance Directory</h2>
           <p class="text-xs text-slate-500 dark:text-[#B5C0CD]" data-testid="results-count">
-            Showing {{ filteredAccounts().length }} of {{ allAccounts().length }} account(s)
+            Showing {{ sortedAccounts().length }} of {{ allAccounts().length }} account(s)
           </p>
         </div>
         <span class="text-[11px] font-medium text-slate-400 dark:text-[#98A6B6]">Privacy protected · Synthetic IDs only</span>
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
+        <table class="w-full text-left text-sm border-collapse">
           <thead>
-            <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-[11px]">
-              <th class="px-4 py-3">Account ID</th>
-              <th class="px-4 py-3">Workflow</th>
-              <th class="px-4 py-3">Current Role</th>
+            <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-xs">
+              <th class="px-4 py-3" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('id')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                  Account ID
+                  <span class="text-[10px]" *ngIf="sortColumn() === 'id'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
+              <th class="px-4 py-3" [attr.aria-sort]="sortColumn() === 'workflow' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('workflow')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                  Workflow
+                  <span class="text-[10px]" *ngIf="sortColumn() === 'workflow'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
+              <th class="px-4 py-3" [attr.aria-sort]="sortColumn() === 'currentRole' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('currentRole')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                  Current Role
+                  <span class="text-[10px]" *ngIf="sortColumn() === 'currentRole'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
               <th class="px-4 py-3">Requested Role</th>
               <th class="px-4 py-3">Account Status</th>
-              <th class="px-4 py-3">Review Status</th>
+              <th class="px-4 py-3" [attr.aria-sort]="sortColumn() === 'reviewStatus' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('reviewStatus')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                  Review Status
+                  <span class="text-[10px]" *ngIf="sortColumn() === 'reviewStatus'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
               <th class="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
             <tr
-              *ngFor="let acc of filteredAccounts()"
-              (click)="openDetails(acc.id)"
-              class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition cursor-pointer"
+              *ngFor="let acc of sortedAccounts()"
+              class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
               [ngClass]="selectedAccountId() === acc.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
             >
               <!-- ID -->
@@ -264,18 +292,37 @@
                 <button
                   type="button"
                   [attr.data-testid]="'view-details-' + acc.id"
-                  (click)="openDetails(acc.id, $event.currentTarget); $event.stopPropagation()"
-                  class="inline-flex items-center text-xs font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:text-blue-800 dark:hover:text-[#A9C7E8] hover:underline cursor-pointer"
+                  (click)="openDetails(acc.id, $event.currentTarget)"
+                  class="admin-view-details-btn"
+                  [attr.aria-label]="'View details for ' + acc.id"
                 >
-                  View Details &rarr;
+                  <span>View Details</span>
+                  <span aria-hidden="true">&rarr;</span>
                 </button>
               </td>
             </tr>
 
             <!-- Empty State -->
-            <tr *ngIf="filteredAccounts().length === 0" data-testid="empty-state">
-              <td colspan="7" class="px-4 py-8 text-center text-slate-500 dark:text-[#B5C0CD]">
-                No accounts match your search or filter criteria.
+            <tr *ngIf="sortedAccounts().length === 0" data-testid="empty-state">
+              <td colspan="7" class="py-10 px-4 text-center">
+                <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+                  <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path *ngIf="allAccounts().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      <path *ngIf="allAccounts().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </div>
+                  <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                    {{ allAccounts().length === 0 ? 'No accounts available' : 'No accounts match your search or filter criteria' }}
+                  </h3>
+                  <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+                    {{ allAccounts().length === 0 ? 'There are currently no administrative or operational accounts to review.' : 'Try adjusting your search query, workflow, or review status filters.' }}
+                  </p>
+                  <button *ngIf="allAccounts().length > 0" type="button" (click)="clearFilters()"
+                    class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
+                    Clear Filters
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -297,82 +344,106 @@
     </div>
   } @else if (selectedAccount(); as account) {
     <!-- Full-Page Account Governance Details Workspace -->
-    <div class="space-y-6 relative z-10">
-      <!-- Top Sticky Header -->
-      <div class="sticky top-0 z-20 bg-white/95 dark:bg-[#11161D]/95 backdrop-blur-xs py-3 border-b border-slate-200 dark:border-[#354150] flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <button
-            type="button"
-            (click)="backToList()"
-            data-testid="back-to-list-btn"
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-[#EDF0F4] bg-slate-100 dark:bg-[#232D39] hover:bg-slate-200 dark:hover:bg-[#2B3745] border border-slate-200 dark:border-[#354150] transition cursor-pointer"
+    <div class="space-y-4 relative z-10">
+      <!-- Level 1: Navigation Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <!-- Back Navigation Link -->
+        <button
+          type="button"
+          (click)="backToList()"
+          data-testid="back-to-list-btn"
+          class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+          aria-label="Back to Accounts"
+        >
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>Back to Accounts</span>
+        </button>
+
+        <!-- Record Position & Compact Prev/Next Control -->
+        <div class="flex items-center gap-3">
+          <span
+            class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
+            data-testid="record-counter"
+            [attr.aria-label]="'Record ' + (currentRecordIndex() + 1) + ' of ' + filteredAccounts().length"
           >
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-            <span>Back to Accounts</span>
-          </button>
-          <div>
-            <div class="flex items-center gap-2.5">
-              <h2 id="account-details-heading" tabindex="-1" class="text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4] outline-none">
-                Account Governance Review &ndash; <span data-testid="detail-account-id">{{ account.id }}</span>
-              </h2>
-              <span
-                class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold"
-                [ngClass]="{
-                  'bg-sky-50 text-[#1976d2] border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40': account.workflow === 'NearFix',
-                  'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': account.workflow === 'RescueLink LK'
-                }"
-              >
-                {{ account.workflow }}
-              </span>
-              <span
-                data-testid="detail-review-status"
-                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
-                [ngClass]="{
-                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': account.reviewStatus === 'Pending',
-                  'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': account.reviewStatus === 'Under Review',
-                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': account.reviewStatus === 'Approved',
-                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': account.reviewStatus === 'No Pending Change'
-                }"
-              >
-                {{ account.reviewStatus }}
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">
-              Permissions inspection &amp; request audit &bull; Submitted {{ account.submissionDate }}
-            </p>
+            {{ currentRecordIndex() + 1 }} / {{ filteredAccounts().length }}
+          </span>
+          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+            <button
+              type="button"
+              (click)="selectPrevious()"
+              [disabled]="!canNavigatePrevious()"
+              class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+              aria-label="Previous record"
+              title="Previous record"
+              data-testid="prev-record-btn"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              (click)="selectNext()"
+              [disabled]="!canNavigateNext()"
+              class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+              aria-label="Next record"
+              title="Next record"
+              data-testid="next-record-btn"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
         </div>
+      </div>
 
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            (click)="selectPrevious()"
-            data-testid="prev-record-btn"
-            class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] transition cursor-pointer"
-          >
-            &larr; Previous
-          </button>
-          <button
-            type="button"
-            (click)="selectNext()"
-            data-testid="next-record-btn"
-            class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] transition cursor-pointer"
-          >
-            Next &rarr;
-          </button>
+      <!-- Level 2: Record Heading Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 id="account-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+              Account Governance Review &ndash; <span data-testid="detail-account-id">{{ account.id }}</span>
+            </h1>
+            <span
+              class="inline-flex items-center px-2 py-0.5 rounded text-[15px] font-semibold"
+              [ngClass]="{
+                'bg-sky-50 text-[#1976d2] border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40': account.workflow === 'NearFix',
+                'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': account.workflow === 'RescueLink LK'
+              }"
+            >
+              {{ account.workflow }}
+            </span>
+            <span
+              data-testid="detail-review-status"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-bold"
+              [ngClass]="{
+                'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': account.reviewStatus === 'Pending',
+                'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': account.reviewStatus === 'Under Review',
+                'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': account.reviewStatus === 'Approved',
+                'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': account.reviewStatus === 'No Pending Change'
+              }"
+            >
+              {{ account.reviewStatus }}
+            </span>
+          </div>
+          <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+            Permissions inspection &amp; request audit &bull; Submitted {{ account.submissionDate }}
+          </p>
         </div>
       </div>
 
       <!-- Main Full-Width Details Content -->
-      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-6 space-y-6">
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
         <!-- Header Info Card -->
         <div class="bg-slate-50/80 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <span class="font-mono font-bold text-base text-[#0a192f] dark:text-[#EDF0F4]">{{ account.id }}</span>
             <span
-              class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold"
+              class="inline-flex items-center px-2.5 py-0.5 rounded text-[15px] font-semibold"
               [ngClass]="{
                 'bg-sky-50 text-[#1976d2] border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40': account.workflow === 'NearFix',
                 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': account.workflow === 'RescueLink LK'
@@ -381,28 +452,28 @@
               {{ account.workflow }}
             </span>
           </div>
-          <div class="text-xs text-slate-500 dark:text-[#B5C0CD]">
+          <div class="text-[15px] text-slate-500 dark:text-[#B5C0CD]">
             Submission Date: <span class="font-medium text-slate-700 dark:text-[#EDF0F4]">{{ account.submissionDate }}</span>
           </div>
         </div>
 
         <!-- Role Comparison Grid -->
         <div class="space-y-2">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Roles &amp; Access State</h4>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Roles &amp; Access State</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
             <!-- Current Role Box -->
             <div class="p-4 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
-              <span class="block text-xs text-slate-500 dark:text-[#B5C0CD] font-medium">Current Role</span>
-              <span class="font-bold text-sm text-[#0a192f] dark:text-[#EDF0F4] mt-0.5 block" data-testid="detail-current-role">
+              <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium">Current Role</span>
+              <span class="font-bold text-base text-[#0a192f] dark:text-[#EDF0F4] mt-0.5 block" data-testid="detail-current-role">
                 {{ account.currentRole }}
               </span>
             </div>
 
             <!-- Requested Role Box -->
             <div class="p-4 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
-              <span class="block text-xs text-slate-500 dark:text-[#B5C0CD] font-medium">Requested Role</span>
+              <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium">Requested Role</span>
               <span
-                class="font-bold text-sm mt-0.5 block"
+                class="font-bold text-base mt-0.5 block"
                 [ngClass]="account.requestedRole ? 'text-amber-800 dark:text-[#E5B567]' : 'text-slate-500 dark:text-[#B5C0CD]'"
                 data-testid="detail-requested-role"
               >
@@ -416,7 +487,7 @@
         <div
           *ngIf="account.requestedRole && account.requestedRole !== account.currentRole"
           data-testid="pending-access-warning"
-          class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-xs text-amber-900 dark:text-[#E5B567] space-y-1"
+          class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-[15px] text-amber-900 dark:text-[#E5B567] space-y-1"
         >
           <div class="flex items-center gap-2 font-bold text-amber-800 dark:text-[#E5B567]">
             <svg class="w-4 h-4 text-amber-600 dark:text-[#E5B567] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -424,13 +495,13 @@
             </svg>
             <span>Pending Request Does Not Grant Access</span>
           </div>
-          <p class="text-[11px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
+          <p class="text-[15px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
             This account retains only the permissions granted to its Current Role ({{ account.currentRole }}). Requested role permissions ({{ account.requestedRole }}) remain strictly ungranted until formal review and administrative confirmation.
           </p>
         </div>
 
         <!-- Professional Credentials Notice (Service Providers Screen Reference) -->
-        <div class="p-4 bg-slate-50 dark:bg-[#232D39] rounded-xl border border-slate-200 dark:border-[#354150] text-xs text-slate-600 dark:text-[#B5C0CD] space-y-1">
+        <div class="p-4 bg-slate-50 dark:bg-[#232D39] rounded-xl border border-slate-200 dark:border-[#354150] text-[15px] text-slate-600 dark:text-[#B5C0CD] space-y-1">
           <div class="font-bold text-slate-700 dark:text-[#EDF0F4] flex items-center gap-1.5">
             <svg class="w-4 h-4 text-slate-500 dark:text-[#88AFD6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -443,27 +514,27 @@
         </div>
 
         <!-- Request Submission Note -->
-        <div class="text-xs space-y-1">
+        <div class="text-[15px] space-y-1">
           <span class="font-semibold text-slate-600 dark:text-[#B5C0CD]">Submission Note / Purpose:</span>
-          <p class="text-slate-600 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-xs leading-relaxed">
+          <p class="text-slate-600 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-[15px] leading-relaxed">
             {{ account.requestReason }}
           </p>
         </div>
 
         <!-- Synthetic Review History -->
-        <div class="space-y-3 text-xs" data-testid="review-history-list">
+        <div class="space-y-3 text-[15px]" data-testid="review-history-list">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Review History (Simulated)</h4>
-            <span class="text-[10px] text-slate-400 dark:text-[#98A6B6]">{{ account.reviewHistory.length }} entry(ies)</span>
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Review History (Simulated)</h4>
+            <span class="text-[15px] text-slate-400 dark:text-[#98A6B6]">{{ account.reviewHistory.length }} entry(ies)</span>
           </div>
 
           <div class="space-y-2">
             <div
               *ngFor="let entry of account.reviewHistory"
-              class="p-3.5 rounded-lg bg-slate-50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] text-xs space-y-1"
+              class="p-3.5 rounded-lg bg-slate-50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] text-[15px] space-y-1"
             >
               <div class="flex items-center justify-between text-slate-500 dark:text-[#B5C0CD] font-medium">
-                <span class="font-mono text-[11px] text-slate-700 dark:text-[#EDF0F4] bg-white dark:bg-[#1C242F] px-2 py-0.5 rounded border border-slate-200 dark:border-[#354150]">
+                <span class="font-mono text-[15px] text-slate-700 dark:text-[#EDF0F4] bg-white dark:bg-[#1C242F] px-2 py-0.5 rounded border border-slate-200 dark:border-[#354150]">
                   Reviewer: {{ entry.reviewerId }}
                 </span>
                 <span>{{ entry.timestamp }}</span>
@@ -475,7 +546,7 @@
 
         <!-- Audit & Authorization Disclaimer -->
         <div class="pt-2 border-t border-slate-100 dark:border-[#354150] space-y-2">
-          <div class="p-3 rounded-lg bg-slate-100/70 dark:bg-[#232D39] text-xs text-slate-500 dark:text-[#B5C0CD] flex items-center gap-2">
+          <div class="p-3 rounded-lg bg-slate-100/70 dark:bg-[#232D39] text-[15px] text-slate-500 dark:text-[#B5C0CD] flex items-center gap-2">
             <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>

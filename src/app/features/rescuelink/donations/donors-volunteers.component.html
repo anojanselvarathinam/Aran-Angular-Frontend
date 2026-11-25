@@ -189,27 +189,46 @@
         <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">Community Donation Offers</h2>
-            <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">Showing {{ filteredDonations().length }} offer(s)</p>
+            <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">Showing {{ sortedDonations().length }} of {{ totalDonationsCount() }} offer(s)</p>
           </div>
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-[11px]">
-                <th class="px-4 py-3">Offer ID</th>
+              <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-xs">
+                <th class="px-4 py-3" [attr.aria-sort]="donationSortColumn() === 'id' ? (donationSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleDonationSort('id')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Offer ID
+                    <span class="text-[10px]" *ngIf="donationSortColumn() === 'id'">{{ donationSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
                 <th class="px-4 py-3">Donor</th>
-                <th class="px-4 py-3">Item &amp; Quantity</th>
-                <th class="px-4 py-3">Target Location</th>
-                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3" [attr.aria-sort]="donationSortColumn() === 'itemName' ? (donationSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleDonationSort('itemName')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Item &amp; Quantity
+                    <span class="text-[10px]" *ngIf="donationSortColumn() === 'itemName'">{{ donationSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="donationSortColumn() === 'district' ? (donationSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleDonationSort('district')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Target Location
+                    <span class="text-[10px]" *ngIf="donationSortColumn() === 'district'">{{ donationSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="donationSortColumn() === 'status' ? (donationSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleDonationSort('status')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Status
+                    <span class="text-[10px]" *ngIf="donationSortColumn() === 'status'">{{ donationSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
                 <th class="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
               <tr
-                *ngFor="let offer of filteredDonations()"
-                (click)="openDonationDetails(offer.id)"
-                class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 cursor-pointer transition"
+                *ngFor="let offer of sortedDonations()"
+                class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
                 [ngClass]="selectedDonationId() === offer.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
               >
                 <!-- ID -->
@@ -253,17 +272,36 @@
                   <button
                     type="button"
                     [attr.data-testid]="'view-details-donation-' + offer.id"
-                    (click)="openDonationDetails(offer.id, $event.currentTarget); $event.stopPropagation()"
-                    class="inline-flex items-center text-xs font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:text-blue-800 dark:hover:text-[#A9C7E8] hover:underline cursor-pointer"
+                    (click)="openDonationDetails(offer.id, $event.currentTarget)"
+                    class="admin-view-details-btn"
+                    [attr.aria-label]="'View details for ' + offer.id"
                   >
-                    View Details &rarr;
+                    <span>View Details</span>
+                    <span aria-hidden="true">&rarr;</span>
                   </button>
                 </td>
               </tr>
 
-              <tr *ngIf="filteredDonations().length === 0">
-                <td colspan="6" class="px-4 py-8 text-center text-slate-500 dark:text-[#B5C0CD]">
-                  No donation offers match your criteria.
+              <tr *ngIf="sortedDonations().length === 0">
+                <td colspan="6" class="py-10 px-4 text-center">
+                  <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+                    <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path *ngIf="allDonations().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        <path *ngIf="allDonations().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                      </svg>
+                    </div>
+                    <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                      {{ allDonations().length === 0 ? 'No donation offers available' : 'No donation offers match your criteria' }}
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+                      {{ allDonations().length === 0 ? 'There are currently no donation offers recorded.' : 'Try adjusting your search query or donation status filter.' }}
+                    </p>
+                    <button *ngIf="allDonations().length > 0" type="button" (click)="clearDonationFilters()"
+                      class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
+                      Clear Filters
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -272,89 +310,113 @@
       </div>
     } @else if (selectedDonation(); as donation) {
       <!-- Full Page Donation Review Details Workspace -->
-      <div class="space-y-6 relative z-10">
-        <!-- Top Sticky Header -->
-        <div class="sticky top-0 z-20 bg-white/95 dark:bg-[#11161D]/95 backdrop-blur-xs py-3 border-b border-slate-200 dark:border-[#354150] flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <button
-              type="button"
-              (click)="backToDonationsList()"
-              data-testid="back-to-donations-btn"
-              data-testid="back-to-list-btn"
-              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-[#EDF0F4] bg-slate-100 dark:bg-[#232D39] hover:bg-slate-200 dark:hover:bg-[#2B3745] border border-slate-200 dark:border-[#354150] transition cursor-pointer"
+      <div class="space-y-4 relative z-10">
+        <!-- Level 1: Navigation Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+          <!-- Back Navigation Link -->
+          <button
+            type="button"
+            (click)="backToDonationsList()"
+            data-testid="back-to-donations-btn"
+            data-testid="back-to-list-btn"
+            class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+            aria-label="Back to Donation Offers"
+          >
+            <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back to Donation Offers</span>
+          </button>
+
+          <!-- Record Position & Compact Prev/Next Control -->
+          <div class="flex items-center gap-3">
+            <span
+              class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
+              data-testid="record-counter"
+              [attr.aria-label]="'Record ' + (currentDonationIndex() + 1) + ' of ' + filteredDonations().length"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-              <span>Back to Donation Offers</span>
-            </button>
-            <div>
-              <div class="flex items-center gap-2.5">
-                <h2 id="donation-details-heading" tabindex="-1" class="text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4] outline-none">
-                  Donation Review &ndash; <span data-testid="detail-donation-id">{{ donation.id }}</span>
-                </h2>
-                <span
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                  [ngClass]="{
-                    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': donation.status === 'Accepted',
-                    'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': donation.status === 'Pending Review',
-                    'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': donation.status === 'Closed'
-                  }"
-                  data-testid="detail-donation-status"
-                >
-                  {{ donation.status }}
-                </span>
-              </div>
-              <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">
-                Offer inspection and intake status &bull; Submitted {{ donation.offeredAt }}
-              </p>
+              {{ currentDonationIndex() + 1 }} / {{ filteredDonations().length }}
+            </span>
+            <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+              <button
+                type="button"
+                (click)="selectPreviousDonation()"
+                [disabled]="!canNavigatePreviousDonation()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+                aria-label="Previous record"
+                title="Previous record"
+                data-testid="prev-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                (click)="selectNextDonation()"
+                [disabled]="!canNavigateNextDonation()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+                aria-label="Next record"
+                title="Next record"
+                data-testid="next-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
             </div>
           </div>
+        </div>
 
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="selectPreviousDonation()"
-              data-testid="prev-record-btn"
-              class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] transition cursor-pointer"
-            >
-              &larr; Previous
-            </button>
-            <button
-              type="button"
-              (click)="selectNextDonation()"
-              data-testid="next-record-btn"
-              class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] transition cursor-pointer"
-            >
-              Next &rarr;
-            </button>
+        <!-- Level 2: Record Heading Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 id="donation-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+                Donation Review &ndash; <span data-testid="detail-donation-id">{{ donation.id }}</span>
+              </h1>
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                [ngClass]="{
+                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': donation.status === 'Accepted',
+                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': donation.status === 'Pending Review',
+                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': donation.status === 'Closed'
+                }"
+                data-testid="detail-donation-status"
+              >
+                {{ donation.status }}
+              </span>
+            </div>
+            <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+              Offer inspection and intake status &bull; Submitted {{ donation.offeredAt }}
+            </p>
           </div>
         </div>
 
         <!-- Main Details Content (Full Width) -->
-        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-6 space-y-6">
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
           <!-- Offer Header Card -->
           <div class="bg-slate-50/80 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span class="text-xs font-mono font-bold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ donation.id }}</span>
-              <div class="text-xs text-slate-500 dark:text-[#B5C0CD] mt-0.5">
+              <span class="text-[15px] font-mono font-bold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ donation.id }}</span>
+              <div class="text-[15px] text-slate-500 dark:text-[#B5C0CD] mt-0.5">
                 Submitted: <span class="font-medium text-slate-700 dark:text-[#EDF0F4]">{{ donation.offeredAt }}</span>
               </div>
             </div>
-            <span class="text-[11px] font-semibold px-2.5 py-1 rounded bg-sky-50 dark:bg-[#1C242F] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150]">
+            <span class="text-[15px] font-semibold px-2.5 py-1 rounded bg-sky-50 dark:bg-[#1C242F] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150]">
               Read-only Preview
             </span>
           </div>
 
           <!-- Separate Offer Acceptance & Receiver Confirmation Display -->
           <div class="space-y-2">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Coordination &amp; Verification</h4>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Coordination &amp; Verification</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
               <!-- Offer Acceptance Box -->
               <div class="p-3.5 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
-                <span class="block text-[11px] text-slate-500 dark:text-[#B5C0CD] font-medium">Offer Acceptance</span>
+                <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium">Offer Acceptance</span>
                 <span
-                  class="font-bold text-sm mt-0.5 block"
+                  class="font-bold text-base mt-0.5 block"
                   [ngClass]="{
                     'text-emerald-700 dark:text-[#96C1A8]': donation.status === 'Accepted',
                     'text-amber-700 dark:text-[#E5B567]': donation.status === 'Pending Review',
@@ -367,9 +429,9 @@
 
               <!-- Receiver Confirmation Box -->
               <div class="p-3.5 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
-                <span class="block text-[11px] text-slate-500 dark:text-[#B5C0CD] font-medium">Receiver Confirmation</span>
+                <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium">Receiver Confirmation</span>
                 <span
-                  class="font-bold text-sm mt-0.5 inline-flex items-center gap-1.5"
+                  class="font-bold text-base mt-0.5 inline-flex items-center gap-1.5"
                   [ngClass]="donation.receiverConfirmation === 'Confirmed' ? 'text-emerald-700 dark:text-[#96C1A8]' : 'text-amber-700 dark:text-[#E5B567]'"
                 >
                   <span
@@ -386,7 +448,7 @@
           <div
             *ngIf="donation.receiverConfirmation === 'Pending'"
             data-testid="unconfirmed-totals-warning"
-            class="p-4 bg-amber-50/80 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-xs text-amber-900 dark:text-[#E5B567] space-y-1"
+            class="p-4 bg-amber-50/80 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-[15px] text-amber-900 dark:text-[#E5B567] space-y-1"
           >
             <div class="flex items-center gap-2 font-bold text-amber-800 dark:text-[#E5B567]">
               <svg class="w-4 h-4 text-amber-600 dark:text-[#E5B567] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -394,54 +456,54 @@
               </svg>
               <span>Excluded from Confirmed Totals</span>
             </div>
-            <p class="text-[11px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
+            <p class="text-[15px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
               This donation is not included in confirmed donation totals until the receiver confirms receipt.
             </p>
           </div>
 
           <!-- Donation Key Details -->
-          <div class="space-y-3 text-xs">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Offer Specifications</h4>
+          <div class="space-y-3 text-[15px]">
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Offer Specifications</h4>
 
             <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="space-y-1">
                 <span class="text-slate-500 dark:text-[#B5C0CD] block">Donor Reference:</span>
-                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-sm">{{ themeService.maskPrivateValue(donation.donorPseudonym) }}</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ themeService.maskPrivateValue(donation.donorPseudonym) }}</span>
               </div>
 
               <div class="space-y-1">
                 <span class="text-slate-500 dark:text-[#B5C0CD] block">Item Name:</span>
-                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-sm">{{ donation.itemName }}</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ donation.itemName }}</span>
               </div>
 
               <div class="space-y-1">
                 <span class="text-slate-500 dark:text-[#B5C0CD] block">Quantity &amp; Unit:</span>
-                <span class="font-bold text-[#1976d2] dark:text-[#88AFD6] text-sm">{{ donation.quantity }} {{ donation.unit }}</span>
+                <span class="font-bold text-[#1976d2] dark:text-[#88AFD6] text-base">{{ donation.quantity }} {{ donation.unit }}</span>
               </div>
 
               <div class="space-y-1">
                 <span class="text-slate-500 dark:text-[#B5C0CD] block">District:</span>
-                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-sm">{{ donation.district }}</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ donation.district }}</span>
               </div>
 
               <div class="space-y-1 md:col-span-2">
                 <span class="text-slate-500 dark:text-[#B5C0CD] block">Target Destination:</span>
-                <span class="font-semibold text-slate-800 dark:text-[#EDF0F4] text-sm">{{ donation.targetDestination }}</span>
+                <span class="font-semibold text-slate-800 dark:text-[#EDF0F4] text-base">{{ donation.targetDestination }}</span>
               </div>
             </div>
           </div>
 
           <!-- Notes / Logistics Memo -->
-          <div class="text-xs space-y-1">
+          <div class="text-[15px] space-y-1">
             <span class="font-semibold text-slate-600 dark:text-[#B5C0CD]">Coordinator Notes:</span>
-            <p class="text-slate-500 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-xs leading-relaxed">
+            <p class="text-slate-500 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-[15px] leading-relaxed">
               {{ donation.notes }}
             </p>
           </div>
 
           <!-- Disabled Mockup Notice -->
           <div class="pt-2 border-t border-slate-100 dark:border-[#354150]">
-            <div class="p-3 rounded-lg bg-slate-100/70 dark:bg-[#232D39] border border-slate-200/60 dark:border-[#354150] text-xs text-slate-500 dark:text-[#B5C0CD] flex items-center gap-2">
+            <div class="p-3 rounded-lg bg-slate-100/70 dark:bg-[#232D39] border border-slate-200/60 dark:border-[#354150] text-[15px] text-slate-500 dark:text-[#B5C0CD] flex items-center gap-2">
               <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
@@ -465,7 +527,7 @@
           </svg>
         </div>
         <div>
-          <span class="block text-xs font-semibold text-slate-500">Total Assignments</span>
+          <span class="block text-sm font-semibold text-slate-500">Total Assignments</span>
           <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-total-assignments">
             {{ totalAssignmentsCount() }}
           </span>
@@ -480,7 +542,7 @@
           </svg>
         </div>
         <div>
-          <span class="block text-xs font-semibold text-slate-500">In Progress</span>
+          <span class="block text-sm font-semibold text-slate-500">In Progress</span>
           <span class="block text-2xl font-black text-[#0a192f] tracking-tight text-[#1976d2]" data-testid="kpi-in-progress-assignments">
             {{ inProgressAssignmentsCount() }}
           </span>
@@ -495,7 +557,7 @@
           </svg>
         </div>
         <div>
-          <span class="block text-xs font-semibold text-slate-500">Pending Confirmation</span>
+          <span class="block text-sm font-semibold text-slate-500">Pending Confirmation</span>
           <span class="block text-2xl font-black text-[#0a192f] tracking-tight text-amber-600" data-testid="kpi-pending-confirmation-assignments">
             {{ pendingConfirmationAssignmentsCount() }}
           </span>
@@ -510,7 +572,7 @@
           </svg>
         </div>
         <div>
-          <span class="block text-xs font-semibold text-slate-500">Receiver Confirmed</span>
+          <span class="block text-sm font-semibold text-slate-500">Receiver Confirmed</span>
           <span class="block text-2xl font-black text-[#0a192f] tracking-tight text-emerald-600" data-testid="kpi-confirmed-assignments">
             {{ confirmedAssignmentsCount() }}
           </span>
@@ -533,7 +595,7 @@
               [value]="volunteerSearch()"
               (input)="onVolunteerSearch($event)"
               data-testid="volunteer-search-input"
-              class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition"
+              class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition"
             />
           </div>
 
@@ -543,7 +605,7 @@
               [value]="volunteerStageFilter()"
               (change)="onVolunteerStageFilter($event)"
               data-testid="volunteer-stage-filter"
-              class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition cursor-pointer"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition cursor-pointer"
             >
               <option value="all">All Stages</option>
               <option value="Proposed">Proposed</option>
@@ -560,7 +622,7 @@
           *ngIf="volunteerSearch() || volunteerStageFilter() !== 'all'"
           type="button"
           (click)="clearVolunteerFilters()"
-          class="text-xs font-semibold text-[#1976d2] hover:text-blue-800 hover:underline px-2 py-1"
+          class="text-sm font-semibold text-[#1976d2] hover:text-blue-800 hover:underline px-2 py-1"
         >
           Reset filters
         </button>
@@ -573,39 +635,58 @@
       <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
         <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">Volunteer Delivery Assignments</h2>
-            <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">Showing {{ filteredAssignments().length }} assignment(s)</p>
+            <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">Volunteer Delivery Assignments</h2>
+            <p class="text-sm text-slate-500 dark:text-[#B5C0CD]">Showing {{ sortedAssignments().length }} of {{ totalAssignmentsCount() }} assignment(s)</p>
           </div>
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full text-left text-base border-collapse">
             <thead>
-              <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-[11px]">
-                <th class="px-4 py-3">Assignment ID</th>
+              <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-sm">
+                <th class="px-4 py-3" [attr.aria-sort]="volunteerSortColumn() === 'id' ? (volunteerSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleVolunteerSort('id')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Assignment ID
+                    <span class="text-sm" *ngIf="volunteerSortColumn() === 'id'">{{ volunteerSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
                 <th class="px-4 py-3">Linked Donation</th>
-                <th class="px-4 py-3">Item &amp; Total</th>
-                <th class="px-4 py-3">District</th>
-                <th class="px-4 py-3">Current Stage</th>
+                <th class="px-4 py-3" [attr.aria-sort]="volunteerSortColumn() === 'itemName' ? (volunteerSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleVolunteerSort('itemName')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Item &amp; Total
+                    <span class="text-sm" *ngIf="volunteerSortColumn() === 'itemName'">{{ volunteerSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="volunteerSortColumn() === 'district' ? (volunteerSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleVolunteerSort('district')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    District
+                    <span class="text-sm" *ngIf="volunteerSortColumn() === 'district'">{{ volunteerSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="volunteerSortColumn() === 'currentStage' ? (volunteerSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleVolunteerSort('currentStage')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Current Stage
+                    <span class="text-sm" *ngIf="volunteerSortColumn() === 'currentStage'">{{ volunteerSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
                 <th class="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
               <tr
-                *ngFor="let assignment of filteredAssignments()"
-                (click)="openAssignmentDetails(assignment.id)"
-                class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 cursor-pointer transition"
+                *ngFor="let assignment of sortedAssignments()"
+                class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
                 [ngClass]="selectedAssignmentId() === assignment.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
               >
                 <!-- Assignment ID -->
                 <td class="px-4 py-3 font-semibold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap">
                   <div>{{ assignment.id }}</div>
-                  <div class="text-[11px] text-slate-400 dark:text-[#98A6B6]">{{ themeService.maskPrivateValue(assignment.volunteerTeamPseudonym) }}</div>
+                  <div class="text-sm text-slate-400 dark:text-[#98A6B6]">{{ themeService.maskPrivateValue(assignment.volunteerTeamPseudonym) }}</div>
                 </td>
 
                 <!-- Linked Donation -->
                 <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD] font-medium whitespace-nowrap">
-                  <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-mono text-[11px] border border-slate-200 dark:border-[#354150]">
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-mono text-sm border border-slate-200 dark:border-[#354150]">
                     {{ assignment.linkedDonationId }}
                   </span>
                 </td>
@@ -613,19 +694,19 @@
                 <!-- Item & Total Quantity -->
                 <td class="px-4 py-3 text-slate-800 dark:text-[#EDF0F4]">
                   <div class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ assignment.itemName }}</div>
-                  <div class="text-[11px] text-slate-500 dark:text-[#B5C0CD]">{{ assignment.totalQuantity }} {{ assignment.unit }}</div>
+                  <div class="text-sm text-slate-500 dark:text-[#B5C0CD]">{{ assignment.totalQuantity }} {{ assignment.unit }}</div>
                 </td>
 
                 <!-- District & Destination -->
                 <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD]">
                   <div class="font-semibold text-slate-700 dark:text-[#EDF0F4]">{{ assignment.district }}</div>
-                  <div class="text-[11px] text-slate-400 dark:text-[#98A6B6]">{{ assignment.targetDestination }}</div>
+                  <div class="text-sm text-slate-400 dark:text-[#98A6B6]">{{ assignment.targetDestination }}</div>
                 </td>
 
                 <!-- Stage Pill -->
                 <td class="px-4 py-3 whitespace-nowrap">
                   <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
                     [ngClass]="{
                       'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': assignment.currentStage === 'Proposed',
                       'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': assignment.currentStage === 'Assigned',
@@ -636,10 +717,10 @@
                   >
                     {{ assignment.currentStage }}
                   </span>
-                  <div *ngIf="assignment.receiverConfirmationState === 'Receiver confirmation pending'" class="text-[10px] text-amber-600 dark:text-[#E5B567] font-medium mt-0.5">
+                  <div *ngIf="assignment.receiverConfirmationState === 'Receiver confirmation pending'" class="text-sm text-amber-600 dark:text-[#E5B567] font-medium mt-0.5">
                     Confirmation pending
                   </div>
-                  <div *ngIf="assignment.receiverConfirmationState === 'Partial confirmation'" class="text-[10px] text-sky-600 dark:text-[#88AFD6] font-medium mt-0.5">
+                  <div *ngIf="assignment.receiverConfirmationState === 'Partial confirmation'" class="text-sm text-sky-600 dark:text-[#88AFD6] font-medium mt-0.5">
                     Partial ({{ assignment.confirmedReceivedQuantity }}/{{ assignment.totalQuantity }})
                   </div>
                 </td>
@@ -649,17 +730,36 @@
                   <button
                     type="button"
                     [attr.data-testid]="'view-details-assignment-' + assignment.id"
-                    (click)="openAssignmentDetails(assignment.id, $event.currentTarget); $event.stopPropagation()"
-                    class="inline-flex items-center text-xs font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:text-blue-800 dark:hover:text-[#A9C7E8] hover:underline cursor-pointer"
+                    (click)="openAssignmentDetails(assignment.id, $event.currentTarget)"
+                    class="admin-view-details-btn"
+                    [attr.aria-label]="'View details for ' + assignment.id"
                   >
-                    View Details &rarr;
+                    <span>View Details</span>
+                    <span aria-hidden="true">&rarr;</span>
                   </button>
                 </td>
               </tr>
 
-              <tr *ngIf="filteredAssignments().length === 0">
-                <td colspan="6" class="px-4 py-8 text-center text-slate-500 dark:text-[#B5C0CD]">
-                  No volunteer assignments match your criteria.
+              <tr *ngIf="sortedAssignments().length === 0">
+                <td colspan="6" class="py-10 px-4 text-center">
+                  <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+                    <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path *ngIf="allAssignments().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        <path *ngIf="allAssignments().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                      {{ allAssignments().length === 0 ? 'No volunteer assignments available' : 'No volunteer assignments match your criteria' }}
+                    </h3>
+                    <p class="text-sm text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+                      {{ allAssignments().length === 0 ? 'There are currently no volunteer assignments recorded.' : 'Try adjusting your search query or assignment stage filter.' }}
+                    </p>
+                    <button *ngIf="allAssignments().length > 0" type="button" (click)="clearVolunteerFilters()"
+                      class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
+                      Clear Filters
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -668,88 +768,112 @@
       </div>
     } @else if (selectedAssignment(); as asg) {
       <!-- Full Page Assignment Details Workspace -->
-      <div class="space-y-6 relative z-10">
-        <!-- Top Sticky Header -->
-        <div class="sticky top-0 z-20 bg-white/95 dark:bg-[#11161D]/95 backdrop-blur-xs py-3 border-b border-slate-200 dark:border-[#354150] flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <button
-              type="button"
-              (click)="backToAssignmentsList()"
-              data-testid="back-to-assignments-btn"
-              data-testid="back-to-list-btn"
-              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-[#EDF0F4] bg-slate-100 dark:bg-[#232D39] hover:bg-slate-200 dark:hover:bg-[#2B3745] border border-slate-200 dark:border-[#354150] transition cursor-pointer"
+      <div class="space-y-4 relative z-10">
+        <!-- Level 1: Navigation Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+          <!-- Back Navigation Link -->
+          <button
+            type="button"
+            (click)="backToAssignmentsList()"
+            data-testid="back-to-assignments-btn"
+            data-testid="back-to-list-btn"
+            class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+            aria-label="Back to Volunteer Assignments"
+          >
+            <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back to Volunteer Assignments</span>
+          </button>
+
+          <!-- Record Position & Compact Prev/Next Control -->
+          <div class="flex items-center gap-3">
+            <span
+              class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
+              data-testid="record-counter"
+              [attr.aria-label]="'Record ' + (currentAssignmentIndex() + 1) + ' of ' + filteredAssignments().length"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-              <span>Back to Volunteer Assignments</span>
-            </button>
-            <div>
-              <div class="flex items-center gap-2.5">
-                <h2 id="assignment-details-heading" tabindex="-1" class="text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4] outline-none">
-                  Assignment Details &ndash; <span data-testid="detail-assignment-id">{{ asg.id }}</span>
-                </h2>
-                <span
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                  [ngClass]="{
-                    'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': asg.currentStage === 'Proposed',
-                    'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': asg.currentStage === 'Assigned',
-                    'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-[#A4B8DC] dark:border dark:border-indigo-800/40': asg.currentStage === 'Picked up',
-                    'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': asg.currentStage === 'Delivered',
-                    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': asg.currentStage === 'Receiver confirmed'
-                  }"
-                  data-testid="detail-assignment-stage"
-                >
-                  {{ asg.currentStage }}
-                </span>
-              </div>
-              <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">
-                5-stage volunteer delivery tracker &bull; Linked offer {{ asg.linkedDonationId }}
-              </p>
+              {{ currentAssignmentIndex() + 1 }} / {{ filteredAssignments().length }}
+            </span>
+            <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+              <button
+                type="button"
+                (click)="selectPreviousAssignment()"
+                [disabled]="!canNavigatePreviousAssignment()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+                aria-label="Previous record"
+                title="Previous record"
+                data-testid="prev-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                (click)="selectNextAssignment()"
+                [disabled]="!canNavigateNextAssignment()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+                aria-label="Next record"
+                title="Next record"
+                data-testid="next-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
             </div>
           </div>
+        </div>
 
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              (click)="selectPreviousAssignment()"
-              data-testid="prev-record-btn"
-              class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] transition cursor-pointer"
-            >
-              &larr; Previous
-            </button>
-            <button
-              type="button"
-              (click)="selectNextAssignment()"
-              data-testid="next-record-btn"
-              class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] transition cursor-pointer"
-            >
-              Next &rarr;
-            </button>
+        <!-- Level 2: Record Heading Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 id="assignment-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+                Assignment Details &ndash; <span data-testid="detail-assignment-id">{{ asg.id }}</span>
+              </h1>
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                [ngClass]="{
+                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': asg.currentStage === 'Proposed',
+                  'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': asg.currentStage === 'Assigned',
+                  'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-[#A4B8DC] dark:border dark:border-indigo-800/40': asg.currentStage === 'Picked up',
+                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': asg.currentStage === 'Delivered',
+                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': asg.currentStage === 'Receiver confirmed'
+                }"
+                data-testid="detail-assignment-stage"
+              >
+                {{ asg.currentStage }}
+              </span>
+            </div>
+            <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+              5-stage volunteer delivery tracker &bull; Linked offer {{ asg.linkedDonationId }}
+            </p>
           </div>
         </div>
 
         <!-- Main Assignment Content (Full Width) -->
-        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-6 space-y-6">
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
           <!-- Header Card -->
           <div class="bg-slate-50/80 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span class="text-xs font-mono font-bold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ asg.id }}</span>
-              <div class="flex items-center gap-2 text-xs text-slate-600 dark:text-[#B5C0CD] mt-1">
+              <span class="text-[15px] font-mono font-bold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ asg.id }}</span>
+              <div class="flex items-center gap-2 text-[15px] text-slate-600 dark:text-[#B5C0CD] mt-1">
                 <span>Linked to:</span>
                 <span class="font-mono font-bold text-[#1976d2] dark:text-[#88AFD6] bg-white dark:bg-[#1C242F] px-1.5 py-0.5 rounded border border-slate-200 dark:border-[#354150]">
                   {{ asg.linkedDonationId }}
                 </span>
               </div>
             </div>
-            <span class="text-[11px] font-semibold px-2.5 py-1 rounded bg-sky-50 dark:bg-[#1C242F] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150]">
+            <span class="text-[15px] font-semibold px-2.5 py-1 rounded bg-sky-50 dark:bg-[#1C242F] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150]">
               Volunteer Simulation
             </span>
           </div>
 
           <!-- 5-Stage Progression Stepper -->
           <div class="space-y-3" data-testid="stage-stepper">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Progression Stepper</h4>
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Progression Stepper</h4>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div
@@ -763,7 +887,7 @@
               >
                 <!-- Indicator Circle -->
                 <div
-                  class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                  class="w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0"
                   [ngClass]="{
                     'bg-emerald-600 text-white dark:bg-[#1C242F] dark:text-[#96C1A8] dark:border dark:border-emerald-600/60': isStageCompleted(asg.currentStage, stage),
                     'bg-[#1976d2] text-white dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#88AFD6]/60': asg.currentStage === stage,
@@ -777,9 +901,9 @@
                 </div>
 
                 <!-- Label -->
-                <div class="flex-1 text-xs">
+                <div class="flex-1 text-[15px]">
                   <div>{{ stage }}</div>
-                  <div *ngIf="asg.currentStage === stage" class="text-[10px] text-[#1976d2] dark:text-[#88AFD6] font-semibold uppercase">
+                  <div *ngIf="asg.currentStage === stage" class="text-[15px] text-[#1976d2] dark:text-[#88AFD6] font-semibold uppercase">
                     (Current Stage)
                   </div>
                 </div>
@@ -791,7 +915,7 @@
           <div
             *ngIf="asg.receiverConfirmationState === 'Receiver confirmation pending'"
             data-testid="receiver-confirmation-pending-notice"
-            class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-xs text-amber-900 dark:text-[#E5B567] space-y-1"
+            class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-[15px] text-amber-900 dark:text-[#E5B567] space-y-1"
           >
             <div class="flex items-center gap-2 font-bold text-amber-800 dark:text-[#E5B567]">
               <svg class="w-4 h-4 text-amber-600 dark:text-[#E5B567] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -799,7 +923,7 @@
               </svg>
               <span>Delivered · Receiver confirmation pending</span>
             </div>
-            <p class="text-[11px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
+            <p class="text-[15px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
               Consignment unloaded at destination. Physical sign-off by shelter receiver is pending. Not counted as confirmed receipt.
             </p>
           </div>
@@ -808,7 +932,7 @@
           <div
             *ngIf="asg.receiverConfirmationState === 'Partial confirmation'"
             data-testid="partial-receipt-notice"
-            class="p-4 bg-sky-50 dark:bg-[#232D39] rounded-xl border border-sky-200 dark:border-sky-800/40 text-xs text-sky-900 dark:text-[#88AFD6] space-y-1"
+            class="p-4 bg-sky-50 dark:bg-[#232D39] rounded-xl border border-sky-200 dark:border-sky-800/40 text-[15px] text-sky-900 dark:text-[#88AFD6] space-y-1"
           >
             <div class="flex items-center gap-2 font-bold text-[#1976d2] dark:text-[#88AFD6]">
               <svg class="w-4 h-4 text-[#1976d2] dark:text-[#88AFD6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -816,32 +940,32 @@
               </svg>
               <span>Partial Receipt Verified</span>
             </div>
-            <p class="text-xs text-sky-800 dark:text-[#EDF0F4] leading-relaxed font-semibold">
+            <p class="text-[15px] text-sky-800 dark:text-[#EDF0F4] leading-relaxed font-semibold">
               {{ asg.confirmedReceivedQuantity }} of {{ asg.totalQuantity }} {{ asg.unit }} confirmed received on site.
             </p>
-            <p class="text-[11px] text-sky-700 dark:text-[#B5C0CD] leading-relaxed">
+            <p class="text-[15px] text-sky-700 dark:text-[#B5C0CD] leading-relaxed">
               Remaining {{ asg.totalQuantity - asg.confirmedReceivedQuantity }} {{ asg.unit }} scheduled for secondary delivery run.
             </p>
           </div>
 
           <!-- Assignment Specifications -->
-          <div class="space-y-3 text-xs">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Assignment Specifications</h4>
+          <div class="space-y-3 text-[15px]">
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Assignment Specifications</h4>
 
             <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="space-y-1">
                 <span class="text-slate-500 dark:text-[#B5C0CD] block">Volunteer Team:</span>
-                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-sm">{{ themeService.maskPrivateValue(asg.volunteerTeamPseudonym) }}</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ themeService.maskPrivateValue(asg.volunteerTeamPseudonym) }}</span>
               </div>
 
               <div class="space-y-1">
                 <span class="text-slate-500 dark:text-[#B5C0CD] block">Item Consignment:</span>
-                <span class="font-bold text-[#1976d2] dark:text-[#88AFD6] text-sm">{{ asg.totalQuantity }} {{ asg.unit }} ({{ asg.itemName }})</span>
+                <span class="font-bold text-[#1976d2] dark:text-[#88AFD6] text-base">{{ asg.totalQuantity }} {{ asg.unit }} ({{ asg.itemName }})</span>
               </div>
 
               <div class="space-y-1 md:col-span-2">
                 <span class="text-slate-500 dark:text-[#B5C0CD] block">Destination:</span>
-                <span class="font-semibold text-slate-800 dark:text-[#EDF0F4] text-sm">{{ asg.targetDestination }} ({{ asg.district }})</span>
+                <span class="font-semibold text-slate-800 dark:text-[#EDF0F4] text-base">{{ asg.targetDestination }} ({{ asg.district }})</span>
               </div>
 
               <div class="space-y-1">
@@ -857,16 +981,16 @@
           </div>
 
           <!-- Volunteer Notes -->
-          <div class="text-xs space-y-1">
+          <div class="text-[15px] space-y-1">
             <span class="font-semibold text-slate-600 dark:text-[#B5C0CD]">Dispatch Notes:</span>
-            <p class="text-slate-500 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-xs leading-relaxed">
+            <p class="text-slate-500 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-[15px] leading-relaxed">
               {{ asg.notes }}
             </p>
           </div>
 
           <!-- Simulation Notice -->
           <div class="pt-2 border-t border-slate-100 dark:border-[#354150]">
-            <div class="p-3 rounded-lg bg-slate-100/70 dark:bg-[#232D39] border border-slate-200/60 dark:border-[#354150] text-xs text-slate-500 dark:text-[#B5C0CD] flex items-center gap-2">
+            <div class="p-3 rounded-lg bg-slate-100/70 dark:bg-[#232D39] border border-slate-200/60 dark:border-[#354150] text-[15px] text-slate-500 dark:text-[#B5C0CD] flex items-center gap-2">
               <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>

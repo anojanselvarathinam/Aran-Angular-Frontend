@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
 
 /**
  * Validates email formatting with standard syntax and a domain extension.
@@ -30,6 +31,7 @@ function emailFormatValidator(control: AbstractControl): ValidationErrors | null
 })
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
+  readonly themeService = inject(ThemeSettingsService);
 
   readonly loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, emailFormatValidator]],

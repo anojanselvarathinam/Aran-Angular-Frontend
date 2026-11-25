@@ -231,6 +231,39 @@ describe('DonorsVolunteersComponent', () => {
     });
   });
 
+    it('should sort donation offers by column and direction', () => {
+      component.setTab('donations');
+      fixture.detectChanges();
+
+      expect(component.donationSortColumn()).toBe('id');
+      expect(component.donationSortDirection()).toBe('asc');
+
+      component.toggleDonationSort('quantity');
+      fixture.detectChanges();
+      expect(component.donationSortColumn()).toBe('quantity');
+      expect(component.donationSortDirection()).toBe('asc');
+      expect(component.sortedDonations()[0].quantity).toBeLessThanOrEqual(component.sortedDonations()[1].quantity);
+
+      component.toggleDonationSort('quantity');
+      fixture.detectChanges();
+      expect(component.donationSortDirection()).toBe('desc');
+      expect(component.sortedDonations()[0].quantity).toBeGreaterThanOrEqual(component.sortedDonations()[1].quantity);
+    });
+
+    it('should sort volunteer assignments by column and direction', () => {
+      component.setTab('volunteers');
+      fixture.detectChanges();
+
+      expect(component.volunteerSortColumn()).toBe('id');
+      expect(component.volunteerSortDirection()).toBe('asc');
+
+      component.toggleVolunteerSort('totalQuantity');
+      fixture.detectChanges();
+      expect(component.volunteerSortColumn()).toBe('totalQuantity');
+      expect(component.volunteerSortDirection()).toBe('asc');
+      expect(component.sortedAssignments()[0].totalQuantity).toBeLessThanOrEqual(component.sortedAssignments()[1].totalQuantity);
+    });
+
   describe('Layout & Responsive Boundaries', () => {
     it('should maintain full width (w-full min-w-0) on the root without centered max-width caps', () => {
       const compiled = fixture.nativeElement as HTMLElement;
@@ -240,6 +273,33 @@ describe('DonorsVolunteersComponent', () => {
       expect(rootDiv.classList.contains('min-w-0')).toBe(true);
       expect(rootDiv.className).not.toMatch(/max-w-[a-z0-9]+/);
       expect(rootDiv.classList.contains('mx-auto')).toBe(false);
+    });
+
+    it('should open donation and assignment details only via View Details buttons', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const donationRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+      donationRow.click();
+      fixture.detectChanges();
+      expect(component.isDonationDetailView()).toBe(false);
+
+      const donationBtn = compiled.querySelector('[data-testid^="view-details-donation-"]') as HTMLButtonElement;
+      donationBtn.click();
+      fixture.detectChanges();
+      expect(component.isDonationDetailView()).toBe(true);
+      component.backToDonationsList();
+      fixture.detectChanges();
+
+      component.setTab('volunteers');
+      fixture.detectChanges();
+      const assignmentRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+      assignmentRow.click();
+      fixture.detectChanges();
+      expect(component.isVolunteerDetailView()).toBe(false);
+
+      const assignmentBtn = compiled.querySelector('[data-testid^="view-details-assignment-"]') as HTMLButtonElement;
+      assignmentBtn.click();
+      fixture.detectChanges();
+      expect(component.isVolunteerDetailView()).toBe(true);
     });
   });
 });

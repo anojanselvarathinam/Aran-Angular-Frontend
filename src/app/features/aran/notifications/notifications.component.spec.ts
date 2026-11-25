@@ -98,43 +98,10 @@ describe('NotificationsComponent', () => {
     expect(component.filteredNotifications().length).toBe(12);
   });
 
-  // 5. Read/Unread Filters
-  it('should filter notifications by read/unread status', () => {
-    // Filter unread
-    component.setStatus('unread');
-    fixture.detectChanges();
-    expect(component.filteredNotifications().every((n) => !n.isRead)).toBe(true);
-    expect(component.filteredNotifications().length).toBe(component.unreadCount());
-
-    // Filter read
-    component.setStatus('read');
-    fixture.detectChanges();
-    expect(component.filteredNotifications().every((n) => n.isRead)).toBe(true);
-    expect(component.filteredNotifications().length).toBe(12 - component.unreadCount());
-
-    // All
-    component.setStatus('all');
-    fixture.detectChanges();
-    expect(component.filteredNotifications().length).toBe(12);
-  });
-
-  // 6. Priority Filters
-  it('should filter notifications by priority (High, Normal)', () => {
-    // Filter High
-    component.setPriority('High');
-    fixture.detectChanges();
-    expect(component.filteredNotifications().every((n) => n.priority === 'High')).toBe(true);
-    expect(component.filteredNotifications().length).toBe(component.highPriorityCount());
-
-    // Filter Normal
-    component.setPriority('Normal');
-    fixture.detectChanges();
-    expect(component.filteredNotifications().every((n) => n.priority === 'Normal')).toBe(true);
-
-    // All priorities
-    component.setPriority('all');
-    fixture.detectChanges();
-    expect(component.filteredNotifications().length).toBe(12);
+  it('should not render Status or Priority filter controls in the simplified toolbar', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[data-testid="filter-status-all"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="filter-priority-all"]')).toBeNull();
   });
 
   // 7. Mark as Read and Toggle Status
@@ -181,12 +148,9 @@ describe('NotificationsComponent', () => {
   });
 
   // 9. Empty State
-  it('should display the empty state message and button when no records match filters', () => {
-    // Set a combination with no matches: Platform + Read + High (all Platform High are unread)
-    // First verify Platform + High
+  it('should display the empty state message and button when no records are available', () => {
     component.setCategory('Platform');
-    component.setPriority('High');
-    component.setStatus('read');
+    component.notificationService.notifications.set([]);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -201,9 +165,6 @@ describe('NotificationsComponent', () => {
     fixture.detectChanges();
 
     expect(component.selectedCategory()).toBe('all');
-    expect(component.selectedStatus()).toBe('all');
-    expect(component.selectedPriority()).toBe('all');
-    expect(component.filteredNotifications().length).toBe(12);
   });
 
   // 10. Safe Navigation Links

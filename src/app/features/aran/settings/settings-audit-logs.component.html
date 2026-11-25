@@ -86,7 +86,17 @@
   </div>
 
   <!-- 6-Tab Navigation Bar -->
-  <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-1.5 relative z-10 flex flex-wrap gap-1">
+  <div *ngIf="!isDetailView()" class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-1.5 relative z-10 flex flex-wrap gap-1">
+    <button type="button" data-testid="tab-audit-logs" (click)="setTab('audit-logs')"
+      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
+      [ngClass]="activeTab() === 'audit-logs' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+      </svg>
+      <span>Audit Logs</span>
+    </button>
+
     <button type="button" data-testid="tab-appearance" (click)="setTab('appearance')"
       class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
       [ngClass]="activeTab() === 'appearance' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
@@ -136,16 +146,6 @@
           d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
       </svg>
       <span>Security &amp; Permissions</span>
-    </button>
-
-    <button type="button" data-testid="tab-audit-logs" (click)="setTab('audit-logs')"
-      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
-      [ngClass]="activeTab() === 'audit-logs' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
-      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-      </svg>
-      <span>Audit Logs</span>
     </button>
   </div>
 
@@ -340,49 +340,11 @@
         </div>
       </div>
     </div>
-
-    <!-- Language Roadmap Section -->
-    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-[#0a192f]">Platform Language &amp; Localization</h3>
-        <span class="text-xs text-slate-400 font-medium">Roadmap Item</span>
-      </div>
-      <p class="text-xs text-slate-500">
-        Tri-lingual accessibility goals for Sri Lanka national administration. Note: Sinhala and Tamil admin interfaces
-        are planned roadmap milestones; emergency alerts in RescueLink LK are translated at official agency sources and
-        not via client admin switches.
-      </p>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-        <div class="p-3 rounded-xl border border-[#1976d2] bg-blue-50/20 flex items-center justify-between">
-          <div>
-            <span class="block text-xs font-bold text-[#0a192f]">English</span>
-            <span class="text-[11px] text-slate-500">Active Admin Language</span>
-          </div>
-          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1976d2] text-white">Default</span>
-        </div>
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between opacity-80">
-          <div>
-            <span class="block text-xs font-bold text-slate-700">සිංහල (Sinhala)</span>
-            <span class="text-[11px] text-slate-400">Planned · Not Deployed</span>
-          </div>
-          <span
-            class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Planned</span>
-        </div>
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between opacity-80">
-          <div>
-            <span class="block text-xs font-bold text-slate-700">தமிழ் (Tamil)</span>
-            <span class="text-[11px] text-slate-400">Planned · Not Deployed</span>
-          </div>
-          <span
-            class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Planned</span>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- TAB 2: NOTIFICATIONS -->
-  <div *ngIf="activeTab() === 'notifications'" class="space-y-6">
-    <div class="p-4 bg-amber-50/70 dark:bg-[#1C242F] border border-amber-200 dark:border-[#D8B77A]/40 rounded-2xl flex items-start gap-3 text-xs text-amber-800 dark:text-[#B5C0CD]">
+  <div *ngIf="activeTab() === 'notifications'" class="space-y-4">
+    <div class="p-4 bg-amber-50/70 dark:bg-[#1C242F] border border-amber-200 dark:border-[#D8B77A]/40 rounded-2xl flex items-start gap-3 text-[15px] leading-relaxed text-amber-800 dark:text-[#B5C0CD]">
       <svg class="w-5 h-5 text-amber-600 dark:text-[#D8B77A] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
         stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round"
@@ -396,111 +358,147 @@
     </div>
 
     <!-- NearFix Commercial Group -->
-    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 space-y-3">
       <div class="border-b border-slate-100 pb-2 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-[#0a192f]">NearFix Commercial Service Alerts</h3>
-        <span class="text-xs text-slate-400 font-mono">NearFix Domain</span>
+        <h3 class="text-lg font-bold text-[#0a192f]">NearFix Commercial Service Alerts</h3>
+        <span class="text-sm text-slate-500 font-mono">NearFix Domain</span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
         <label
-          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
-          <div>
-            <span class="font-bold text-slate-800 block">New Service Bookings</span>
-            <span class="text-slate-500 text-[11px]">Notify on newly submitted customer repair requests</span>
+          class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-base font-bold text-slate-800 block">New Service Bookings</span>
+            <span class="text-slate-600 text-[15px] leading-snug block">Notify on newly submitted customer repair requests</span>
           </div>
-          <input type="checkbox" [checked]="themeService.notificationPrefs().nearfixNewBooking"
-            (change)="themeService.toggleNotificationPref('nearfixNewBooking')"
-            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400" />
+          <input type="checkbox" [checked]="draftNotificationPrefs().nearfixNewBooking"
+            (change)="toggleDraftNotificationPref('nearfixNewBooking')"
+            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400 shrink-0" />
         </label>
 
         <label
-          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
-          <div>
-            <span class="font-bold text-slate-800 block">Booking Cancellations</span>
-            <span class="text-slate-500 text-[11px]">Alert when customer or provider cancels a scheduled job</span>
+          class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-base font-bold text-slate-800 block">Booking Cancellations</span>
+            <span class="text-slate-600 text-[15px] leading-snug block">Alert when customer or provider cancels a scheduled job</span>
           </div>
-          <input type="checkbox" [checked]="themeService.notificationPrefs().nearfixCancellation"
-            (change)="themeService.toggleNotificationPref('nearfixCancellation')"
-            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400" />
+          <input type="checkbox" [checked]="draftNotificationPrefs().nearfixCancellation"
+            (change)="toggleDraftNotificationPref('nearfixCancellation')"
+            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400 shrink-0" />
         </label>
 
         <label
-          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
-          <div>
-            <span class="font-bold text-slate-800 block">Quote &amp; Estimate Disputes</span>
-            <span class="text-slate-500 text-[11px]">Alert on invoice additions exceeding approved quotes</span>
+          class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-base font-bold text-slate-800 block">Quote &amp; Estimate Disputes</span>
+            <span class="text-slate-600 text-[15px] leading-snug block">Alert on invoice additions exceeding approved quotes</span>
           </div>
-          <input type="checkbox" [checked]="themeService.notificationPrefs().nearfixQuoteDispute"
-            (change)="themeService.toggleNotificationPref('nearfixQuoteDispute')"
-            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400" />
+          <input type="checkbox" [checked]="draftNotificationPrefs().nearfixQuoteDispute"
+            (change)="toggleDraftNotificationPref('nearfixQuoteDispute')"
+            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400 shrink-0" />
         </label>
 
         <label
-          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
-          <div>
-            <span class="font-bold text-slate-800 block">Workmanship Complaints</span>
-            <span class="text-slate-500 text-[11px]">Alert when customer disputes quality or post-service issues</span>
+          class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-base font-bold text-slate-800 block">Workmanship Complaints</span>
+            <span class="text-slate-600 text-[15px] leading-snug block">Alert when customer disputes quality or post-service issues</span>
           </div>
-          <input type="checkbox" [checked]="themeService.notificationPrefs().nearfixComplaintReview"
-            (change)="themeService.toggleNotificationPref('nearfixComplaintReview')"
-            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400" />
+          <input type="checkbox" [checked]="draftNotificationPrefs().nearfixComplaintReview"
+            (change)="toggleDraftNotificationPref('nearfixComplaintReview')"
+            class="w-4 h-4 text-[#1976d2] rounded focus:ring-sky-400 shrink-0" />
         </label>
       </div>
     </div>
 
     <!-- RescueLink LK Humanitarian Group -->
-    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 space-y-3">
       <div class="border-b border-slate-100 pb-2 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-emerald-900">RescueLink LK Humanitarian Alerts</h3>
-        <span class="text-xs text-emerald-700 font-mono">RescueLink Domain</span>
+        <h3 class="text-lg font-bold text-emerald-900">RescueLink LK Humanitarian Alerts</h3>
+        <span class="text-sm text-emerald-700 font-mono">RescueLink Domain</span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
         <label
-          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
-          <div>
-            <span class="font-bold text-slate-800 block">New Server-Received SOS</span>
-            <span class="text-slate-500 text-[11px]">Notify immediately when emergency SOS arrives at server</span>
+          class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-base font-bold text-slate-800 block">New Server-Received SOS</span>
+            <span class="text-slate-600 text-[15px] leading-snug block">Notify immediately when emergency SOS arrives at server</span>
           </div>
-          <input type="checkbox" [checked]="themeService.notificationPrefs().rescuelinkSosAwaitingReview"
-            (change)="themeService.toggleNotificationPref('rescuelinkSosAwaitingReview')"
-            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400" />
+          <input type="checkbox" [checked]="draftNotificationPrefs().rescuelinkSosAwaitingReview"
+            (change)="toggleDraftNotificationPref('rescuelinkSosAwaitingReview')"
+            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400 shrink-0" />
         </label>
 
         <label
-          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
-          <div>
-            <span class="font-bold text-slate-800 block">Disaster Alert Verification</span>
-            <span class="text-slate-500 text-[11px]">Alert on community reports awaiting official agency
-              confirmation</span>
+          class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-base font-bold text-slate-800 block">Disaster Alert Verification</span>
+            <span class="text-slate-600 text-[15px] leading-snug block">Alert on community reports awaiting official agency confirmation</span>
           </div>
-          <input type="checkbox" [checked]="themeService.notificationPrefs().rescuelinkDisasterVerification"
-            (change)="themeService.toggleNotificationPref('rescuelinkDisasterVerification')"
-            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400" />
+          <input type="checkbox" [checked]="draftNotificationPrefs().rescuelinkDisasterVerification"
+            (change)="toggleDraftNotificationPref('rescuelinkDisasterVerification')"
+            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400 shrink-0" />
         </label>
 
         <label
-          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
-          <div>
-            <span class="font-bold text-slate-800 block">Relief Coordination Updates</span>
-            <span class="text-slate-500 text-[11px]">Alert on shelter supply needs and intake confirmations</span>
+          class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-base font-bold text-slate-800 block">Relief Coordination Updates</span>
+            <span class="text-slate-600 text-[15px] leading-snug block">Alert on shelter supply needs and intake confirmations</span>
           </div>
-          <input type="checkbox" [checked]="themeService.notificationPrefs().rescuelinkReliefCoordination"
-            (change)="themeService.toggleNotificationPref('rescuelinkReliefCoordination')"
-            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400" />
+          <input type="checkbox" [checked]="draftNotificationPrefs().rescuelinkReliefCoordination"
+            (change)="toggleDraftNotificationPref('rescuelinkReliefCoordination')"
+            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400 shrink-0" />
         </label>
 
         <label
-          class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
-          <div>
-            <span class="font-bold text-slate-800 block">Volunteer Intake &amp; Delivery</span>
-            <span class="text-slate-500 text-[11px]">Notify when volunteer drops off confirmed relief supplies</span>
+          class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 cursor-pointer">
+          <div class="space-y-1">
+            <span class="text-base font-bold text-slate-800 block">Volunteer Intake &amp; Delivery</span>
+            <span class="text-slate-600 text-[15px] leading-snug block">Notify when volunteer drops off confirmed relief supplies</span>
           </div>
-          <input type="checkbox" [checked]="themeService.notificationPrefs().rescuelinkVolunteerDonationReview"
-            (change)="themeService.toggleNotificationPref('rescuelinkVolunteerDonationReview')"
-            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400" />
+          <input type="checkbox" [checked]="draftNotificationPrefs().rescuelinkVolunteerDonationReview"
+            (change)="toggleDraftNotificationPref('rescuelinkVolunteerDonationReview')"
+            class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-400 shrink-0" />
         </label>
+      </div>
+    </div>
+
+    <!-- Save / Cancel Bar -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-sm">
+        @if (hasUnsavedNotificationChanges()) {
+          <span
+            data-testid="unsaved-notif-indicator"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+          >
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            Unsaved changes
+          </span>
+        } @else {
+          <span class="text-slate-500 dark:text-[#98A6B6] text-sm">All local preview preferences are saved.</span>
+        }
+      </div>
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          data-testid="cancel-notif-prefs-btn"
+          (click)="cancelNotificationPreferences()"
+          [disabled]="!hasUnsavedNotificationChanges()"
+          class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-[#354150] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2]"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          data-testid="save-notif-prefs-btn"
+          (click)="saveNotificationPreferences()"
+          [disabled]="!hasUnsavedNotificationChanges()"
+          class="px-4 py-2 rounded-xl text-sm font-bold bg-[#1976d2] text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
+        >
+          Save Changes
+        </button>
       </div>
     </div>
   </div>
@@ -750,8 +748,8 @@
 
   <!-- TAB 6: AUDIT LOGS -->
   <div *ngIf="activeTab() === 'audit-logs'" class="space-y-6">
-    <!-- Read-only Demonstration Notice -->
-    <div
+    <!-- Read-only Demonstration Notice (List View Only) -->
+    <div *ngIf="!isDetailView()"
       class="p-3.5 bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-between text-xs text-slate-700">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -760,8 +758,8 @@
       <span class="text-[11px] text-slate-500">Immutable demonstration log stream</span>
     </div>
 
-    <!-- 4 Summary KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+    <!-- 4 Summary KPI Cards (List View Only) -->
+    <div *ngIf="!isDetailView()" class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
         <div
           class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
@@ -828,17 +826,28 @@
       </div>
     </div>
 
-    <!-- Filter Bar -->
-    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 sm:p-5 space-y-4">
+    <!-- Filter Bar (List View Only) -->
+    <div *ngIf="!isDetailView()" class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 sm:p-5 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
         <!-- Search Input -->
         <div class="md:col-span-4 relative">
           <label for="audit-search" class="block text-xs font-semibold text-slate-600 mb-1">
             Search Audit Stream
           </label>
-          <input id="audit-search" type="text" data-testid="audit-search-input" [value]="searchQuery()"
-            (input)="onSearchInput($event)" placeholder="Search Event ID, Actor ID, keyword..."
-            class="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition" />
+          <div class="relative">
+            <input id="audit-search" type="text" data-testid="audit-search-input" [value]="searchQuery()"
+              (input)="onSearchInput($event)" placeholder="Search Event ID, Actor ID, keyword..."
+              class="w-full pl-3.5 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition" />
+            <button
+              *ngIf="searchQuery()"
+              type="button"
+              (click)="searchQuery.set(''); currentPage.set(1)"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+              aria-label="Clear search input"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         <!-- Date Range Filter -->
@@ -919,178 +928,323 @@
         </div>
       </div>
 
-      <!-- Count & Reset Row -->
-      <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-        <span class="text-slate-500 font-medium">
-          Showing <span class="font-bold text-[#0a192f]">{{ filteredAuditEvents().length }}</span> of {{
-          totalEventsCount() }} activities
-        </span>
+      <!-- Reset Filters Row -->
+      <div *ngIf="searchQuery() || domainFilter() !== 'all' || severityFilter() !== 'all' || resultFilter() !== 'all' || dateRangeFilter() !== 'all' || actionCategoryFilter() !== 'all'"
+        class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
         <button
-          *ngIf="searchQuery() || domainFilter() !== 'all' || severityFilter() !== 'all' || resultFilter() !== 'all' || dateRangeFilter() !== 'all' || actionCategoryFilter() !== 'all'"
           type="button" data-testid="reset-audit-filters" (click)="clearAuditFilters()"
-          class="text-xs font-semibold text-[#1976d2] hover:underline">
+          class="text-xs font-semibold text-[#1976d2] hover:underline cursor-pointer">
           Reset Filters
         </button>
       </div>
     </div>
 
-    <!-- 2 Column Layout: Audit Table (Left) & Event Details Flyout (Right) -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-      <!-- Left Column: Audit Table -->
-      <div class="xl:col-span-7 2xl:col-span-8 bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs" data-testid="audit-table">
-            <thead>
-              <tr
-                class="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th class="py-3 px-4">Event ID</th>
-                <th class="py-3 px-4">Timestamp</th>
-                <th class="py-3 px-4">Actor</th>
-                <th class="py-3 px-4">Workflow</th>
-                <th class="py-3 px-4">Action Summary</th>
-                <th class="py-3 px-4">Result</th>
-                <th class="py-3 px-4">Severity</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <tr *ngFor="let item of filteredAuditEvents()" (click)="selectEvent(item.id)"
-                class="cursor-pointer hover:bg-sky-50/40"
-                [class.bg-sky-50/70]="selectedEvent()?.id === item.id" [attr.data-testid]="'audit-row-' + item.id">
-                <!-- Event ID -->
-                <td class="py-3 px-4 font-mono font-bold text-[#1976d2] whitespace-nowrap">
-                  {{ item.id }}
-                </td>
+    <!-- Full-Width Audit Table (or Full-Page Details View) -->
+    <div *ngIf="!isDetailView()" class="bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-[15px]" data-testid="audit-table">
+          <thead>
+            <tr
+              class="bg-slate-50/75 border-b border-slate-100 text-[15px] font-bold uppercase tracking-wider text-slate-500">
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('id')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
+                  Event ID
+                  <span class="text-[15px]" *ngIf="sortColumn() === 'id'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'timestamp' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('timestamp')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
+                  Timestamp
+                  <span class="text-[15px]" *ngIf="sortColumn() === 'timestamp'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'actorId' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('actorId')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
+                  Actor
+                  <span class="text-[15px]" *ngIf="sortColumn() === 'actorId'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'domain' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('domain')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
+                  Workflow
+                  <span class="text-[15px]" *ngIf="sortColumn() === 'domain'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4">Action Summary</th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'result' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('result')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
+                  Result
+                  <span class="text-[15px]" *ngIf="sortColumn() === 'result'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'severity' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('severity')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
+                  Severity
+                  <span class="text-[15px]" *ngIf="sortColumn() === 'severity'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr *ngFor="let item of paginatedAuditEvents()"
+              class="hover:bg-sky-50/40 transition"
+              [class.bg-sky-50/70]="selectedEvent()?.id === item.id" [attr.data-testid]="'audit-row-' + item.id">
+              <!-- Event ID -->
+              <td class="py-3.5 px-4 font-mono font-bold text-[#1976d2] whitespace-nowrap">
+                {{ item.id }}
+              </td>
 
-                <!-- Formatted Timestamp -->
-                <td class="py-3 px-4 text-slate-500 whitespace-nowrap font-mono text-[11px]">
-                  {{ formatTimestamp(item.timestamp) }}
-                </td>
+              <!-- Formatted Timestamp -->
+              <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap font-mono text-[15px]">
+                {{ formatTimestamp(item.timestamp) }}
+              </td>
 
-                <!-- Actor ID -->
-                <td class="py-3 px-4 whitespace-nowrap">
-                  <span class="font-bold text-slate-800">{{ item.actorId }}</span>
-                </td>
+              <!-- Actor ID -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span class="font-bold text-slate-800">{{ item.actorId }}</span>
+              </td>
 
-                <!-- Workflow Domain -->
-                <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-700">
-                  {{ item.domain }}
-                </td>
+              <!-- Workflow Domain -->
+              <td class="py-3.5 px-4 whitespace-nowrap font-medium text-slate-700">
+                {{ item.domain }}
+              </td>
 
-                <!-- Action -->
-                <td class="py-3 px-4 text-slate-800 font-medium max-w-xs truncate" [title]="item.action">
-                  {{ item.action }}
-                </td>
+              <!-- Action -->
+              <td class="py-3.5 px-4 text-slate-800 font-medium max-w-md truncate" [title]="item.action">
+                {{ item.action }}
+              </td>
 
-                <!-- Result -->
-                <td class="py-3 px-4 whitespace-nowrap">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
-                      'bg-emerald-50 text-emerald-700 border border-emerald-200': item.result === 'Success',
-                      'bg-amber-50 text-amber-700 border border-amber-200': item.result === 'Under Review',
-                      'bg-rose-50 text-rose-700 border border-rose-200': item.result === 'Rejected / Flagged'
-                    }">
-                    {{ item.result }}
-                  </span>
-                </td>
+              <!-- Result -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span class="px-2.5 py-0.5 rounded text-[15px] font-bold" [ngClass]="{
+                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.result === 'Success',
+                    'bg-amber-50 text-amber-700 border border-amber-200': item.result === 'Under Review',
+                    'bg-rose-50 text-rose-700 border border-rose-200': item.result === 'Rejected / Flagged'
+                  }">
+                  {{ item.result }}
+                </span>
+              </td>
 
-                <!-- Severity -->
-                <td class="py-3 px-4 whitespace-nowrap">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
-                      'bg-slate-100 text-slate-600': item.severity === 'Info',
-                      'bg-amber-50 text-amber-700': item.severity === 'Warning',
-                      'bg-rose-50 text-rose-700': item.severity === 'Critical'
-                    }">
-                    {{ item.severity }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              <!-- Severity -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span class="px-2.5 py-0.5 rounded text-[15px] font-bold" [ngClass]="{
+                    'bg-slate-100 text-slate-600': item.severity === 'Info',
+                    'bg-amber-50 text-amber-700': item.severity === 'Warning',
+                    'bg-rose-50 text-rose-700': item.severity === 'Critical'
+                  }">
+                  {{ item.severity }}
+                </span>
+              </td>
+
+              <!-- Action Button -->
+              <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  [attr.data-testid]="'view-details-audit-' + item.id"
+                  (click)="openDetails(item.id, $event.currentTarget)"
+                  class="admin-view-details-btn"
+                  [attr.aria-label]="'View details for audit event ' + item.id"
+                >
+                  <span>View Details</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div *ngIf="sortedAuditEvents().length > 0" class="px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[15px] text-slate-600">
+        <div class="flex items-center gap-3">
+          <span>
+            Showing <span class="font-bold text-slate-900">{{ visibleRangeStart() }}</span>–<span class="font-bold text-slate-900">{{ visibleRangeEnd() }}</span> of <span class="font-bold text-slate-900">{{ sortedAuditEvents().length }}</span> records
+          </span>
+          <div class="flex items-center gap-1.5 ml-2">
+            <span class="text-slate-400">Rows:</span>
+            <select
+              [value]="pageSize()"
+              (change)="onPageSizeChange($event)"
+              aria-label="Rows per page"
+              class="px-2 py-1 text-[15px] rounded-lg border border-slate-200 bg-slate-50 text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#1976d2] cursor-pointer"
+            >
+              <option [value]="10">10</option>
+              <option [value]="25">25</option>
+              <option [value]="50">50</option>
+            </select>
+          </div>
         </div>
 
-        <!-- Empty State -->
-        <div *ngIf="filteredAuditEvents().length === 0" data-testid="empty-audit-state"
-          class="p-8 text-center text-slate-500 text-xs space-y-2">
-          <p class="font-bold text-slate-700">No audit records match your filters.</p>
-          <button type="button" (click)="clearAuditFilters()"
-            class="px-3 py-1.5 rounded-lg bg-sky-50 text-[#1976d2] font-semibold text-xs hover:bg-sky-100">
-            Clear Filters
+        <div class="flex items-center gap-2">
+          <span class="text-slate-500 font-medium mr-1">
+            Page {{ currentPage() }} of {{ totalPages() }}
+          </span>
+          <button
+            type="button"
+            (click)="prevPage()"
+            [disabled]="currentPage() <= 1"
+            class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            &larr; Prev
+          </button>
+          <button
+            type="button"
+            (click)="nextPage()"
+            [disabled]="currentPage() >= totalPages()"
+            class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Next &rarr;
           </button>
         </div>
       </div>
 
-      <!-- Right Column: Event Detail Panel -->
-      <div
-        class="xl:col-span-5 2xl:col-span-4 bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4 xl:sticky xl:top-6"
-        data-testid="audit-detail-panel">
-        <div *ngIf="selectedEvent(); else noSelection">
-          <!-- Detail Header -->
-          <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
-            <span
-              class="font-mono font-bold text-xs bg-sky-50 text-[#1976d2] px-2 py-0.5 rounded border border-sky-100">
-              {{ selectedEvent()!.id }}
-            </span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold" [ngClass]="{
-                'bg-emerald-50 text-emerald-700 border border-emerald-200': selectedEvent()!.result === 'Success',
-                'bg-amber-50 text-amber-700 border border-amber-200': selectedEvent()!.result === 'Under Review',
-                'bg-rose-50 text-rose-700 border border-rose-200': selectedEvent()!.result === 'Rejected / Flagged'
-              }">
-              {{ selectedEvent()!.result }}
-            </span>
+      <!-- Empty State -->
+      <div *ngIf="sortedAuditEvents().length === 0" data-testid="empty-audit-state"
+        class="py-10 px-4 text-center">
+        <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+          <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path *ngIf="allAuditEvents().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <path *ngIf="allAuditEvents().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
           </div>
-
-          <h3 class="text-sm font-bold text-[#0a192f] pt-1">
-            {{ selectedEvent()!.action }}
+          <h3 class="text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+            {{ allAuditEvents().length === 0 ? 'No audit records available' : 'No audit records match your filters' }}
           </h3>
+          <p class="text-[15px] text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+            {{ allAuditEvents().length === 0 ? 'There are currently no audit events recorded in this view.' : 'No audit events match your active search or filter criteria. Try adjusting your query or clearing filters.' }}
+          </p>
+          <button *ngIf="allAuditEvents().length > 0" type="button" (click)="clearAuditFilters()"
+            class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[15px] font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
+            Clear Filters
+          </button>
+        </div>
+      </div>
+    </div>
 
-          <!-- Metadata Box -->
-          <div class="p-3 bg-slate-50/80 rounded-xl border border-slate-100 space-y-2 text-xs">
-            <div class="flex justify-between">
-              <span class="text-slate-400">Workflow Domain</span>
-              <span class="font-bold text-slate-800">{{ selectedEvent()!.domain }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Actor ID &amp; Role</span>
-              <span class="font-semibold text-slate-800">{{ selectedEvent()!.actorId }} ({{ selectedEvent()!.actorRole
-                }})</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Timestamp</span>
-              <span class="font-mono text-slate-700">{{ formatTimestamp(selectedEvent()!.timestamp) }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Affected Module</span>
-              <span class="text-slate-800">{{ selectedEvent()!.affectedModule }}</span>
-            </div>
+    <!-- Full-Page Audit Event Details View -->
+    <div *ngIf="isDetailView() && selectedEvent() as evt" class="space-y-4 relative z-10" data-testid="audit-details-view">
+      <!-- Navigation Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#354150]">
+        <button
+          type="button"
+          data-testid="back-to-audit-list-btn"
+          (click)="backToList()"
+          class="inline-flex items-center gap-2 text-[15px] font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:text-blue-800 dark:hover:text-[#A9C7E8] rounded-lg px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer"
+        >
+          <span aria-hidden="true">&larr;</span>
+          <span>Back to Audit Logs</span>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            data-testid="download-audit-record-report-btn"
+            (click)="downloadIndividualAuditReport()"
+            [attr.aria-label]="'Download standalone HTML report for ' + evt.id"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[15px] font-bold bg-[#1976d2] text-white hover:bg-blue-700 transition shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download HTML Report</span>
+          </button>
+          <span class="text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]" data-testid="audit-record-counter">
+            {{ currentRecordIndex() + 1 }} / {{ sortedAuditEvents().length }}
+          </span>
+          <div class="inline-flex rounded-xl border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] overflow-hidden shadow-2xs">
+            <button
+              type="button"
+              data-testid="audit-prev-btn"
+              (click)="selectPrevious()"
+              [disabled]="!canNavigatePrevious()"
+              aria-label="Previous audit record"
+              class="px-3 py-1.5 text-[15px] font-semibold text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] disabled:opacity-40 disabled:cursor-not-allowed border-r border-slate-200 dark:border-[#354150] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2]"
+            >
+              &larr; Previous
+            </button>
+            <button
+              type="button"
+              data-testid="audit-next-btn"
+              (click)="selectNext()"
+              [disabled]="!canNavigateNext()"
+              aria-label="Next audit record"
+              class="px-3 py-1.5 text-[15px] font-semibold text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2]"
+            >
+              Next &rarr;
+            </button>
           </div>
+        </div>
+      </div>
 
-          <!-- State Comparison Cards -->
-          <div class="space-y-2 pt-1 text-xs">
-            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              State Diff &amp; Execution Audit
-            </span>
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200/80 dark:border-[#354150] space-y-1">
-              <span class="text-[10px] font-bold text-slate-500 dark:text-[#98A6B6] uppercase block">Simulated Previous State</span>
-              <p class="font-mono text-[11px] text-slate-700 dark:text-[#B5C0CD]">{{ selectedEvent()!.previousState || 'None' }}</p>
+      <!-- Detail Card -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#354150] pb-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono font-bold text-[15px] bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] px-2.5 py-1 rounded border border-sky-100 dark:border-[#354150]">
+                {{ evt.id }}
+              </span>
+              <span class="px-2.5 py-1 rounded text-[15px] font-bold" [ngClass]="{
+                  'bg-emerald-50 text-emerald-700 border border-emerald-200': evt.result === 'Success',
+                  'bg-amber-50 text-amber-700 border border-amber-200': evt.result === 'Under Review',
+                  'bg-rose-50 text-rose-700 border border-rose-200': evt.result === 'Rejected / Flagged'
+                }">
+                {{ evt.result }}
+              </span>
+              <span class="px-2.5 py-1 rounded text-[15px] font-bold" [ngClass]="{
+                  'bg-slate-100 text-slate-700': evt.severity === 'Info',
+                  'bg-amber-50 text-amber-700': evt.severity === 'Warning',
+                  'bg-rose-50 text-rose-700': evt.severity === 'Critical'
+                }">
+                {{ evt.severity }}
+              </span>
             </div>
-            <div class="p-3 rounded-xl bg-sky-50/50 dark:bg-[#232D39] border border-sky-100 dark:border-[#1976D2]/40 space-y-1">
-              <span class="text-[10px] font-bold text-[#1976d2] dark:text-[#88AFD6] uppercase block">Simulated New State</span>
-              <p class="font-mono text-[11px] text-[#0a192f] dark:text-[#EDF0F4] font-semibold">{{ selectedEvent()!.newState || 'None' }}
-              </p>
-            </div>
+            <h2 id="audit-details-heading" tabindex="-1" class="text-lg sm:text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] pt-1 focus:outline-none">
+              {{ evt.action }}
+            </h2>
           </div>
+          <span class="text-[15px] font-semibold text-slate-500 dark:text-[#B5C0CD]">Simulated Demo Audit Record · Read-only</span>
+        </div>
 
-          <!-- Notes -->
-          <div class="p-3 rounded-xl bg-slate-50/50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] text-xs space-y-1">
-            <span class="text-[10px] font-bold text-slate-500 dark:text-[#98A6B6] uppercase block">Audit Note</span>
-            <p class="text-slate-600 dark:text-[#B5C0CD]">{{ selectedEvent()!.notes }}</p>
+        <!-- Metadata Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] text-[15px]">
+          <div>
+            <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Workflow Domain</span>
+            <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ evt.domain }}</span>
+          </div>
+          <div>
+            <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Actor ID &amp; Role</span>
+            <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">{{ evt.actorId }} ({{ evt.actorRole }})</span>
+          </div>
+          <div>
+            <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Timestamp</span>
+            <span class="font-mono text-[#0a192f] dark:text-[#EDF0F4]">{{ formatTimestamp(evt.timestamp) }}</span>
+          </div>
+          <div>
+            <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Affected Module</span>
+            <span class="text-[#0a192f] dark:text-[#EDF0F4]">{{ evt.affectedModule }}</span>
           </div>
         </div>
 
-        <ng-template #noSelection>
-          <div class="py-12 text-center text-slate-400 text-xs">
-            Select an event from the audit stream to inspect details.
+        <!-- State Comparison Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200/80 dark:border-[#354150] space-y-1.5">
+            <span class="text-[15px] font-bold text-slate-500 dark:text-[#98A6B6] uppercase block">Simulated Previous State</span>
+            <p class="font-mono text-[15px] sm:text-[15px] text-slate-700 dark:text-[#B5C0CD]">{{ evt.previousState || 'None' }}</p>
           </div>
-        </ng-template>
+          <div class="p-4 rounded-xl bg-sky-50/50 dark:bg-[#232D39] border border-sky-100 dark:border-[#1976D2]/40 space-y-1.5">
+            <span class="text-[15px] font-bold text-[#1976d2] dark:text-[#88AFD6] uppercase block">Simulated New State</span>
+            <p class="font-mono text-[15px] sm:text-[15px] text-[#0a192f] dark:text-[#EDF0F4] font-semibold">{{ evt.newState || 'None' }}</p>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="p-4 rounded-xl bg-slate-50/50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] space-y-1.5">
+          <span class="text-[15px] font-bold text-slate-500 dark:text-[#98A6B6] uppercase block">Audit Note</span>
+          <p class="text-[15px] leading-relaxed text-slate-700 dark:text-[#B5C0CD]">{{ evt.notes }}</p>
+        </div>
       </div>
     </div>
   </div>

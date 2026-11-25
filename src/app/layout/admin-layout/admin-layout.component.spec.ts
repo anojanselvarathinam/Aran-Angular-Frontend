@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AdminLayoutComponent } from './admin-layout.component';
+import { ToastService } from '../../core/services/toast.service';
 
 describe('AdminLayoutComponent', () => {
   let component: AdminLayoutComponent;
@@ -26,6 +27,7 @@ describe('AdminLayoutComponent', () => {
 
   afterEach(() => {
     document.body.style.overflow = '';
+    TestBed.inject(ToastService).clear();
   });
 
   it('should create the admin layout component', () => {
@@ -160,5 +162,15 @@ describe('AdminLayoutComponent', () => {
     expect(sidebarEl?.classList.contains('xl:sticky')).toBe(true);
     expect(sidebarEl?.classList.contains('xl:top-0')).toBe(true);
     expect(sidebarEl?.classList.contains('xl:self-start')).toBe(true);
+  });
+
+  it('should render global toast notifications inside the admin layout', () => {
+    const toastService = TestBed.inject(ToastService);
+    toastService.success('Layout toast test');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('app-toast-container')).not.toBeNull();
+    expect(compiled.querySelector('[data-testid="toast-success"]')?.textContent).toContain('Layout toast test');
   });
 });

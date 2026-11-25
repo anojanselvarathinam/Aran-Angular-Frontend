@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export interface ServiceCategory {
@@ -79,6 +79,42 @@ export class ServiceCategoriesComponent {
 
   // Temporary feedback toast/banner
   readonly feedbackMessage = signal<string | null>(null);
+
+  // Search & Sorting
+  readonly searchQuery = signal<string>('');
+  readonly sortColumn = signal<'name' | 'providersCount'>('name');
+  readonly sortDirection = signal<'asc' | 'desc'>('asc');
+
+  readonly filteredCategories = computed(() => {
+    let list = this.categories();
+    const query = this.searchQuery().trim().toLowerCase();
+    if (query) {
+      list = list.filter((c) => c.name.toLowerCase().includes(query));
+    }
+
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+    return [...list].sort((a, b) => {
+      if (col === 'providersCount') {
+        return dir === 'asc' ? a.providersCount - b.providersCount : b.providersCount - a.providersCount;
+      }
+      const cmp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
+  toggleSort(column: 'name' | 'providersCount'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+  }
 
   onDeleteClick(category: ServiceCategory): void {
     if (category.providersCount > 0) {

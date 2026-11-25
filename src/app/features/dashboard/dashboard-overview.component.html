@@ -1,47 +1,56 @@
-<div class="space-y-6 relative w-full min-w-0">
+<div class="space-y-6 relative w-full min-w-0 pb-6">
 
   <!-- Header Title Area -->
-  <div class="relative z-10">
-    <div class="flex items-center gap-3">
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0a192f]">
+  <header class="relative z-10">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4]">
         Dashboard Overview
       </h1>
       <span
         class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
         Demo Data
       </span>
+      <span
+        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-[#232D39] text-slate-600 dark:text-[#A8B5C5] border border-slate-200 dark:border-[#354150]">
+        Simulated Preview
+      </span>
     </div>
-    <p class="text-sm font-medium text-slate-500 mt-1">
-      ARAN – RescueLink LK & NearFix Administration
-    </p>
-  </div>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mt-1">
+      <p class="text-sm font-medium text-slate-600 dark:text-[#A8B5C5]">
+        ARAN – RescueLink LK & NearFix Administration
+      </p>
+      <p class="text-xs text-slate-400 dark:text-slate-500">
+        Unified Operational Preview · Data for Demonstration Only
+      </p>
+    </div>
+  </header>
 
-  <!-- Row 1: 4 KPI Cards -->
+  <!-- Row 1: 4 Primary KPI Summary Cards -->
   <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 relative z-10"
     aria-label="Key Performance Indicators">
     @for (kpi of kpis; track kpi.label) {
-    <div
-      class="bg-white rounded-2xl p-5 border border-sky-100/80 shadow-xs hover:shadow-md transition-shadow duration-200 flex items-start gap-4">
+    <a [routerLink]="kpi.route" [attr.aria-label]="kpi.ariaLabel"
+      class="group bg-white dark:bg-[#1C242F] rounded-2xl p-5 border border-sky-100/80 dark:border-[#354150] shadow-xs hover:shadow-md hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-all duration-200 flex items-start gap-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#11161D]">
       <!-- Icon container -->
       <div
-        class="w-12 h-12 rounded-2xl bg-sky-50 text-[#1976d2] flex items-center justify-center shrink-0 border border-sky-100">
+        class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] flex items-center justify-center shrink-0 border border-sky-100 dark:border-[#354150] group-hover:scale-105 transition-transform duration-200">
         @if (kpi.icon === 'users') {
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round"
             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
         </svg>
         } @else if (kpi.icon === 'bell-alert') {
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="w-6 h-6 text-amber-600 dark:text-[#D8B77A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round"
             d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
         </svg>
         } @else if (kpi.icon === 'calendar') {
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round"
             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
         } @else {
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="w-6 h-6 text-amber-600 dark:text-[#D8B77A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round"
             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
         </svg>
@@ -50,166 +59,217 @@
 
       <!-- Metric details -->
       <div class="flex-1 min-w-0">
-        <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider truncate">
-          {{ kpi.label }}
-        </span>
-        <div class="text-2xl sm:text-3xl font-extrabold text-[#0a192f] mt-0.5 tracking-tight">
+        <div class="flex items-center justify-between">
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#A8B5C5] uppercase tracking-wider truncate">
+            {{ kpi.label }}
+          </span>
+          <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-600 dark:group-hover:text-[#88AFD6] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+        <div class="text-2xl sm:text-3xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5 tracking-tight">
           {{ kpi.value }}
         </div>
         <div class="flex items-center gap-1.5 mt-1 text-xs">
-          <span class="font-bold text-emerald-600 flex items-center">
-            ↑ {{ kpi.trend }}
+          <!-- Neutral / Informational / Warning Trend Badge (avoiding misleading positive green for SOS / Approvals) -->
+          @if (kpi.trendType === 'attention') {
+          <span class="font-bold text-amber-700 dark:text-amber-400 flex items-center">
+            • {{ kpi.trend }}
           </span>
-          <span class="text-slate-400 font-normal truncate">
+          } @else if (kpi.trendType === 'info') {
+          <span class="font-bold text-sky-700 dark:text-[#88AFD6] flex items-center">
+            • {{ kpi.trend }}
+          </span>
+          } @else {
+          <span class="font-bold text-slate-700 dark:text-slate-300 flex items-center">
+            • {{ kpi.trend }}
+          </span>
+          }
+          <span class="text-slate-400 dark:text-slate-500 font-normal truncate">
             {{ kpi.period }}
           </span>
         </div>
       </div>
-    </div>
+    </a>
     }
   </section>
 
-  <!-- Row 2: Pending Admin Actions & Recent Activity -->
-  <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 relative z-10">
-    <!-- Card 1: Pending Admin Actions -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-100/80 shadow-xs flex flex-col justify-between">
+  <!-- Row 2: Requires Attention & Recent Activity -->
+  <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 relative z-10" aria-label="Operational Backlog and Recent Activity">
+
+    <!-- Card 1: Requires Attention (Refined from Pending Admin Actions) -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl p-5 sm:p-6 border border-sky-100/80 dark:border-[#354150] shadow-xs flex flex-col justify-between">
       <div>
-        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#354150]">
           <div class="flex items-center gap-2.5">
-            <div class="p-2 rounded-xl bg-sky-50 text-[#1976d2]">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <div class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-[#D8B77A]">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
-            <h2 class="text-base sm:text-lg font-bold text-[#0a192f]">
-              Pending Admin Actions
-            </h2>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                Requires Attention
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-[#A8B5C5]">
+                Operational issues and backlog requiring prompt administrative action
+              </p>
+            </div>
           </div>
-          <button type="button" disabled aria-disabled="true" title="Inactive demo control"
-            class="text-xs font-bold text-[#1976d2] cursor-not-allowed opacity-80 flex items-center gap-1 hover:underline focus:outline-none">
-            View All →
-          </button>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-600 dark:text-[#A8B5C5]">
+            4 Queues
+          </span>
         </div>
 
-        <!-- Action Items List -->
-        <ul class="divide-y divide-slate-100 mt-2">
-          @for (action of pendingActions; track action.title) {
-          <li class="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm">
-            <div class="flex items-center gap-3 min-w-0">
-              @if (action.severity === 'high') {
-              <span class="w-6 h-6 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-              </span>
-              } @else if (action.icon === 'user') {
-              <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </span>
-              } @else if (action.icon === 'chat') {
-              <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
-              </span>
-              } @else {
-              <span class="w-6 h-6 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-              </span>
-              }
-              <span class="font-medium text-[#0a192f] truncate">
-                {{ action.title }}
-              </span>
-            </div>
+        <!-- Action Items List (Directly Navigable) -->
+        <ul class="divide-y divide-slate-100 dark:divide-[#354150] mt-2" aria-label="Requires Attention Action Items">
+          @for (action of priorityActions; track action.title) {
+          <li>
+            <a [routerLink]="action.route"
+              class="group py-3 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#232D39]/80 transition-colors flex items-start justify-between gap-3 text-xs sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+              [attr.aria-label]="action.title + ': ' + action.count + '. Navigate to workspace.'">
+              <div class="flex items-start gap-3 min-w-0">
+                @if (action.severity === 'high') {
+                <span class="w-7 h-7 rounded-lg bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                </span>
+                } @else if (action.icon === 'user') {
+                <span class="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </span>
+                } @else if (action.icon === 'chat') {
+                <span class="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                </span>
+                } @else {
+                <span class="w-7 h-7 rounded-lg bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-[#88AFD6] flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                  </svg>
+                </span>
+                }
+                <div class="min-w-0">
+                  <div class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] group-hover:text-sky-600 dark:group-hover:text-[#88AFD6] transition-colors truncate">
+                    {{ action.title }}
+                  </div>
+                  <div class="text-xs text-slate-500 dark:text-[#A8B5C5] mt-0.5 line-clamp-1">
+                    {{ action.description }}
+                  </div>
+                </div>
+              </div>
 
-            <!-- Pill Counter Badge -->
-            <span class="shrink-0 font-bold px-3 py-1 rounded-full text-xs" [ngClass]="{
-                  'bg-red-100 text-red-700': action.severity === 'high',
-                  'bg-slate-100 text-slate-700': action.severity === 'medium',
-                  'bg-sky-50 text-sky-700': action.severity === 'info'
-                }">
-              {{ action.count }}
-            </span>
+              <!-- Pill Counter Badge -->
+              <span class="shrink-0 font-bold px-2.5 py-1 rounded-full text-xs" [ngClass]="{
+                    'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 dark:border dark:border-red-800/60': action.severity === 'high',
+                    'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 dark:border dark:border-amber-800/60': action.severity === 'medium',
+                    'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/60': action.severity === 'info'
+                  }">
+                {{ action.count }}
+              </span>
+            </a>
           </li>
           }
         </ul>
       </div>
     </div>
 
-    <!-- Card 2: Recent Activity -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-100/80 shadow-xs flex flex-col justify-between">
+    <!-- Card 2: Recent Activity Timeline -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl p-5 sm:p-6 border border-sky-100/80 dark:border-[#354150] shadow-xs flex flex-col justify-between">
       <div>
-        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#354150]">
           <div class="flex items-center gap-2.5">
-            <div class="p-2 rounded-xl bg-sky-50 text-[#1976d2]">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <div class="p-2 rounded-xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6]">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <h2 class="text-base sm:text-lg font-bold text-[#0a192f]">
-              Recent Activity
-            </h2>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                Recent Activity
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-[#A8B5C5]">
+                Recent simulated distress receipts, job updates, and administrative events
+              </p>
+            </div>
           </div>
-          <button type="button" disabled aria-disabled="true" title="Inactive demo control"
-            class="text-xs font-bold text-[#1976d2] cursor-not-allowed opacity-80 flex items-center gap-1 hover:underline focus:outline-none">
-            View All →
-          </button>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-600 dark:text-[#A8B5C5]">
+            Simulated Trail
+          </span>
         </div>
 
         <!-- Recent Activities List -->
-        <ul class="divide-y divide-slate-100 mt-2">
-          @for (item of recentActivities; track item.title) {
-          <li class="py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-6 h-6 rounded-lg bg-sky-50 text-slate-600 flex items-center justify-center shrink-0">
-                @if (item.icon === 'bell') {
-                <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                  stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-                } @else if (item.icon === 'check') {
-                <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                  stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                } @else if (item.icon === 'tool') {
-                <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                  stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                } @else if (item.icon === 'chat') {
-                <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                  stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
-                } @else {
-                <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                  stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
-                }
-              </span>
-              <div class="truncate">
-                <div class="font-bold text-[#0a192f] truncate">{{ item.title }}</div>
-                <div class="text-xs text-slate-500 truncate">{{ item.subtitle }}</div>
+        <ul class="divide-y divide-slate-100 dark:divide-[#354150] mt-2" aria-label="Recent Administrative Activities">
+          @for (item of recentActivities; track item.id) {
+          <li>
+            <a [routerLink]="item.route"
+              class="group py-2.5 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#232D39]/80 transition-colors flex items-start justify-between gap-3 text-xs sm:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+              [attr.aria-label]="item.title + ' in ' + item.module + ' at ' + item.time + '. View details.'">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-sky-50 dark:bg-[#232D39] text-slate-600 dark:text-[#A8B5C5] flex items-center justify-center shrink-0 mt-0.5">
+                  @if (item.icon === 'bell') {
+                  <svg class="w-4 h-4 text-amber-600 dark:text-[#D8B77A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                  } @else if (item.icon === 'relief') {
+                  <svg class="w-4 h-4 text-emerald-600 dark:text-[#96C1A8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  } @else if (item.icon === 'tool') {
+                  <svg class="w-4 h-4 text-sky-600 dark:text-[#88AFD6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  } @else if (item.icon === 'chat') {
+                  <svg class="w-4 h-4 text-amber-600 dark:text-[#D8B77A]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                  } @else if (item.icon === 'user') {
+                  <svg class="w-4 h-4 text-slate-600 dark:text-[#A8B5C5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  } @else {
+                  <svg class="w-4 h-4 text-sky-600 dark:text-[#88AFD6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                  </svg>
+                  }
+                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-sm" [ngClass]="{
+                      'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300': item.module === 'RescueLink LK',
+                      'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-[#88AFD6]': item.module === 'NearFix',
+                      'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300': item.module === 'Platform'
+                    }">
+                      {{ item.module }}
+                    </span>
+                    <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] group-hover:text-sky-600 dark:group-hover:text-[#88AFD6] transition-colors truncate">
+                      {{ item.title }}
+                    </span>
+                  </div>
+                  <div class="text-xs text-slate-500 dark:text-[#A8B5C5] mt-0.5 truncate">
+                    {{ item.subtitle }}
+                  </div>
+                </div>
               </div>
-            </div>
-            <span class="text-xs text-slate-400 font-medium shrink-0 whitespace-nowrap">
-              {{ item.time }}
-            </span>
+              <span class="text-xs text-slate-400 dark:text-slate-500 font-medium shrink-0 whitespace-nowrap">
+                {{ item.time }}
+              </span>
+            </a>
           </li>
           }
         </ul>
@@ -217,156 +277,277 @@
     </div>
   </section>
 
-  <!-- Row 3: RescueLink LK and NearFix Summary Cards -->
-  <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 relative z-10">
-    <!-- Summary Card 1: Disaster Relief – RescueLink LK -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-100/80 shadow-xs">
-      <div class="flex items-center gap-3">
-        <div
-          class="w-9 h-9 rounded-full bg-[#1976d2] text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
+  <!-- Row 3: RescueLink LK and NearFix Operational Overviews -->
+  <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 relative z-10" aria-label="Module Operational Overviews">
+
+    <!-- Overview 1: Disaster Relief – RescueLink LK -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl p-5 sm:p-6 border border-sky-100/80 dark:border-[#354150] shadow-xs flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#354150]">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                  Disaster Relief – RescueLink LK
+                </h2>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                  Free Humanitarian Aid
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-[#A8B5C5] font-medium mt-0.5">
+                SOS distress logs, relief coordination, temporary shelters, and volunteers (Zero commercial crossover)
+              </p>
+            </div>
+          </div>
         </div>
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-[#0a192f]">
-            Disaster Relief – RescueLink LK
-          </h2>
-          <p class="text-xs text-slate-500 font-medium">
-            SOS, relief coordination, shelters, donors and volunteers.
+
+        <!-- 4 Tinted Stat Boxes (Directly Navigable) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4" aria-label="RescueLink LK Metrics">
+          <!-- Stat 1: SOS Received -->
+          <a routerLink="/admin-preview/rescuelink/sos-monitoring"
+            class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+            aria-label="SOS Received: 312 reports. View SOS Monitoring.">
+            <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.343 9.343c5.857-5.857 15.355-5.857 21.213 0" />
+              </svg>
+            </div>
+            <span class="block text-[11px] font-bold text-slate-600 dark:text-[#A8B5C5] truncate">SOS Received</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">312</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Server Logged</span>
+          </a>
+
+          <!-- Stat 2: Relief Requests -->
+          <a routerLink="/admin-preview/rescuelink/relief-requests"
+            class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+            aria-label="Relief Requests: 186 requests. View Relief Requests.">
+            <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
+            </div>
+            <span class="block text-[11px] font-bold text-slate-600 dark:text-[#A8B5C5] truncate">Relief Requests</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">186</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">5 Districts</span>
+          </a>
+
+          <!-- Stat 3: Active Alerts -->
+          <a routerLink="/admin-preview/rescuelink/disaster-alerts"
+            class="group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+            aria-label="Active Alerts: 24 bulletins. View Disaster Alerts.">
+            <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <span class="block text-[11px] font-bold text-amber-900/80 dark:text-[#D8B77A] truncate">Active Alerts</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">24</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Flood / Rain</span>
+          </a>
+
+          <!-- Stat 4: Available Volunteers -->
+          <a routerLink="/admin-preview/rescuelink/donors-volunteers"
+            class="group bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-emerald-300 dark:hover:border-[#96C1A8]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+            aria-label="Available Volunteers: 346 volunteers. View Donors and Volunteers.">
+            <div class="flex justify-center text-emerald-600 dark:text-[#96C1A8] mb-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+            <span class="block text-[11px] font-bold text-emerald-900/80 dark:text-[#96C1A8] truncate">Available Volunteers</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">346</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Distribution</span>
+          </a>
+        </div>
+
+        <!-- RescueLink LK Relief Request Status Breakdown Chart -->
+        <div class="mt-5 p-4 rounded-xl bg-slate-50/70 dark:bg-[#232D39]/60 border border-slate-100 dark:border-[#354150]">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">Relief Request Status Breakdown</span>
+            <span class="text-slate-500 dark:text-[#A8B5C5]">186 Requests Total</span>
+          </div>
+
+          <!-- Stacked Status Bar -->
+          <div class="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex"
+            role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"
+            aria-label="Relief request fulfillment distribution: 60.2% fulfilled, 29.0% in coordination, 10.8% pending intake.">
+            @for (segment of reliefStatusSegments; track segment.label) {
+            <div [class]="segment.colorClass + ' h-full transition-all'"
+              [style.width.%]="segment.percentage"
+              [attr.title]="segment.label + ': ' + segment.count + ' (' + segment.percentage + '%)'">
+            </div>
+            }
+          </div>
+
+          <!-- Chart Legend -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-xs">
+            @for (segment of reliefStatusSegments; track segment.label) {
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full" [ngClass]="segment.colorClass"></span>
+              <span class="text-slate-600 dark:text-[#A8B5C5]">{{ segment.label }}:</span>
+              <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ segment.count }} ({{ segment.percentage }}%)</span>
+            </div>
+            }
+          </div>
+
+          <p class="text-[11px] text-slate-500 dark:text-[#A8B5C5] mt-2.5 pt-2 border-t border-slate-200/60 dark:border-[#354150]">
+            Notice: Server acknowledgement of an SOS report does not constitute confirmed rescue dispatch. Aid quantities remain open until physical handover is confirmed by recipient coordinators.
           </p>
-        </div>
-      </div>
-
-      <!-- 4 Tinted Stat Boxes -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
-        <!-- Stat 1: SOS Received -->
-        <div class="bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center">
-          <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.343 9.343c5.857-5.857 15.355-5.857 21.213 0" />
-            </svg>
-          </div>
-          <span class="block text-[11px] font-bold text-slate-600 dark:text-[#B5C0CD] truncate">SOS Received</span>
-          <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">312</span>
-        </div>
-
-        <!-- Stat 2: Relief Requests -->
-        <div class="bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center">
-          <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-          </div>
-          <span class="block text-[11px] font-bold text-slate-600 dark:text-[#B5C0CD] truncate">Relief Requests</span>
-          <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">186</span>
-        </div>
-
-        <!-- Stat 3: Active Alerts -->
-        <div class="bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center">
-          <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <span class="block text-[11px] font-bold text-amber-900/80 dark:text-[#D8B77A] truncate">Active Alerts</span>
-          <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">24</span>
-        </div>
-
-        <!-- Stat 4: Available Volunteers -->
-        <div class="bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center">
-          <div class="flex justify-center text-emerald-600 dark:text-[#96C1A8] mb-1">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-          </div>
-          <span class="block text-[11px] font-bold text-emerald-900/80 dark:text-[#96C1A8] truncate">Available Volunteers</span>
-          <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">346</span>
         </div>
       </div>
     </div>
 
-    <!-- Summary Card 2: NearFix – Nearby Services -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-sky-100/80 shadow-xs">
-      <div class="flex items-center gap-3">
-        <div
-          class="w-9 h-9 rounded-full bg-[#1976d2] text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round"
-              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-        </div>
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-[#0a192f]">
-            NearFix – Nearby Services
-          </h2>
-          <p class="text-xs text-slate-500 font-medium">
-            Service bookings, providers, and payments.
-          </p>
-        </div>
-      </div>
-
-      <!-- 4 Tinted Stat Boxes -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
-        <!-- Stat 1: Total Bookings -->
-        <div class="bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center">
-          <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
+    <!-- Overview 2: NearFix – Commercial Services -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl p-5 sm:p-6 border border-sky-100/80 dark:border-[#354150] shadow-xs flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#354150]">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-10 h-10 rounded-xl bg-[#1976d2] text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                  NearFix – Nearby Services
+                </h2>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-[#88AFD6]">
+                  Commercial On-Demand
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-[#A8B5C5] font-medium mt-0.5">
+                Service bookings, verified trade providers, and progressive labor commissions
+              </p>
+            </div>
           </div>
-          <span class="block text-[11px] font-bold text-slate-600 dark:text-[#B5C0CD] truncate">Total Bookings</span>
-          <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">1,286</span>
         </div>
 
-        <!-- Stat 2: Providers -->
-        <div class="bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center">
-          <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-          </div>
-          <span class="block text-[11px] font-bold text-slate-600 dark:text-[#B5C0CD] truncate">Providers</span>
-          <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">68</span>
+        <!-- 4 Tinted Stat Boxes (Directly Navigable) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4" aria-label="NearFix Commercial Metrics">
+          <!-- Stat 1: Total Bookings -->
+          <a routerLink="/admin-preview/nearfix/bookings"
+            class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+            aria-label="Total Bookings: 1,286 bookings. View Bookings.">
+            <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <span class="block text-[11px] font-bold text-slate-600 dark:text-[#A8B5C5] truncate">Total Bookings</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">1,286</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">All Statuses</span>
+          </a>
+
+          <!-- Stat 2: Providers -->
+          <a routerLink="/admin-preview/nearfix/providers"
+            class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+            aria-label="Providers: 68 verified providers. View Service Providers.">
+            <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              </svg>
+            </div>
+            <span class="block text-[11px] font-bold text-slate-600 dark:text-[#A8B5C5] truncate">Providers</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">68</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Active & Verified</span>
+          </a>
+
+          <!-- Stat 3: In Progress -->
+          <a routerLink="/admin-preview/nearfix/bookings"
+            class="group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+            aria-label="In Progress: 362 ongoing jobs. View Bookings.">
+            <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </div>
+            <span class="block text-[11px] font-bold text-amber-900/80 dark:text-[#D8B77A] truncate">In Progress</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">362</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Ongoing Work</span>
+          </a>
+
+          <!-- Stat 4: Completed -->
+          <a routerLink="/admin-preview/nearfix/bookings"
+            class="group bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-emerald-300 dark:hover:border-[#96C1A8]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+            aria-label="Completed: 776 completed jobs. View Bookings.">
+            <div class="flex justify-center text-emerald-600 dark:text-[#96C1A8] mb-1">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <span class="block text-[11px] font-bold text-emerald-900/80 dark:text-[#96C1A8] truncate">Completed</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">776</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Sign-off Logged</span>
+          </a>
         </div>
 
-        <!-- Stat 3: In Progress -->
-        <div class="bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center">
-          <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round"
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
+        <!-- NearFix Booking Status Distribution Chart -->
+        <div class="mt-5 p-4 rounded-xl bg-slate-50/70 dark:bg-[#232D39]/60 border border-slate-100 dark:border-[#354150]">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">Booking Status Distribution</span>
+            <span class="text-slate-500 dark:text-[#A8B5C5]">1,286 Bookings Total</span>
           </div>
-          <span class="block text-[11px] font-bold text-amber-900/80 dark:text-[#D8B77A] truncate">In Progress</span>
-          <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">362</span>
-        </div>
 
-        <!-- Stat 4: Completed -->
-        <div class="bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center">
-          <div class="flex justify-center text-emerald-600 dark:text-[#96C1A8] mb-1">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+          <!-- Stacked Status Bar -->
+          <div class="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex"
+            role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"
+            aria-label="NearFix booking status breakdown: 60.3% completed, 28.2% in progress, 11.5% pending or cancelled.">
+            @for (segment of bookingStatusSegments; track segment.label) {
+            <div [class]="segment.colorClass + ' h-full transition-all'"
+              [style.width.%]="segment.percentage"
+              [attr.title]="segment.label + ': ' + segment.count + ' (' + segment.percentage + '%)'">
+            </div>
+            }
           </div>
-          <span class="block text-[11px] font-bold text-emerald-900/80 dark:text-[#96C1A8] truncate">Completed</span>
-          <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">776</span>
+
+          <!-- Chart Legend -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-xs">
+            @for (segment of bookingStatusSegments; track segment.label) {
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full" [ngClass]="segment.colorClass"></span>
+              <span class="text-slate-600 dark:text-[#A8B5C5]">{{ segment.label }}:</span>
+              <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ segment.count }} ({{ segment.percentage }}%)</span>
+            </div>
+            }
+          </div>
+
+          <!-- Progressive Labor-Only Commission Model Callout -->
+          <div class="mt-3 pt-3 border-t border-slate-200/60 dark:border-[#354150] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="text-slate-600 dark:text-[#A8B5C5]">
+              <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">Commission Policy:</span>
+              Progressive labor-only rate (10% first 10k · 15% next 40k · 20% &gt;50k). Materials & parts strictly excluded.
+            </div>
+            <a routerLink="/admin-preview/nearfix/payments"
+              class="inline-flex items-center gap-1 text-sky-600 dark:text-[#88AFD6] font-bold hover:underline shrink-0">
+              Payments & Settlements →
+            </a>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Row 4: Bottom Info Notice -->
+  <!-- Row 4: Bottom Platform Guidance Notice -->
   <div
-    class="flex items-center gap-3 p-3.5 bg-white/80 dark:bg-[#1C242F] backdrop-blur-xs rounded-xl border border-sky-100 dark:border-[#354150] text-xs sm:text-sm text-slate-600 dark:text-[#B5C0CD] font-medium shadow-2xs relative z-10">
+    class="flex items-center gap-3 p-4 bg-white/80 dark:bg-[#1C242F] backdrop-blur-xs rounded-xl border border-sky-100 dark:border-[#354150] text-xs sm:text-sm text-slate-600 dark:text-[#A8B5C5] font-medium shadow-2xs relative z-10">
     <div class="text-[#1976d2] dark:text-[#88AFD6] shrink-0">
-      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round"
           d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
       </svg>

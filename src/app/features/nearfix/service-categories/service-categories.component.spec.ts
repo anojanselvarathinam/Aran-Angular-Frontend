@@ -47,7 +47,7 @@ describe('ServiceCategoriesComponent', () => {
   it('should have disabled Add Category button with preview title and note', () => {
     const addBtn = compiled.querySelector('button[disabled]') as HTMLButtonElement;
     expect(addBtn).not.toBeNull();
-    expect(addBtn.textContent).toContain('+ Add Category');
+    expect(addBtn.textContent?.trim()).toBe('Add Category');
     expect(addBtn.disabled).toBe(true);
     expect(addBtn.getAttribute('aria-disabled')).toBe('true');
     expect(compiled.textContent).toContain('Category modifications and new additions are disabled');

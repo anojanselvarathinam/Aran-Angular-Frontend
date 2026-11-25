@@ -45,7 +45,14 @@ describe('ServiceProvidersComponent', () => {
     expect(compiled.textContent).toContain('7');
   });
 
-  it('should filter providers by tab selection', () => {
+  it('should filter providers by tab selection and order tabs as All, Verification Queue, Verified Providers, Re-Verification', () => {
+    const tabs = Array.from(compiled.querySelectorAll('[role="tab"]')).map((el) => el.textContent?.trim() ?? '');
+    expect(tabs.length).toBe(4);
+    expect(tabs[0]).toContain('All');
+    expect(tabs[1]).toContain('Verification Queue');
+    expect(tabs[2]).toContain('Verified Providers');
+    expect(tabs[3]).toContain('Re-Verification');
+
     // Default tab is 'queue' with 12 items
     expect(component.activeTabFilter()).toBe('queue');
     expect(component.filteredProviders().length).toBe(12);
@@ -126,11 +133,86 @@ describe('ServiceProvidersComponent', () => {
     );
   });
 
+  it('should support multi-column sorting and direction toggling', () => {
+    component.selectTab('all');
+    fixture.detectChanges();
+
+    // Default sort by ID asc
+    expect(component.sortColumn()).toBe('id');
+    expect(component.sortDirection()).toBe('asc');
+
+    // Toggle to desc
+    component.toggleSort('id');
+    fixture.detectChanges();
+    expect(component.sortDirection()).toBe('desc');
+
+    // Sort by name
+    component.toggleSort('name');
+    fixture.detectChanges();
+    expect(component.sortColumn()).toBe('name');
+    expect(component.sortDirection()).toBe('asc');
+    const sorted = component.sortedProviders();
+    expect(sorted[0].name.localeCompare(sorted[1].name)).toBeLessThanOrEqual(0);
+  });
+
+  it('should paginate providers list correctly with page size control', () => {
+    component.selectTab('all'); // 68 total records
+    fixture.detectChanges();
+
+    expect(component.pageSize()).toBe(10);
+    expect(component.totalPages()).toBe(7);
+    expect(component.currentPage()).toBe(1);
+    expect(component.paginatedProviders().length).toBe(10);
+
+    // Next page
+    component.nextPage();
+    fixture.detectChanges();
+    expect(component.currentPage()).toBe(2);
+
+    // Prev page
+    component.prevPage();
+    fixture.detectChanges();
+    expect(component.currentPage()).toBe(1);
+
+    // Change page size to 25
+    component.pageSize.set(25);
+    fixture.detectChanges();
+    expect(component.totalPages()).toBe(3);
+    expect(component.paginatedProviders().length).toBe(25);
+  });
+
+  it('should reset filters and return to initial state', () => {
+    component.searchQuery.set('Test');
+    component.selectedCategory.set('Plumbing');
+    fixture.detectChanges();
+    expect(component.hasActiveFilters()).toBe(true);
+
+    component.clearFilters();
+    fixture.detectChanges();
+    expect(component.searchQuery()).toBe('');
+    expect(component.selectedCategory()).toBe('all');
+    expect(component.hasActiveFilters()).toBe(false);
+  });
+
   it('should ensure page root has w-full min-w-0 without max-w-* or mx-auto', () => {
     const root = compiled.firstElementChild as HTMLElement;
     expect(root.classList.contains('w-full')).toBe(true);
     expect(root.classList.contains('min-w-0')).toBe(true);
     expect(root.className).not.toMatch(/max-w-/);
     expect(root.className).not.toMatch(/\bmx-auto\b/);
+  });
+
+  it('should open details only via View Details button and not when clicking a table row', () => {
+    const firstRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+    expect(firstRow).not.toBeNull();
+    firstRow.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(false);
+
+    const viewBtn = compiled.querySelector('[data-testid^="view-details-"]') as HTMLButtonElement;
+    expect(viewBtn).not.toBeNull();
+    viewBtn.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(true);
   });
 });

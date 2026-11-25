@@ -142,6 +142,21 @@ describe('UsersApprovalsComponent', () => {
     expect(compiled.textContent).toContain('Service Providers');
   });
 
+  it('should support multi-column sorting and direction toggling', () => {
+    expect(component.sortColumn()).toBe('id');
+    expect(component.sortDirection()).toBe('asc');
+
+    component.toggleSort('id');
+    fixture.detectChanges();
+    expect(component.sortDirection()).toBe('desc');
+    expect(component.sortedAccounts()[0].id).toBe('ACC-1026');
+
+    component.toggleSort('currentRole');
+    fixture.detectChanges();
+    expect(component.sortColumn()).toBe('currentRole');
+    expect(component.sortDirection()).toBe('asc');
+  });
+
   it('should maintain full width (w-full min-w-0) on the root without centered max-width caps', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const rootDiv = compiled.firstElementChild as HTMLElement;
@@ -150,5 +165,20 @@ describe('UsersApprovalsComponent', () => {
     expect(rootDiv.classList.contains('min-w-0')).toBe(true);
     expect(rootDiv.className).not.toMatch(/max-w-[a-z0-9]+/);
     expect(rootDiv.classList.contains('mx-auto')).toBe(false);
+  });
+
+  it('should open details only via View Details button and not when clicking a table row', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const firstRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
+    expect(firstRow).not.toBeNull();
+    firstRow.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(false);
+
+    const viewBtn = compiled.querySelector('[data-testid^="view-details-"]') as HTMLButtonElement;
+    expect(viewBtn).not.toBeNull();
+    viewBtn.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(true);
   });
 });

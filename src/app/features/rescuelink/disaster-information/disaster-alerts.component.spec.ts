@@ -214,4 +214,13 @@ describe('DisasterAlertsComponent', () => {
     expect(component.selectedAlert()?.id).toBe('DA-1001');
     expect(component.currentRecordIndex()).toBe(0);
   });
+
+  it('should not open details when clicking or pressing Enter on a table row', () => {
+    const row = fixture.nativeElement.querySelector('[data-testid="row-DA-1001"]') as HTMLTableRowElement;
+    expect(row).not.toBeNull();
+    expect(row.hasAttribute('tabindex')).toBe(false);
+    row.click();
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(false);
+  });
 });

@@ -207,6 +207,10 @@ export class ComplaintsDisputesComponent {
   readonly statusFilter = signal<string>('all'); // 'all' | 'Open' | 'Under Review' | 'Resolved'
   readonly issueTypeFilter = signal<string>('all'); // 'all' | 'Workmanship Quality' | ...
 
+  // Sorting Signals
+  readonly sortColumn = signal<'id' | 'customer' | 'serviceName' | 'submittedAt' | 'status'>('submittedAt');
+  readonly sortDirection = signal<'asc' | 'desc'>('desc');
+
   // Selected Complaint ID
   readonly selectedComplaintId = signal<string>('CMP-1041');
 
@@ -231,7 +235,10 @@ export class ComplaintsDisputesComponent {
       list = list.filter(
         (c) =>
           c.id.toLowerCase().includes(query) ||
-          c.bookingId.toLowerCase().includes(query)
+          c.bookingId.toLowerCase().includes(query) ||
+          c.serviceName.toLowerCase().includes(query) ||
+          c.customerPseudonym.toLowerCase().includes(query) ||
+          c.providerPseudonym.toLowerCase().includes(query)
       );
     }
 
@@ -248,9 +255,56 @@ export class ComplaintsDisputesComponent {
     return list;
   });
 
-  // Selected Complaint Record (falls back to first filtered item if current selection filtered out)
+  // Sorted Complaint List
+  readonly sortedComplaints = computed(() => {
+    const list = [...this.filteredComplaints()];
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    return list.sort((a, b) => {
+      let valA: string = '';
+      let valB: string = '';
+
+      if (col === 'customer') {
+        valA = a.customerPseudonym;
+        valB = b.customerPseudonym;
+      } else if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      } else {
+        valA = a[col] || '';
+        valB = b[col] || '';
+      }
+
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
+  readonly hasActiveFilters = computed(() => {
+    return (
+      this.searchQuery().trim() !== '' ||
+      this.statusFilter() !== 'all' ||
+      this.issueTypeFilter() !== 'all'
+    );
+  });
+
+  readonly currentRecordIndex = computed(() => {
+    const list = this.sortedComplaints();
+    const currentId = this.selectedComplaintId();
+    return list.findIndex((c) => c.id === currentId);
+  });
+  readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
+  readonly canNavigateNext = computed(() => {
+    const idx = this.currentRecordIndex();
+    const list = this.sortedComplaints();
+    return idx >= 0 && idx < list.length - 1;
+  });
+
+  // Selected Complaint Record (falls back to first sorted item if current selection filtered out)
   readonly selectedComplaint = computed(() => {
-    const list = this.filteredComplaints();
+    const list = this.sortedComplaints();
     const id = this.selectedComplaintId();
     const found = list.find((c) => c.id === id);
     if (found) {
@@ -258,6 +312,15 @@ export class ComplaintsDisputesComponent {
     }
     return list.length > 0 ? list[0] : null;
   });
+
+  toggleSort(column: 'id' | 'customer' | 'serviceName' | 'submittedAt' | 'status'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+  }
 
   // Actions
   openDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
@@ -293,7 +356,7 @@ export class ComplaintsDisputesComponent {
   }
 
   selectPrevious(): void {
-    const list = this.filteredComplaints();
+    const list = this.sortedComplaints();
     const currentId = this.selectedComplaintId();
     const idx = list.findIndex(c => c.id === currentId);
     if (idx > 0) {
@@ -302,7 +365,7 @@ export class ComplaintsDisputesComponent {
   }
 
   selectNext(): void {
-    const list = this.filteredComplaints();
+    const list = this.sortedComplaints();
     const currentId = this.selectedComplaintId();
     const idx = list.findIndex(c => c.id === currentId);
     if (idx >= 0 && idx < list.length - 1) {

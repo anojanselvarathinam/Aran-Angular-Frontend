@@ -325,6 +325,21 @@ describe('SettingsAuditLogsComponent', () => {
       expect(compiled.querySelector('[data-testid="audit-detail-panel"]')?.textContent).toContain('AUD-1048');
     });
 
+    it('should support sorting audit events and paginating the table', () => {
+      expect(component.sortColumn()).toBe('timestamp');
+      expect(component.sortDirection()).toBe('desc');
+
+      component.toggleSort('id');
+      fixture.detectChanges();
+      expect(component.sortColumn()).toBe('id');
+      expect(component.sortDirection()).toBe('desc');
+
+      // Pagination
+      expect(component.pageSize()).toBe(10);
+      expect(component.currentPage()).toBe(1);
+      expect(component.paginatedAuditEvents().length).toBeLessThanOrEqual(10);
+    });
+
     it('should never contain sensitive secrets, passwords, or exact coordinates in audit fixtures', () => {
       const records = component.allAuditEvents();
       records.forEach((r) => {

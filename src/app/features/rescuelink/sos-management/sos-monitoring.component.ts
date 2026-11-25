@@ -156,6 +156,10 @@ export class SosMonitoringComponent {
   readonly statusFilter = signal<string>('all');
   readonly urgencyFilter = signal<string>('all');
 
+  // Sorting signals: Default to 'urgency' priority (Critical -> High -> Moderate)
+  readonly sortColumn = signal<'urgency' | 'id' | 'affectedCount' | 'reviewStatus'>('urgency');
+  readonly sortDirection = signal<'asc' | 'desc'>('asc');
+
   // Filtered list for the monitoring table
   readonly filteredIncidents = computed(() => {
     let list = this.acknowledgedQueue();
@@ -183,6 +187,40 @@ export class SosMonitoringComponent {
     return list;
   });
 
+  // Sorted list preserving humanitarian operational priority
+  readonly sortedIncidents = computed(() => {
+    const list = [...this.filteredIncidents()];
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    const urgencyWeights: Record<string, number> = {
+      Critical: 3,
+      High: 2,
+      Moderate: 1,
+    };
+
+    return list.sort((a, b) => {
+      if (col === 'urgency') {
+        const weightA = urgencyWeights[a.reportedUrgency] || 0;
+        const weightB = urgencyWeights[b.reportedUrgency] || 0;
+        // In asc for urgency: Highest priority (Critical = 3) appears first
+        return dir === 'asc' ? weightB - weightA : weightA - weightB;
+      }
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+      if (col === 'affectedCount') {
+        return dir === 'asc' ? a.affectedCount - b.affectedCount : b.affectedCount - a.affectedCount;
+      }
+      const valA = a[col] || '';
+      const valB = b[col] || '';
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
   // Master-Detail view state: true = full-page detail view, false = list view
   readonly isDetailView = signal<boolean>(false);
   // Alias for backward compatibility with existing tests
@@ -194,7 +232,7 @@ export class SosMonitoringComponent {
   private savedScrollPosition = 0;
 
   readonly selectedIncident = computed(() => {
-    const list = this.filteredIncidents();
+    const list = this.sortedIncidents();
     const id = this.selectedIncidentId();
     const found = list.find((i) => i.id === id);
     if (found) {
@@ -203,9 +241,9 @@ export class SosMonitoringComponent {
     return list.length > 0 ? list[0] : null;
   });
 
-  // Neighboring record navigation helpers respecting current filtered results
+  // Neighboring record navigation helpers respecting current sorted results
   readonly currentRecordIndex = computed(() => {
-    const list = this.filteredIncidents();
+    const list = this.sortedIncidents();
     const current = this.selectedIncident();
     if (!current) return -1;
     return list.findIndex((i) => i.id === current.id);
@@ -214,8 +252,17 @@ export class SosMonitoringComponent {
   readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
   readonly canNavigateNext = computed(() => {
     const idx = this.currentRecordIndex();
-    return idx >= 0 && idx < this.filteredIncidents().length - 1;
+    return idx >= 0 && idx < this.sortedIncidents().length - 1;
   });
+
+  toggleSort(column: 'urgency' | 'id' | 'affectedCount' | 'reviewStatus'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+  }
 
   // Open full-page details view for selected incident
   openDetails(id: string, triggerElement?: HTMLElement): void {

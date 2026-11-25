@@ -198,6 +198,38 @@ describe('SheltersInventoryComponent', () => {
     });
   });
 
+    it('should sort shelters by column and direction', () => {
+      component.setTab('shelters');
+      fixture.detectChanges();
+
+      expect(component.shelterSortColumn()).toBe('id');
+      expect(component.shelterSortDirection()).toBe('asc');
+
+      component.toggleShelterSort('reportedCapacity');
+      fixture.detectChanges();
+      expect(component.shelterSortColumn()).toBe('reportedCapacity');
+      expect(component.shelterSortDirection()).toBe('asc');
+      expect(component.sortedShelters()[0].reportedCapacity).toBeLessThanOrEqual(component.sortedShelters()[1].reportedCapacity);
+
+      component.toggleShelterSort('reportedCapacity');
+      fixture.detectChanges();
+      expect(component.shelterSortDirection()).toBe('desc');
+      expect(component.sortedShelters()[0].reportedCapacity).toBeGreaterThanOrEqual(component.sortedShelters()[1].reportedCapacity);
+    });
+
+    it('should sort inventory by onHand and available stock', () => {
+      component.setTab('inventory');
+      fixture.detectChanges();
+
+      expect(component.inventorySortColumn()).toBe('id');
+      expect(component.inventorySortDirection()).toBe('asc');
+
+      component.toggleInventorySort('onHand');
+      fixture.detectChanges();
+      expect(component.inventorySortColumn()).toBe('onHand');
+      expect(component.sortedInventory()[0].onHand).toBeLessThanOrEqual(component.sortedInventory()[1].onHand);
+    });
+
   describe('Layout & Responsive Boundaries', () => {
     it('should maintain full width (w-full min-w-0) on the root without centered max-width caps', () => {
       const compiled = fixture.nativeElement as HTMLElement;

@@ -218,4 +218,29 @@ describe('SosMonitoringComponent', () => {
     expect(component.selectedIncident()?.id).toBe('SOS-1045');
     expect(component.currentRecordIndex()).toBe(0);
   });
+
+  it('should preserve humanitarian priority ordering by default (Critical > High > Moderate)', () => {
+    expect(component.sortColumn()).toBe('urgency');
+    expect(component.sortDirection()).toBe('asc');
+
+    const sorted = component.sortedIncidents();
+    expect(sorted.length).toBe(6);
+    expect(sorted[0].reportedUrgency).toBe('Critical');
+    expect(sorted[1].reportedUrgency).toBe('Critical');
+    expect(sorted[2].reportedUrgency).toBe('High');
+    expect(sorted[3].reportedUrgency).toBe('High');
+  });
+
+  it('should allow toggling sort by ID, district, and time', () => {
+    component.toggleSort('id');
+    fixture.detectChanges();
+    expect(component.sortColumn()).toBe('id');
+    expect(component.sortDirection()).toBe('asc');
+    expect(component.sortedIncidents()[0].id).toBe('SOS-1045');
+
+    component.toggleSort('id');
+    fixture.detectChanges();
+    expect(component.sortDirection()).toBe('desc');
+    expect(component.sortedIncidents()[0].id).toBe('SOS-1050');
+  });
 });

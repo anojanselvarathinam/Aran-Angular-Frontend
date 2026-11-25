@@ -1,11 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LoginComponent } from './login.component';
+import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
 
   beforeEach(async () => {
+    localStorage.clear();
+    document.documentElement.className = '';
+
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
     }).compileComponents();
@@ -13,6 +17,11 @@ describe('LoginComponent', () => {
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.className = '';
   });
 
   it('should create the component', () => {
@@ -116,5 +125,42 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
 
     expect(passwordInput.type).toBe('password');
+  });
+
+  it('should inject ThemeSettingsService and apply theme changes to documentElement', () => {
+    expect(component.themeService).toBeTruthy();
+
+    // Switch to dark theme
+    component.themeService.setTheme('dark');
+    fixture.detectChanges();
+
+    expect(component.themeService.isDark()).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorage.getItem(component.themeService.THEME_KEY)).toBe('dark');
+
+    // Switch back to light theme
+    component.themeService.setTheme('light');
+    fixture.detectChanges();
+
+    expect(component.themeService.isDark()).toBe(false);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorage.getItem(component.themeService.THEME_KEY)).toBe('light');
+  });
+
+  it('should preserve and reflect saved dark theme preference on login initialization', async () => {
+    localStorage.setItem('aran_admin_theme', 'dark');
+
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent],
+    }).compileComponents();
+
+    const newFixture = TestBed.createComponent(LoginComponent);
+    const newComponent = newFixture.componentInstance;
+    newFixture.detectChanges();
+
+    expect(newComponent.themeService.theme()).toBe('dark');
+    expect(newComponent.themeService.isDark()).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 });

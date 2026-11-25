@@ -197,13 +197,19 @@ export class SettingsAuditLogsComponent {
     },
   ]);
 
-  // Audit Filters
+  // Audit Filters & Sorting
   readonly searchQuery = signal<string>('');
   readonly domainFilter = signal<string>('all');
   readonly severityFilter = signal<string>('all');
   readonly resultFilter = signal<string>('all');
   readonly dateRangeFilter = signal<AuditDateRange>('all');
   readonly actionCategoryFilter = signal<string>('all');
+  readonly sortColumn = signal<'id' | 'timestamp' | 'actorId' | 'domain' | 'severity' | 'result'>('timestamp');
+  readonly sortDirection = signal<'asc' | 'desc'>('desc');
+
+  // Pagination for Enterprise Audit Log
+  readonly pageSize = signal<number>(10);
+  readonly currentPage = signal<number>(1);
 
   // Selected Audit Event for Details Flyout
   readonly selectedEventId = signal<string>('AUD-1041');
@@ -268,8 +274,43 @@ export class SettingsAuditLogsComponent {
     return list;
   });
 
+  // Sorted Audit Events
+  readonly sortedAuditEvents = computed(() => {
+    const list = [...this.filteredAuditEvents()];
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    return list.sort((a, b) => {
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+      if (col === 'timestamp') {
+        const timeA = new Date(a.timestamp).getTime();
+        const timeB = new Date(b.timestamp).getTime();
+        return dir === 'asc' ? timeA - timeB : timeB - timeA;
+      }
+      const valA = a[col] || '';
+      const valB = b[col] || '';
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
+  // Pagination Computations
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.sortedAuditEvents().length / this.pageSize())));
+
+  readonly paginatedAuditEvents = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this.sortedAuditEvents().slice(start, start + this.pageSize());
+  });
+
+  readonly visibleRangeStart = computed(() => (this.sortedAuditEvents().length === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1));
+  readonly visibleRangeEnd = computed(() => Math.min(this.currentPage() * this.pageSize(), this.sortedAuditEvents().length));
+
   readonly selectedEvent = computed(() => {
-    const list = this.filteredAuditEvents();
+    const list = this.sortedAuditEvents();
     const id = this.selectedEventId();
     const found = list.find((e) => e.id === id);
     if (found) return found;
@@ -328,34 +369,75 @@ export class SettingsAuditLogsComponent {
     this.selectedEventId.set(id);
   }
 
+  toggleSort(column: 'id' | 'timestamp' | 'actorId' | 'domain' | 'severity' | 'result'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('desc');
+    }
+    this.currentPage.set(1);
+  }
+
+  setPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  nextPage(): void {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.set(this.currentPage() + 1);
+    }
+  }
+
+  prevPage(): void {
+    if (this.currentPage() > 1) {
+      this.currentPage.set(this.currentPage() - 1);
+    }
+  }
+
+  onPageSizeChange(event: Event): void {
+    const target = event.target as HTMLSelectElement;
+    const newSize = parseInt(target.value, 10) || 10;
+    this.pageSize.set(newSize);
+    this.currentPage.set(1);
+  }
+
   onSearchInput(event: Event): void {
     const target = event.target as HTMLInputElement;
     this.searchQuery.set(target.value);
+    this.currentPage.set(1);
   }
 
   onDomainFilterChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.domainFilter.set(target.value);
+    this.currentPage.set(1);
   }
 
   onSeverityFilterChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.severityFilter.set(target.value);
+    this.currentPage.set(1);
   }
 
   onResultFilterChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.resultFilter.set(target.value);
+    this.currentPage.set(1);
   }
 
   onDateRangeFilterChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.dateRangeFilter.set(target.value as AuditDateRange);
+    this.currentPage.set(1);
   }
 
   onActionCategoryFilterChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.actionCategoryFilter.set(target.value);
+    this.currentPage.set(1);
   }
 
   clearAuditFilters(): void {
@@ -365,6 +447,7 @@ export class SettingsAuditLogsComponent {
     this.resultFilter.set('all');
     this.dateRangeFilter.set('all');
     this.actionCategoryFilter.set('all');
+    this.currentPage.set(1);
   }
 
   formatTimestamp(iso: string): string {

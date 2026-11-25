@@ -6,6 +6,27 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- Early Theme Initialization: Prevent flash of incorrect theme during page loading -->
+  <script>
+    (function () {
+      try {
+        var themeKey = 'aran_admin_theme';
+        var saved = localStorage.getItem(themeKey);
+        if (saved === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else if (saved === 'system') {
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } else {
+          // 'light' or no preference exists: default to Light Mode
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

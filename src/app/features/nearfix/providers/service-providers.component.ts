@@ -208,6 +208,12 @@ export class ServiceProvidersComponent {
   readonly searchQuery = signal<string>('');
   readonly selectedCategory = signal<string>('all');
 
+  // Sorting & Pagination signals
+  readonly sortColumn = signal<'id' | 'name' | 'category' | 'submittedOn' | 'status'>('id');
+  readonly sortDirection = signal<'asc' | 'desc'>('asc');
+  readonly pageSize = signal<number>(10);
+  readonly currentPage = signal<number>(1);
+
   // Selected provider for evidence review
   readonly selectedProviderId = signal<string>('SP-2031');
 
@@ -246,6 +252,61 @@ export class ServiceProvidersComponent {
     });
   });
 
+  // Sorted providers list
+  readonly sortedProviders = computed(() => {
+    const list = [...this.filteredProviders()];
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    return list.sort((a, b) => {
+      let valA: string = a[col] || '';
+      let valB: string = b[col] || '';
+
+      // Numeric comparison for IDs e.g. SP-2031 vs SP-1001
+      if (col === 'id') {
+        const numA = parseInt(valA.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(valB.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
+  // Paginated providers slice for table view
+  readonly paginatedProviders = computed(() => {
+    const list = this.sortedProviders();
+    const size = this.pageSize();
+    const page = Math.max(1, Math.min(this.currentPage(), this.totalPages()));
+    const start = (page - 1) * size;
+    return list.slice(start, start + size);
+  });
+
+  readonly totalPages = computed(() => {
+    const total = this.sortedProviders().length;
+    const size = this.pageSize();
+    return Math.max(1, Math.ceil(total / size));
+  });
+
+  readonly visibleRangeStart = computed(() => {
+    if (this.sortedProviders().length === 0) return 0;
+    return (this.currentPage() - 1) * this.pageSize() + 1;
+  });
+
+  readonly visibleRangeEnd = computed(() => {
+    const end = this.currentPage() * this.pageSize();
+    return Math.min(end, this.sortedProviders().length);
+  });
+
+  readonly hasActiveFilters = computed(() => {
+    return (
+      this.searchQuery().trim() !== '' ||
+      this.selectedCategory() !== 'all' ||
+      this.activeTabFilter() !== 'queue'
+    );
+  });
+
   // Selected provider details
   readonly selectedProvider = computed(() => {
     const id = this.selectedProviderId();
@@ -253,13 +314,66 @@ export class ServiceProvidersComponent {
     if (match) {
       return match;
     }
-    // Fallback to first filtered or first overall
-    const filtered = this.filteredProviders();
-    return filtered.length > 0 ? filtered[0] : this.providers()[0];
+    // Fallback to first sorted or first overall
+    const sorted = this.sortedProviders();
+    return sorted.length > 0 ? sorted[0] : this.providers()[0];
   });
+
+  readonly currentRecordIndex = computed(() => {
+    const list = this.sortedProviders();
+    const currentId = this.selectedProviderId();
+    return list.findIndex((p) => p.id === currentId);
+  });
+  readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
+  readonly canNavigateNext = computed(() => {
+    const idx = this.currentRecordIndex();
+    const list = this.sortedProviders();
+    return idx >= 0 && idx < list.length - 1;
+  });
+
+  toggleSort(column: 'id' | 'name' | 'category' | 'submittedOn' | 'status'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+  }
+
+  setPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  nextPage(): void {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.update((p) => p + 1);
+    }
+  }
+
+  prevPage(): void {
+    if (this.currentPage() > 1) {
+      this.currentPage.update((p) => p - 1);
+    }
+  }
+
+  onPageSizeChange(event: Event): void {
+    const size = parseInt((event.target as HTMLSelectElement).value, 10);
+    this.pageSize.set(size);
+    this.currentPage.set(1);
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.selectedCategory.set('all');
+    this.activeTabFilter.set('queue');
+    this.currentPage.set(1);
+  }
 
   selectTab(tab: ProviderTabFilter): void {
     this.activeTabFilter.set(tab);
+    this.currentPage.set(1);
   }
 
   openDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
@@ -272,6 +386,7 @@ export class ServiceProvidersComponent {
     }
     this.selectedProviderId.set(id);
     this.isDetailView.set(true);
+
 
     setTimeout(() => {
       const heading = document.getElementById('evidence-review-heading');
@@ -316,13 +431,17 @@ export class ServiceProvidersComponent {
     this.openDetails(id);
   }
 
+
+
   onSearch(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.searchQuery.set(value);
+    this.currentPage.set(1);
   }
 
   onCategorySelect(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
     this.selectedCategory.set(value);
+    this.currentPage.set(1);
   }
 }

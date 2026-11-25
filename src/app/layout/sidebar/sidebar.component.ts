@@ -20,6 +20,7 @@ import { AdminNotificationService } from '../../core/services/admin-notification
 })
 export class SidebarComponent {
   @Input() isOpen = false;
+  @Input() isCollapsed = false;
   @Output() closeSidebar = new EventEmitter<void>();
 
   private hostElement = inject(ElementRef);

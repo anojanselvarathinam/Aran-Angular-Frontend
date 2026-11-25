@@ -153,6 +153,8 @@ export class UsersApprovalsComponent {
   readonly searchAccountId = signal<string>('');
   readonly workflowFilter = signal<string>('all'); // 'all' | 'NearFix' | 'RescueLink LK'
   readonly reviewStatusFilter = signal<string>('all'); // 'all' | 'Pending' | 'Under Review' | 'Approved' | 'No Pending Change'
+  readonly sortColumn = signal<'id' | 'workflow' | 'currentRole' | 'submissionDate' | 'reviewStatus'>('id');
+  readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   // Selection
   readonly selectedAccountId = signal<string>('ACC-1021');
@@ -169,13 +171,24 @@ export class UsersApprovalsComponent {
     () => this.allAccounts().filter((a) => a.requestedRole !== null && a.requestedRole !== a.currentRole).length
   );
 
+  readonly hasActiveFilters = computed(
+    () => !!this.searchAccountId().trim() || this.workflowFilter() !== 'all' || this.reviewStatusFilter() !== 'all'
+  );
+
   // Filtered Accounts
   readonly filteredAccounts = computed(() => {
     let list = this.allAccounts();
     const query = this.searchAccountId().trim().toLowerCase();
 
     if (query) {
-      list = list.filter((a) => a.id.toLowerCase().includes(query));
+      list = list.filter(
+        (a) =>
+          a.id.toLowerCase().includes(query) ||
+          a.workflow.toLowerCase().includes(query) ||
+          a.currentRole.toLowerCase().includes(query) ||
+          (a.requestedRole && a.requestedRole.toLowerCase().includes(query)) ||
+          a.requestReason.toLowerCase().includes(query)
+      );
     }
 
     const workflow = this.workflowFilter();
@@ -191,9 +204,28 @@ export class UsersApprovalsComponent {
     return list;
   });
 
+  // Sorted Accounts
+  readonly sortedAccounts = computed(() => {
+    const list = [...this.filteredAccounts()];
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    return list.sort((a, b) => {
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+      const valA = a[col] || '';
+      const valB = b[col] || '';
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
   // Selected Account Record
   readonly selectedAccount = computed(() => {
-    const list = this.filteredAccounts();
+    const list = this.sortedAccounts();
     const id = this.selectedAccountId();
     const found = list.find((a) => a.id === id);
     if (found) {
@@ -201,6 +233,27 @@ export class UsersApprovalsComponent {
     }
     return list.length > 0 ? list[0] : null;
   });
+
+  readonly currentRecordIndex = computed(() => {
+    const list = this.sortedAccounts();
+    const currentId = this.selectedAccountId();
+    return list.findIndex((a) => a.id === currentId);
+  });
+  readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
+  readonly canNavigateNext = computed(() => {
+    const idx = this.currentRecordIndex();
+    const list = this.sortedAccounts();
+    return idx >= 0 && idx < list.length - 1;
+  });
+
+  toggleSort(column: 'id' | 'workflow' | 'currentRole' | 'submissionDate' | 'reviewStatus'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+  }
 
   // User Actions
   openDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
@@ -236,7 +289,7 @@ export class UsersApprovalsComponent {
   }
 
   selectPrevious(): void {
-    const list = this.filteredAccounts();
+    const list = this.sortedAccounts();
     const currentId = this.selectedAccountId();
     const idx = list.findIndex(a => a.id === currentId);
     if (idx > 0) {
@@ -245,7 +298,7 @@ export class UsersApprovalsComponent {
   }
 
   selectNext(): void {
-    const list = this.filteredAccounts();
+    const list = this.sortedAccounts();
     const currentId = this.selectedAccountId();
     const idx = list.findIndex(a => a.id === currentId);
     if (idx >= 0 && idx < list.length - 1) {

@@ -231,6 +231,39 @@ describe('DonorsVolunteersComponent', () => {
     });
   });
 
+    it('should sort donation offers by column and direction', () => {
+      component.setTab('donations');
+      fixture.detectChanges();
+
+      expect(component.donationSortColumn()).toBe('id');
+      expect(component.donationSortDirection()).toBe('asc');
+
+      component.toggleDonationSort('quantity');
+      fixture.detectChanges();
+      expect(component.donationSortColumn()).toBe('quantity');
+      expect(component.donationSortDirection()).toBe('asc');
+      expect(component.sortedDonations()[0].quantity).toBeLessThanOrEqual(component.sortedDonations()[1].quantity);
+
+      component.toggleDonationSort('quantity');
+      fixture.detectChanges();
+      expect(component.donationSortDirection()).toBe('desc');
+      expect(component.sortedDonations()[0].quantity).toBeGreaterThanOrEqual(component.sortedDonations()[1].quantity);
+    });
+
+    it('should sort volunteer assignments by column and direction', () => {
+      component.setTab('volunteers');
+      fixture.detectChanges();
+
+      expect(component.volunteerSortColumn()).toBe('id');
+      expect(component.volunteerSortDirection()).toBe('asc');
+
+      component.toggleVolunteerSort('totalQuantity');
+      fixture.detectChanges();
+      expect(component.volunteerSortColumn()).toBe('totalQuantity');
+      expect(component.volunteerSortDirection()).toBe('asc');
+      expect(component.sortedAssignments()[0].totalQuantity).toBeLessThanOrEqual(component.sortedAssignments()[1].totalQuantity);
+    });
+
   describe('Layout & Responsive Boundaries', () => {
     it('should maintain full width (w-full min-w-0) on the root without centered max-width caps', () => {
       const compiled = fixture.nativeElement as HTMLElement;

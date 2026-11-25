@@ -205,15 +205,19 @@ export class SheltersInventoryComponent {
     },
   ]);
 
-  // Shelters Tab Filters & Selection
+  // Shelters Tab Filters, Sorting & Selection
   readonly shelterSearch = signal<string>('');
   readonly shelterDistrictFilter = signal<string>('all');
+  readonly shelterSortColumn = signal<'id' | 'name' | 'district' | 'reportedCapacity' | 'verificationState'>('id');
+  readonly shelterSortDirection = signal<'asc' | 'desc'>('asc');
   readonly selectedShelterId = signal<string>('SHL-001');
 
-  // Inventory Tab Filters & Selection
+  // Inventory Tab Filters, Sorting & Selection
   readonly inventorySearch = signal<string>('');
   readonly inventoryDistrictFilter = signal<string>('all');
   readonly inventoryStockFilter = signal<string>('all'); // 'all' | 'available' | 'zero-available' | 'low-stock'
+  readonly inventorySortColumn = signal<'id' | 'itemName' | 'locationName' | 'district' | 'onHand' | 'available'>('id');
+  readonly inventorySortDirection = signal<'asc' | 'desc'>('asc');
   readonly selectedInventoryId = signal<string>('INV-101');
 
   // Derived KPI Counts for Shelters
@@ -277,6 +281,30 @@ export class SheltersInventoryComponent {
     return list;
   });
 
+  readonly hasActiveShelterFilters = computed(() => !!this.shelterSearch().trim() || this.shelterDistrictFilter() !== 'all');
+
+  // Sorted Shelters
+  readonly sortedShelters = computed(() => {
+    const list = [...this.filteredShelters()];
+    const col = this.shelterSortColumn();
+    const dir = this.shelterSortDirection();
+
+    return list.sort((a, b) => {
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+      if (col === 'reportedCapacity') {
+        return dir === 'asc' ? a.reportedCapacity - b.reportedCapacity : b.reportedCapacity - a.reportedCapacity;
+      }
+      const valA = a[col] || '';
+      const valB = b[col] || '';
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
   // Filtered Inventory
   readonly filteredInventory = computed(() => {
     let list = this.allInventory();
@@ -309,9 +337,40 @@ export class SheltersInventoryComponent {
     return list;
   });
 
+  readonly hasActiveInventoryFilters = computed(
+    () => !!this.inventorySearch().trim() || this.inventoryDistrictFilter() !== 'all' || this.inventoryStockFilter() !== 'all'
+  );
+
+  // Sorted Inventory
+  readonly sortedInventory = computed(() => {
+    const list = [...this.filteredInventory()];
+    const col = this.inventorySortColumn();
+    const dir = this.inventorySortDirection();
+
+    return list.sort((a, b) => {
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+      if (col === 'onHand') {
+        return dir === 'asc' ? a.onHand - b.onHand : b.onHand - a.onHand;
+      }
+      if (col === 'available') {
+        const availA = this.calculateAvailable(a);
+        const availB = this.calculateAvailable(b);
+        return dir === 'asc' ? availA - availB : availB - availA;
+      }
+      const valA = a[col] || '';
+      const valB = b[col] || '';
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
   // Selected Shelter Record
   readonly selectedShelter = computed(() => {
-    const list = this.filteredShelters();
+    const list = this.sortedShelters();
     const id = this.selectedShelterId();
     const found = list.find((s) => s.id === id);
     if (found) {
@@ -322,7 +381,7 @@ export class SheltersInventoryComponent {
 
   // Selected Inventory Item
   readonly selectedInventory = computed(() => {
-    const list = this.filteredInventory();
+    const list = this.sortedInventory();
     const id = this.selectedInventoryId();
     const found = list.find((i) => i.id === id);
     if (found) {
@@ -330,6 +389,48 @@ export class SheltersInventoryComponent {
     }
     return list.length > 0 ? list[0] : null;
   });
+
+  readonly currentShelterIndex = computed(() => {
+    const list = this.sortedShelters();
+    const currentId = this.selectedShelterId();
+    return list.findIndex((s) => s.id === currentId);
+  });
+  readonly canNavigatePreviousShelter = computed(() => this.currentShelterIndex() > 0);
+  readonly canNavigateNextShelter = computed(() => {
+    const idx = this.currentShelterIndex();
+    const list = this.sortedShelters();
+    return idx >= 0 && idx < list.length - 1;
+  });
+
+  readonly currentInventoryIndex = computed(() => {
+    const list = this.sortedInventory();
+    const currentId = this.selectedInventoryId();
+    return list.findIndex((i) => i.id === currentId);
+  });
+  readonly canNavigatePreviousInventory = computed(() => this.currentInventoryIndex() > 0);
+  readonly canNavigateNextInventory = computed(() => {
+    const idx = this.currentInventoryIndex();
+    const list = this.sortedInventory();
+    return idx >= 0 && idx < list.length - 1;
+  });
+
+  toggleShelterSort(column: 'id' | 'name' | 'district' | 'reportedCapacity' | 'verificationState'): void {
+    if (this.shelterSortColumn() === column) {
+      this.shelterSortDirection.set(this.shelterSortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.shelterSortColumn.set(column);
+      this.shelterSortDirection.set('asc');
+    }
+  }
+
+  toggleInventorySort(column: 'id' | 'itemName' | 'locationName' | 'district' | 'onHand' | 'available'): void {
+    if (this.inventorySortColumn() === column) {
+      this.inventorySortDirection.set(this.inventorySortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.inventorySortColumn.set(column);
+      this.inventorySortDirection.set('asc');
+    }
+  }
 
   // Action Methods
   setTab(tab: ActiveTab): void {
@@ -371,7 +472,7 @@ export class SheltersInventoryComponent {
   }
 
   selectPreviousShelter(): void {
-    const list = this.filteredShelters();
+    const list = this.sortedShelters();
     const currentId = this.selectedShelterId();
     const idx = list.findIndex(s => s.id === currentId);
     if (idx > 0) {
@@ -380,7 +481,7 @@ export class SheltersInventoryComponent {
   }
 
   selectNextShelter(): void {
-    const list = this.filteredShelters();
+    const list = this.sortedShelters();
     const currentId = this.selectedShelterId();
     const idx = list.findIndex(s => s.id === currentId);
     if (idx >= 0 && idx < list.length - 1) {
@@ -425,7 +526,7 @@ export class SheltersInventoryComponent {
   }
 
   selectPreviousInventory(): void {
-    const list = this.filteredInventory();
+    const list = this.sortedInventory();
     const currentId = this.selectedInventoryId();
     const idx = list.findIndex(i => i.id === currentId);
     if (idx > 0) {
@@ -434,7 +535,7 @@ export class SheltersInventoryComponent {
   }
 
   selectNextInventory(): void {
-    const list = this.filteredInventory();
+    const list = this.sortedInventory();
     const currentId = this.selectedInventoryId();
     const idx = list.findIndex(i => i.id === currentId);
     if (idx >= 0 && idx < list.length - 1) {

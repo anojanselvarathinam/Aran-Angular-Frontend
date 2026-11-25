@@ -184,6 +184,10 @@ export class ReliefRequestsComponent {
   readonly needTypeFilter = signal<string>('all');
   readonly districtFilter = signal<string>('all');
 
+  // Sorting signals
+  readonly sortColumn = signal<'id' | 'district' | 'category' | 'submissionDate' | 'status'>('id');
+  readonly sortDirection = signal<'asc' | 'desc'>('asc');
+
   // Filtered requests
   readonly filteredRequests = computed(() => {
     let list = this.allRequests();
@@ -217,6 +221,36 @@ export class ReliefRequestsComponent {
     return list;
   });
 
+  // Sorted requests
+  readonly sortedRequests = computed(() => {
+    const list = [...this.filteredRequests()];
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    return list.sort((a, b) => {
+      let valA = a[col] || '';
+      let valB = b[col] || '';
+
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
+  readonly hasActiveFilters = computed(() => {
+    return (
+      this.searchQuery().trim() !== '' ||
+      this.statusFilter() !== 'all' ||
+      this.needTypeFilter() !== 'all' ||
+      this.districtFilter() !== 'all'
+    );
+  });
+
   // Master-Detail view state: true = full-page detail view, false = list view
   readonly isDetailView = signal<boolean>(false);
   // Alias for backward compatibility with existing tests
@@ -227,7 +261,7 @@ export class ReliefRequestsComponent {
   private savedScrollPosition = 0;
 
   readonly selectedRequest = computed(() => {
-    const list = this.filteredRequests();
+    const list = this.sortedRequests();
     const id = this.selectedRequestId();
     const found = list.find((r) => r.id === id);
     if (found) {
@@ -236,9 +270,9 @@ export class ReliefRequestsComponent {
     return list.length > 0 ? list[0] : null;
   });
 
-  // Neighboring record navigation helpers respecting current filtered results
+  // Neighboring record navigation helpers respecting current sorted results
   readonly currentRecordIndex = computed(() => {
-    const list = this.filteredRequests();
+    const list = this.sortedRequests();
     const current = this.selectedRequest();
     if (!current) return -1;
     return list.findIndex((r) => r.id === current.id);
@@ -247,8 +281,17 @@ export class ReliefRequestsComponent {
   readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
   readonly canNavigateNext = computed(() => {
     const idx = this.currentRecordIndex();
-    return idx >= 0 && idx < this.filteredRequests().length - 1;
+    return idx >= 0 && idx < this.sortedRequests().length - 1;
   });
+
+  toggleSort(column: 'id' | 'district' | 'category' | 'submissionDate' | 'status'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+  }
 
   // Calculate still needed per item: pending handovers NEVER reduce remaining need
   calculateStillNeeded(item: ReliefItem): number {
@@ -312,10 +355,10 @@ export class ReliefRequestsComponent {
     this.backToList();
   }
 
-  // Navigate to previous record in current filtered results
+  // Navigate to previous record in current sorted results
   selectPrevious(): void {
     const idx = this.currentRecordIndex();
-    const list = this.filteredRequests();
+    const list = this.sortedRequests();
     if (idx > 0) {
       this.selectedRequestId.set(list[idx - 1].id);
       if (typeof window !== 'undefined') {
@@ -324,10 +367,10 @@ export class ReliefRequestsComponent {
     }
   }
 
-  // Navigate to next record in current filtered results
+  // Navigate to next record in current sorted results
   selectNext(): void {
     const idx = this.currentRecordIndex();
-    const list = this.filteredRequests();
+    const list = this.sortedRequests();
     if (idx >= 0 && idx < list.length - 1) {
       this.selectedRequestId.set(list[idx + 1].id);
       if (typeof window !== 'undefined') {

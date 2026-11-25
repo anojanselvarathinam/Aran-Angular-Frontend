@@ -200,13 +200,17 @@ export class DonorsVolunteersComponent {
     },
   ]);
 
-  // Donation Tab Filters
+  // Donation Tab Filters & Sorting
   readonly donationSearch = signal<string>('');
   readonly donationStatusFilter = signal<string>('all');
+  readonly donationSortColumn = signal<'id' | 'itemName' | 'quantity' | 'district' | 'status'>('id');
+  readonly donationSortDirection = signal<'asc' | 'desc'>('asc');
 
-  // Volunteer Tab Filters
+  // Volunteer Tab Filters & Sorting
   readonly volunteerSearch = signal<string>('');
   readonly volunteerStageFilter = signal<string>('all');
+  readonly volunteerSortColumn = signal<'id' | 'itemName' | 'totalQuantity' | 'district' | 'currentStage'>('id');
+  readonly volunteerSortDirection = signal<'asc' | 'desc'>('asc');
 
   // Selected Records for Details Panel
   readonly selectedDonationId = signal<string>('DON-2041');
@@ -265,6 +269,28 @@ export class DonorsVolunteersComponent {
     return list;
   });
 
+  // Sorted Donations
+  readonly sortedDonations = computed(() => {
+    const list = [...this.filteredDonations()];
+    const col = this.donationSortColumn();
+    const dir = this.donationSortDirection();
+
+    return list.sort((a, b) => {
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+      if (col === 'quantity') {
+        return dir === 'asc' ? a.quantity - b.quantity : b.quantity - a.quantity;
+      }
+      const valA = a[col] || '';
+      const valB = b[col] || '';
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
   // Filtered Assignments
   readonly filteredAssignments = computed(() => {
     let list = this.allAssignments();
@@ -288,9 +314,31 @@ export class DonorsVolunteersComponent {
     return list;
   });
 
+  // Sorted Assignments
+  readonly sortedAssignments = computed(() => {
+    const list = [...this.filteredAssignments()];
+    const col = this.volunteerSortColumn();
+    const dir = this.volunteerSortDirection();
+
+    return list.sort((a, b) => {
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+      if (col === 'totalQuantity') {
+        return dir === 'asc' ? a.totalQuantity - b.totalQuantity : b.totalQuantity - a.totalQuantity;
+      }
+      const valA = a[col] || '';
+      const valB = b[col] || '';
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
   // Selected Donation Object
   readonly selectedDonation = computed(() => {
-    const list = this.filteredDonations();
+    const list = this.sortedDonations();
     const id = this.selectedDonationId();
     const found = list.find((d) => d.id === id);
     if (found) {
@@ -301,7 +349,7 @@ export class DonorsVolunteersComponent {
 
   // Selected Assignment Object
   readonly selectedAssignment = computed(() => {
-    const list = this.filteredAssignments();
+    const list = this.sortedAssignments();
     const id = this.selectedAssignmentId();
     const found = list.find((a) => a.id === id);
     if (found) {
@@ -309,6 +357,48 @@ export class DonorsVolunteersComponent {
     }
     return list.length > 0 ? list[0] : null;
   });
+
+  readonly currentDonationIndex = computed(() => {
+    const list = this.sortedDonations();
+    const currentId = this.selectedDonationId();
+    return list.findIndex((d) => d.id === currentId);
+  });
+  readonly canNavigatePreviousDonation = computed(() => this.currentDonationIndex() > 0);
+  readonly canNavigateNextDonation = computed(() => {
+    const idx = this.currentDonationIndex();
+    const list = this.sortedDonations();
+    return idx >= 0 && idx < list.length - 1;
+  });
+
+  readonly currentAssignmentIndex = computed(() => {
+    const list = this.sortedAssignments();
+    const currentId = this.selectedAssignmentId();
+    return list.findIndex((a) => a.id === currentId);
+  });
+  readonly canNavigatePreviousAssignment = computed(() => this.currentAssignmentIndex() > 0);
+  readonly canNavigateNextAssignment = computed(() => {
+    const idx = this.currentAssignmentIndex();
+    const list = this.sortedAssignments();
+    return idx >= 0 && idx < list.length - 1;
+  });
+
+  toggleDonationSort(column: 'id' | 'itemName' | 'quantity' | 'district' | 'status'): void {
+    if (this.donationSortColumn() === column) {
+      this.donationSortDirection.set(this.donationSortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.donationSortColumn.set(column);
+      this.donationSortDirection.set('asc');
+    }
+  }
+
+  toggleVolunteerSort(column: 'id' | 'itemName' | 'totalQuantity' | 'district' | 'currentStage'): void {
+    if (this.volunteerSortColumn() === column) {
+      this.volunteerSortDirection.set(this.volunteerSortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.volunteerSortColumn.set(column);
+      this.volunteerSortDirection.set('asc');
+    }
+  }
 
   // Stage Progression Array for 5-stage stepper
   readonly workflowStages: VolunteerStage[] = [

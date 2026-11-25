@@ -155,6 +155,10 @@ export class DisasterAlertsComponent {
   readonly districtFilter = signal<string>('all');
   readonly statusFilter = signal<string>('all'); // 'all' | 'Active' | 'Expired'
 
+  // Sorting signals
+  readonly sortColumn = signal<'id' | 'severity' | 'publishedAt' | 'district'>('id');
+  readonly sortDirection = signal<'asc' | 'desc'>('asc');
+
   // Filtered alerts
   readonly filteredAlerts = computed(() => {
     let list = this.allAlerts();
@@ -185,6 +189,49 @@ export class DisasterAlertsComponent {
     return list;
   });
 
+  // Sorted alerts
+  readonly sortedAlerts = computed(() => {
+    const list = [...this.filteredAlerts()];
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    const severityWeights: Record<string, number> = {
+      Warning: 3,
+      Advisory: 2,
+      Watch: 1,
+    };
+
+    return list.sort((a, b) => {
+      if (col === 'severity') {
+        const weightA = severityWeights[a.severity] || 0;
+        const weightB = severityWeights[b.severity] || 0;
+        return dir === 'asc' ? weightB - weightA : weightA - weightB;
+      }
+      if (col === 'id') {
+        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+        return dir === 'asc' ? numA - numB : numB - numA;
+      }
+      if (col === 'publishedAt') {
+        const dateA = new Date(a.publishedAt).getTime();
+        const dateB = new Date(b.publishedAt).getTime();
+        return dir === 'asc' ? dateA - dateB : dateB - dateA;
+      }
+      const valA = a[col] || '';
+      const valB = b[col] || '';
+      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
+
+  readonly hasActiveFilters = computed(() => {
+    return (
+      this.searchQuery().trim() !== '' ||
+      this.districtFilter() !== 'all' ||
+      this.statusFilter() !== 'all'
+    );
+  });
+
   // Master-Detail view state: true = full-page detail view, false = list view
   readonly isDetailView = signal<boolean>(false);
   // Alias for backward compatibility with existing tests
@@ -196,7 +243,7 @@ export class DisasterAlertsComponent {
   private savedScrollPosition = 0;
 
   readonly selectedAlert = computed(() => {
-    const list = this.filteredAlerts();
+    const list = this.sortedAlerts();
     const id = this.selectedAlertId();
     const found = list.find((a) => a.id === id);
     if (found) {
@@ -205,9 +252,9 @@ export class DisasterAlertsComponent {
     return list.length > 0 ? list[0] : null;
   });
 
-  // Neighboring record navigation helpers respecting current filtered results
+  // Neighboring record navigation helpers respecting current sorted results
   readonly currentRecordIndex = computed(() => {
-    const list = this.filteredAlerts();
+    const list = this.sortedAlerts();
     const current = this.selectedAlert();
     if (!current) return -1;
     return list.findIndex((a) => a.id === current.id);
@@ -216,8 +263,17 @@ export class DisasterAlertsComponent {
   readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
   readonly canNavigateNext = computed(() => {
     const idx = this.currentRecordIndex();
-    return idx >= 0 && idx < this.filteredAlerts().length - 1;
+    return idx >= 0 && idx < this.sortedAlerts().length - 1;
   });
+
+  toggleSort(column: 'id' | 'severity' | 'publishedAt' | 'district'): void {
+    if (this.sortColumn() === column) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortColumn.set(column);
+      this.sortDirection.set('asc');
+    }
+  }
 
   // Open full-page detail view for selected alert
   openDetails(id: string, triggerElement?: HTMLElement): void {
@@ -263,10 +319,10 @@ export class DisasterAlertsComponent {
     this.backToList();
   }
 
-  // Navigate to previous record in current filtered results
+  // Navigate to previous record in current sorted results
   selectPrevious(): void {
     const idx = this.currentRecordIndex();
-    const list = this.filteredAlerts();
+    const list = this.sortedAlerts();
     if (idx > 0) {
       this.selectedAlertId.set(list[idx - 1].id);
       if (typeof window !== 'undefined') {
@@ -275,10 +331,10 @@ export class DisasterAlertsComponent {
     }
   }
 
-  // Navigate to next record in current filtered results
+  // Navigate to next record in current sorted results
   selectNext(): void {
     const idx = this.currentRecordIndex();
-    const list = this.filteredAlerts();
+    const list = this.sortedAlerts();
     if (idx >= 0 && idx < list.length - 1) {
       this.selectedAlertId.set(list[idx + 1].id);
       if (typeof window !== 'undefined') {

@@ -1,5 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
 
 export type ActiveTab = 'donations' | 'volunteers';
 export type DonationStatus = 'Accepted' | 'Pending Review' | 'Closed';
@@ -45,8 +46,20 @@ export interface VolunteerAssignment {
   styleUrl: './donors-volunteers.component.css',
 })
 export class DonorsVolunteersComponent {
+  readonly themeService = inject(ThemeSettingsService);
+
   // Tab State: 'donations' | 'volunteers'
   readonly activeTab = signal<ActiveTab>('donations');
+
+  // Full-Page Detail View States
+  readonly isDonationDetailView = signal<boolean>(false);
+  readonly isVolunteerDetailView = signal<boolean>(false);
+
+  // Backward compatibility alias for modal/dialog checks
+  readonly isDetailDialogOpen = computed(() => this.isDonationDetailView() || this.isVolunteerDetailView());
+
+  private savedScrollPosition = 0;
+  private lastTriggerElement: HTMLElement | null = null;
 
   // Master Synthetic Donation Offers (DON-2041 matches Relief Requests: 40 food packs, Shelter A, pending confirmation)
   readonly allDonations = signal<DonationOffer[]>([
@@ -331,14 +344,116 @@ export class DonorsVolunteersComponent {
   // Action methods
   setTab(tab: ActiveTab): void {
     this.activeTab.set(tab);
+    this.isDonationDetailView.set(false);
+    this.isVolunteerDetailView.set(false);
+  }
+
+  openDonationDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+    if (typeof window !== 'undefined') {
+      this.savedScrollPosition = window.scrollY;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    if (triggerBtn instanceof HTMLElement) {
+      this.lastTriggerElement = triggerBtn;
+    }
+    this.selectedDonationId.set(id);
+    this.isDonationDetailView.set(true);
+
+    setTimeout(() => {
+      const heading = document.getElementById('donation-details-heading');
+      if (heading) {
+        heading.focus();
+      }
+    }, 50);
+  }
+
+  backToDonationsList(): void {
+    this.isDonationDetailView.set(false);
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
+        if (this.lastTriggerElement) {
+          this.lastTriggerElement.focus();
+          this.lastTriggerElement = null;
+        }
+      }, 50);
+    }
+  }
+
+  selectPreviousDonation(): void {
+    const list = this.filteredDonations();
+    const currentId = this.selectedDonationId();
+    const idx = list.findIndex(d => d.id === currentId);
+    if (idx > 0) {
+      this.selectedDonationId.set(list[idx - 1].id);
+    }
+  }
+
+  selectNextDonation(): void {
+    const list = this.filteredDonations();
+    const currentId = this.selectedDonationId();
+    const idx = list.findIndex(d => d.id === currentId);
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectedDonationId.set(list[idx + 1].id);
+    }
   }
 
   selectDonation(id: string): void {
-    this.selectedDonationId.set(id);
+    this.openDonationDetails(id);
+  }
+
+  openAssignmentDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+    if (typeof window !== 'undefined') {
+      this.savedScrollPosition = window.scrollY;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    if (triggerBtn instanceof HTMLElement) {
+      this.lastTriggerElement = triggerBtn;
+    }
+    this.selectedAssignmentId.set(id);
+    this.isVolunteerDetailView.set(true);
+
+    setTimeout(() => {
+      const heading = document.getElementById('assignment-details-heading');
+      if (heading) {
+        heading.focus();
+      }
+    }, 50);
+  }
+
+  backToAssignmentsList(): void {
+    this.isVolunteerDetailView.set(false);
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
+        if (this.lastTriggerElement) {
+          this.lastTriggerElement.focus();
+          this.lastTriggerElement = null;
+        }
+      }, 50);
+    }
+  }
+
+  selectPreviousAssignment(): void {
+    const list = this.filteredAssignments();
+    const currentId = this.selectedAssignmentId();
+    const idx = list.findIndex(a => a.id === currentId);
+    if (idx > 0) {
+      this.selectedAssignmentId.set(list[idx - 1].id);
+    }
+  }
+
+  selectNextAssignment(): void {
+    const list = this.filteredAssignments();
+    const currentId = this.selectedAssignmentId();
+    const idx = list.findIndex(a => a.id === currentId);
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectedAssignmentId.set(list[idx + 1].id);
+    }
   }
 
   selectAssignment(id: string): void {
-    this.selectedAssignmentId.set(id);
+    this.openAssignmentDetails(id);
   }
 
   onDonationSearch(event: Event): void {

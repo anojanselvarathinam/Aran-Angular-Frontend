@@ -31,6 +31,13 @@ export interface UserApprovalAccount {
   styleUrl: './users-approvals.component.css',
 })
 export class UsersApprovalsComponent {
+  // Full-Page Detail View State
+  readonly isDetailView = signal<boolean>(false);
+  readonly isDetailDialogOpen = computed(() => this.isDetailView());
+
+  private savedScrollPosition = 0;
+  private lastTriggerElement: HTMLElement | null = null;
+
   // Master Synthetic User Accounts (No PII, synthetic IDs only)
   readonly allAccounts = signal<UserApprovalAccount[]>([
     {
@@ -196,8 +203,58 @@ export class UsersApprovalsComponent {
   });
 
   // User Actions
-  selectAccount(id: string): void {
+  openDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+    if (typeof window !== 'undefined') {
+      this.savedScrollPosition = window.scrollY;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    if (triggerBtn instanceof HTMLElement) {
+      this.lastTriggerElement = triggerBtn;
+    }
     this.selectedAccountId.set(id);
+    this.isDetailView.set(true);
+
+    setTimeout(() => {
+      const heading = document.getElementById('account-details-heading');
+      if (heading) {
+        heading.focus();
+      }
+    }, 50);
+  }
+
+  backToList(): void {
+    this.isDetailView.set(false);
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
+        if (this.lastTriggerElement) {
+          this.lastTriggerElement.focus();
+          this.lastTriggerElement = null;
+        }
+      }, 50);
+    }
+  }
+
+  selectPrevious(): void {
+    const list = this.filteredAccounts();
+    const currentId = this.selectedAccountId();
+    const idx = list.findIndex(a => a.id === currentId);
+    if (idx > 0) {
+      this.selectedAccountId.set(list[idx - 1].id);
+    }
+  }
+
+  selectNext(): void {
+    const list = this.filteredAccounts();
+    const currentId = this.selectedAccountId();
+    const idx = list.findIndex(a => a.id === currentId);
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectedAccountId.set(list[idx + 1].id);
+    }
+  }
+
+  selectAccount(id: string): void {
+    this.openDetails(id);
   }
 
   onSearchInput(event: Event): void {

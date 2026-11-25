@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { AdminNotificationService } from '../../core/services/admin-notifications.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -22,6 +23,8 @@ export class SidebarComponent {
   @Output() closeSidebar = new EventEmitter<void>();
 
   private hostElement = inject(ElementRef);
+  private notificationService = inject(AdminNotificationService);
+  readonly unreadCount = this.notificationService.unreadCount;
 
   onClose(): void {
     this.closeSidebar.emit();

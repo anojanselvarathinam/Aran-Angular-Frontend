@@ -1,11 +1,4 @@
 <div class="space-y-6 relative w-full min-w-0 antialiased">
-  <!-- Decorative Background Wave across top-right -->
-  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0" aria-hidden="true">
-    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
-      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd" opacity="0.4" />
-      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8" opacity="0.25" />
-    </svg>
-  </div>
 
   <!-- Page Header -->
   <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
@@ -43,10 +36,10 @@
         [attr.aria-selected]="activeTab() === 'nearfix'"
         aria-controls="panel-nearfix"
         (click)="selectTab('nearfix')"
-        class="py-3 px-1 border-b-2 font-bold text-sm inline-flex items-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-400 rounded-t-lg"
+        class="py-3 px-1 border-b-2 font-bold text-sm inline-flex items-center gap-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t-lg"
         [ngClass]="{
-          'border-[#1976d2] text-[#1976d2]': activeTab() === 'nearfix',
-          'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300': activeTab() !== 'nearfix'
+          'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]': activeTab() === 'nearfix',
+          'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-700 dark:hover:text-[#EDF0F4] hover:border-slate-300 dark:hover:border-[#354150]': activeTab() !== 'nearfix'
         }"
       >
         <!-- NearFix Icon -->
@@ -57,8 +50,8 @@
         <span
           class="px-2 py-0.5 rounded-full text-xs font-semibold"
           [ngClass]="{
-            'bg-sky-100 text-[#1976d2]': activeTab() === 'nearfix',
-            'bg-slate-100 text-slate-600': activeTab() !== 'nearfix'
+            'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]': activeTab() === 'nearfix',
+            'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': activeTab() !== 'nearfix'
           }"
         >
           {{ nearfixTotalReviews }}
@@ -73,10 +66,10 @@
         [attr.aria-selected]="activeTab() === 'rescuelink'"
         aria-controls="panel-rescuelink"
         (click)="selectTab('rescuelink')"
-        class="py-3 px-1 border-b-2 font-bold text-sm inline-flex items-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-400 rounded-t-lg"
+        class="py-3 px-1 border-b-2 font-bold text-sm inline-flex items-center gap-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t-lg"
         [ngClass]="{
-          'border-[#1976d2] text-[#1976d2]': activeTab() === 'rescuelink',
-          'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300': activeTab() !== 'rescuelink'
+          'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]': activeTab() === 'rescuelink',
+          'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-700 dark:hover:text-[#EDF0F4] hover:border-slate-300 dark:hover:border-[#354150]': activeTab() !== 'rescuelink'
         }"
       >
         <!-- Rescue Shield Icon -->
@@ -249,13 +242,13 @@
       </div>
 
       <!-- Non-rating Policy Notice -->
-      <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-3">
-        <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-[#1C242F] border border-amber-200/80 dark:border-[#D8B77A]/40 text-xs text-amber-900 dark:text-[#EDF0F4] flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-600 dark:text-[#D8B77A] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         <div class="space-y-0.5">
-          <span class="font-bold">Public Experience Review Policy:</span>
-          <p class="text-amber-800">
+          <span class="font-bold dark:text-[#EDF0F4]">Public Experience Review Policy:</span>
+          <p class="text-amber-800 dark:text-[#B5C0CD]">
             Reviews here evaluate user interface accessibility, flood warning alert clarity, and offline map responsiveness.
             Emergency SOS response urgency, aid eligibility decisions, and relief outcomes are operational disaster procedures and are <strong>never</strong> subject to public ratings.
           </p>

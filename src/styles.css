@@ -1,3 +1,626 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import 'tailwindcss';
+
+@custom-variant dark (html.dark &);
+
+/* ==========================================================================
+   Olympus Administration Design System Tokens
+   ========================================================================== */
+
+:root {
+  /* Light Theme Palette */
+  --admin-bg: #eaf3fc;
+  --admin-sidebar: #0a192f;
+  --admin-surface: #ffffff;
+  --admin-surface-elevated: #f8fafc;
+  --admin-surface-selected: #e0f2fe;
+  --admin-surface-hover: #f1f5f9;
+  --admin-table-header: #f8fafc;
+  --admin-border: #e2e8f0;
+  --admin-border-subtle: #f1f5f9;
+  --admin-text-primary: #0a192f;
+  --admin-text-secondary: #334155;
+  --admin-text-muted: #64748b;
+  --admin-accent: #1976d2;
+  --admin-primary: #1976d2;
+  --admin-success: #15803d;
+  --admin-warning: #b45309;
+  --admin-danger: #b91c1c;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Enterprise Dark Theme Palette */
+  --admin-bg: #11161d;
+  --admin-sidebar: #171e27;
+  --admin-surface: #1c242f;
+  --admin-surface-elevated: #232d39;
+  --admin-surface-selected: #2b3745;
+  --admin-surface-hover: #2b3745;
+  --admin-table-header: #202a35;
+  --admin-border: #354150;
+  --admin-border-subtle: #2b3745;
+  --admin-text-primary: #edf0f4;
+  --admin-text-secondary: #b5c0cd;
+  --admin-text-muted: #98a6b6;
+  --admin-accent: #88afd6;
+  --admin-primary: #1976d2;
+  --admin-success: #96c1a8;
+  --admin-warning: #d8b77a;
+  --admin-danger: #d99a9a;
+}
+
+/* ==========================================================================
+   Reusable Admin Utility Classes
+   ========================================================================== */
+
+.admin-card {
+  background-color: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-text-primary);
+}
+
+.admin-card-elevated,
+.admin-card-secondary {
+  background-color: var(--admin-surface-elevated);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-text-primary);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table thead tr {
+  background-color: var(--admin-table-header);
+  border-bottom: 1px solid var(--admin-border);
+  color: var(--admin-text-muted);
+}
+
+.admin-table tbody tr {
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-table tbody tr:hover {
+  background-color: var(--admin-surface-hover);
+}
+
+.admin-table tbody tr.selected-row,
+.selected-row,
+tr.selected-row {
+  background-color: var(--admin-surface-selected) !important;
+  color: var(--admin-text-primary) !important;
+}
+
+.admin-input,
+.admin-select {
+  background-color: var(--admin-surface-elevated);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-text-primary);
+}
+
+/* Reusable Summary Strips (Total Payable, Quoted Total, Platform Summary) */
+.admin-summary-strip {
+  background-color: #f0f7ff;
+  border: 1px solid #bae6fd;
+  color: #0a192f;
+}
+
+html.dark .admin-summary-strip,
+html.dark [data-admin-summary-strip] {
+  background-color: var(--admin-surface-elevated) !important;
+  border-color: rgba(25, 118, 210, 0.45) !important;
+  color: var(--admin-text-primary) !important;
+  box-shadow: 0 0 14px rgba(25, 118, 210, 0.15) !important;
+}
+
+/* Reusable Semantic Badges */
+.admin-badge-success {
+  background-color: rgba(150, 193, 168, 0.12);
+  border: 1px solid rgba(150, 193, 168, 0.3);
+  color: #96c1a8;
+}
+
+.admin-badge-warning {
+  background-color: rgba(216, 183, 122, 0.12);
+  border: 1px solid rgba(216, 183, 122, 0.3);
+  color: #d8b77a;
+}
+
+.admin-badge-danger {
+  background-color: rgba(217, 154, 154, 0.12);
+  border: 1px solid rgba(217, 154, 154, 0.3);
+  color: #d99a9a;
+}
+
+.admin-badge-info {
+  background-color: rgba(136, 175, 214, 0.12);
+  border: 1px solid rgba(136, 175, 214, 0.3);
+  color: #88afd6;
+}
+
+.admin-badge-muted {
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+}
+
+html.dark .admin-badge-muted {
+  background-color: rgba(181, 192, 205, 0.08) !important;
+  border-color: rgba(181, 192, 205, 0.2) !important;
+  color: var(--admin-text-muted) !important;
+}
+
+/* Reusable Semantic Callouts / Notices */
+.admin-callout-warning,
+.admin-alert-warning {
+  background-color: rgba(216, 183, 122, 0.12);
+  border: 1px solid rgba(216, 183, 122, 0.3);
+  color: #d8b77a;
+}
+
+.admin-callout-info,
+.admin-alert-info {
+  background-color: rgba(136, 175, 214, 0.12);
+  border: 1px solid rgba(136, 175, 214, 0.3);
+  color: #88afd6;
+}
+
+.admin-callout-success,
+.admin-alert-success {
+  background-color: rgba(150, 193, 168, 0.12);
+  border: 1px solid rgba(150, 193, 168, 0.3);
+  color: #96c1a8;
+}
+
+.admin-callout-danger {
+  background-color: rgba(217, 154, 154, 0.12);
+  border: 1px solid rgba(217, 154, 154, 0.3);
+  color: #d99a9a;
+}
+
+/* Reusable Chips & Option Pills (Dark Chip Style) */
+.admin-chip {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.admin-chip-active {
+  background-color: #f0f7ff;
+  border-color: #93c5fd;
+  color: #1976d2;
+  font-weight: 700;
+}
+
+html.dark .admin-chip {
+  background-color: var(--admin-surface-elevated) !important;
+  border-color: var(--admin-border) !important;
+  color: var(--admin-text-secondary) !important;
+}
+
+html.dark .admin-chip:hover {
+  background-color: var(--admin-surface-hover) !important;
+  color: var(--admin-text-primary) !important;
+}
+
+html.dark .admin-chip-active {
+  background-color: rgba(25, 118, 210, 0.25) !important;
+  border-color: #1976d2 !important;
+  color: var(--admin-text-primary) !important;
+  font-weight: 700;
+}
+
+/* Option Cards (Theme Selection Tiles in Settings) */
+.admin-option-card {
+  background-color: var(--admin-surface);
+  border: 2px solid var(--admin-border);
+}
+
+.admin-option-card.selected {
+  border-color: #1976d2;
+  background-color: rgba(25, 118, 210, 0.06);
+}
+
+html.dark .admin-option-card {
+  background-color: var(--admin-surface) !important;
+  border-color: var(--admin-border) !important;
+}
+
+html.dark .admin-option-card:hover {
+  border-color: #475569 !important;
+}
+
+html.dark .admin-option-card.selected {
+  border-color: #1976d2 !important;
+  background-color: rgba(25, 118, 210, 0.18) !important;
+}
+
+/* Clean Modern Toggle Switches in Dark Mode */
+html.dark input.peer + div {
+  background-color: #202a35 !important;
+  border: 1px solid #354150 !important;
+}
+
+html.dark input.peer:checked + div {
+  background-color: #1976d2 !important;
+  border-color: #1976d2 !important;
+}
+
+/* ==========================================================================
+   Dark Theme Application Shell & Semantic Component Mappings
+   ========================================================================== */
+
+/* App Background & Shell Containers */
+html.dark body,
+html.dark .bg-\[\#eaf3fc\] {
+  background-color: var(--admin-bg) !important;
+  color: var(--admin-text-primary);
+}
+
+html.dark header,
+html.dark header.bg-\[\#eaf3fc\]\/90 {
+  background-color: rgba(17, 22, 29, 0.95) !important;
+  border-color: var(--admin-border) !important;
+}
+
+/* Sidebar Surface */
+html.dark aside.admin-sidebar-surface,
+html.dark aside.bg-\[\#0a192f\] {
+  background-color: var(--admin-sidebar) !important;
+  border-color: var(--admin-border) !important;
+}
+
+/* Primary Content Cards */
+html.dark .bg-white {
+  background-color: var(--admin-surface) !important;
+  border-color: var(--admin-border) !important;
+  color: var(--admin-text-primary);
+}
+
+/* Pale info/glass strips in dark mode */
+html.dark .bg-white\/80,
+html.dark .bg-white\/90 {
+  background-color: rgba(28, 36, 47, 0.9) !important;
+  border-color: var(--admin-border) !important;
+  color: var(--admin-text-secondary) !important;
+}
+
+/* Nested Detail Panels & Elevated Sub-Surfaces */
+html.dark .bg-slate-50,
+html.dark .bg-slate-100,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-100\/70,
+html.dark .bg-slate-100\/80,
+html.dark .bg-\[\#fbfcfd\],
+html.dark .bg-\[\#f0f7ff\],
+html.dark .bg-sky-50\/30,
+html.dark .bg-sky-50\/40,
+html.dark .bg-sky-50\/50,
+html.dark .bg-sky-50\/60,
+html.dark .bg-sky-50\/70,
+html.dark .bg-sky-50\/80 {
+  background-color: var(--admin-surface-elevated) !important;
+  border-color: var(--admin-border) !important;
+}
+
+/* Explicit Dark Background Utilities */
+html.dark .dark\:bg-\[\#1C242F\] {
+  background-color: #1c242f !important;
+}
+html.dark .dark\:bg-\[\#202A35\] {
+  background-color: #202a35 !important;
+}
+html.dark .dark\:bg-\[\#232D39\] {
+  background-color: #232d39 !important;
+}
+
+/* Nested white sub-cards inside dark primary surfaces become elevated surfaces */
+html.dark .bg-white .bg-white:not(button):not(.admin-option-card) {
+  background-color: var(--admin-surface-elevated) !important;
+  border-color: var(--admin-border) !important;
+}
+
+/* Typography Hierarchy in Dark Mode */
+html.dark .text-\[\#0a192f\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: var(--admin-text-primary) !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: var(--admin-text-secondary) !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: var(--admin-text-muted) !important;
+}
+
+/* Accent Links & Action Buttons */
+html.dark a:not(.bg-\[\#1976d2\]),
+html.dark .text-\[\#1976d2\]:not(button.bg-\[\#1976d2\]):not(.bg-\[\#1976d2\]),
+html.dark .hover\:text-blue-800:hover {
+  color: var(--admin-accent) !important;
+}
+
+/* Primary Action Buttons: Maintain solid blue (#1976D2) with crisp white text */
+html.dark button.bg-\[\#1976d2\],
+html.dark .bg-\[\#1976d2\]:not(span.text-white):not(a) {
+  background-color: #1976d2 !important;
+  color: #ffffff !important;
+}
+
+html.dark button.bg-\[\#1976d2\] *,
+html.dark .bg-\[\#1976d2\] * {
+  color: #ffffff !important;
+}
+
+/* Table Header */
+html.dark table thead tr,
+html.dark table thead th,
+html.dark thead tr.bg-slate-50\/75,
+html.dark thead tr.bg-slate-50\/80,
+html.dark thead tr.bg-sky-50\/70 {
+  background-color: var(--admin-table-header) !important;
+  border-color: var(--admin-border) !important;
+  color: var(--admin-text-muted) !important;
+}
+
+/* Table Rows & Dividers */
+html.dark table tbody tr {
+  border-color: var(--admin-border) !important;
+}
+
+/* Table Hover Rows */
+html.dark table tbody tr:hover,
+html.dark tr.hover\:bg-sky-50\/40:hover,
+html.dark tr.hover\:bg-slate-50\/60:hover,
+html.dark tr.hover\:bg-slate-50\/50:hover,
+html.dark [class*="hover:bg-slate-50"]:hover {
+  background-color: var(--admin-surface-hover) !important;
+}
+
+/* Table Selected Rows (Subtle slate #2B3745 with primary readable text) */
+html.dark .selected-row,
+html.dark tr.selected-row,
+html.dark tr.bg-sky-50\/70,
+html.dark tr.bg-sky-50\/80,
+html.dark tr[aria-selected="true"] {
+  background-color: var(--admin-surface-selected) !important;
+  color: var(--admin-text-primary) !important;
+}
+
+html.dark tr.selected-row td,
+html.dark tr.bg-sky-50\/70 td,
+html.dark tr.bg-sky-50\/80 td {
+  color: var(--admin-text-primary) !important;
+}
+
+html.dark tr.selected-row td .text-slate-500,
+html.dark tr.selected-row td .text-slate-400,
+html.dark tr.bg-sky-50\/70 td .text-slate-500,
+html.dark tr.bg-sky-50\/80 td .text-slate-500 {
+  color: var(--admin-text-secondary) !important;
+}
+
+html.dark tr.selected-row td .text-\[\#0a192f\],
+html.dark tr.selected-row td .text-slate-800,
+html.dark tr.bg-sky-50\/70 td .text-\[\#0a192f\],
+html.dark tr.bg-sky-50\/80 td .text-\[\#0a192f\] {
+  color: var(--admin-text-primary) !important;
+}
+
+/* Form Controls (Inputs, Selects, Textareas) */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: var(--admin-surface-elevated) !important;
+  color: var(--admin-text-primary) !important;
+  border-color: var(--admin-border) !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: var(--admin-text-muted) !important;
+}
+
+/* Global Borders & Dividers */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-sky-100,
+html.dark .border-sky-100\/70,
+html.dark .border-sky-100\/80,
+html.dark .border-sky-100\/90,
+html.dark .border-sky-200,
+html.dark .border-slate-200\/60,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-200\/80,
+html.dark .divide-slate-100 > *,
+html.dark .divide-slate-200 > * {
+  border-color: var(--admin-border) !important;
+}
+
+/* ==========================================================================
+   Harmonious Status Badges & Subdued Notices (Enterprise Palette)
+   ========================================================================== */
+
+/* Amber (Warning / Pending Review / Open Dispute) */
+html.dark .bg-amber-50,
+html.dark .bg-amber-100,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/70,
+html.dark .bg-amber-50\/80,
+html.dark .bg-amber-50\/90 {
+  background-color: rgba(216, 183, 122, 0.12) !important;
+  border-color: rgba(216, 183, 122, 0.3) !important;
+  color: #d8b77a !important;
+}
+
+html.dark .bg-amber-50 *,
+html.dark .bg-amber-100 *,
+html.dark .bg-amber-50\/40 *,
+html.dark .bg-amber-50\/70 *,
+html.dark .bg-amber-50\/80 *,
+html.dark .bg-amber-50\/90 * {
+  color: #d8b77a !important;
+}
+
+html.dark .border-amber-100,
+html.dark .border-amber-100\/70,
+html.dark .border-amber-200,
+html.dark .border-amber-200\/90,
+html.dark .border-amber-300 {
+  border-color: rgba(216, 183, 122, 0.3) !important;
+}
+
+html.dark .text-amber-600,
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-amber-950,
+html.dark .text-amber-900\/80,
+html.dark .text-amber-800\/90 {
+  color: #d8b77a !important;
+}
+
+/* Emerald / Green (Success / Verified / Resolved / Active) */
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100,
+html.dark .bg-emerald-50\/40,
+html.dark .bg-emerald-50\/70,
+html.dark .bg-emerald-50\/80 {
+  background-color: rgba(150, 193, 168, 0.12) !important;
+  border-color: rgba(150, 193, 168, 0.3) !important;
+  color: #96c1a8 !important;
+}
+
+html.dark .bg-emerald-50 *,
+html.dark .bg-emerald-100 *,
+html.dark .bg-emerald-50\/70 *,
+html.dark .bg-emerald-50\/80 * {
+  color: #96c1a8 !important;
+}
+
+html.dark .border-emerald-100,
+html.dark .border-emerald-100\/70,
+html.dark .border-emerald-200 {
+  border-color: rgba(150, 193, 168, 0.3) !important;
+}
+
+html.dark .text-emerald-600,
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900,
+html.dark .text-emerald-950,
+html.dark .text-emerald-900\/80 {
+  color: #96c1a8 !important;
+}
+
+/* Red / Rose (Danger / High Urgency / Critical Incident) */
+html.dark .bg-rose-50,
+html.dark .bg-rose-100,
+html.dark .bg-rose-50\/30,
+html.dark .bg-rose-50\/40,
+html.dark .bg-rose-50\/50,
+html.dark .bg-red-50,
+html.dark .bg-red-100 {
+  background-color: rgba(217, 154, 154, 0.12) !important;
+  border-color: rgba(217, 154, 154, 0.3) !important;
+  color: #d99a9a !important;
+}
+
+html.dark .bg-rose-50 *,
+html.dark .bg-rose-100 *,
+html.dark .bg-rose-50\/30 *,
+html.dark .bg-red-50 *,
+html.dark .bg-red-100 * {
+  color: #d99a9a !important;
+}
+
+html.dark .border-rose-100,
+html.dark .border-rose-200,
+html.dark .border-rose-300 {
+  border-color: rgba(217, 154, 154, 0.3) !important;
+}
+
+html.dark .text-rose-600,
+html.dark .text-rose-700,
+html.dark .text-red-600,
+html.dark .text-red-700 {
+  color: #d99a9a !important;
+}
+
+/* Sky / Blue Badges & Info Notices */
+html.dark span.bg-sky-50,
+html.dark span.bg-sky-100,
+html.dark span.bg-blue-50,
+html.dark span.bg-blue-100,
+html.dark div.bg-sky-50:not(button):not(td):not([class*="bg-sky-50/70"]),
+html.dark div.bg-blue-50 {
+  background-color: rgba(136, 175, 214, 0.12) !important;
+  border-color: rgba(136, 175, 214, 0.3) !important;
+  color: #88afd6 !important;
+}
+
+html.dark .text-sky-600,
+html.dark .text-sky-700,
+html.dark .text-sky-800,
+html.dark .text-sky-900,
+html.dark .text-sky-800\/90,
+html.dark .text-blue-700 {
+  color: #88afd6 !important;
+}
+
+/* Blue 50/20 & Blue 50 Tinted Panels in Dark Mode */
+html.dark .bg-blue-50\/20,
+html.dark .bg-blue-50 {
+  background-color: rgba(25, 118, 210, 0.15) !important;
+  border-color: rgba(25, 118, 210, 0.35) !important;
+}
+
+html.dark .bg-blue-50\/80 {
+  background-color: var(--admin-surface-selected) !important;
+  border-color: var(--admin-border) !important;
+}
+
+/* Purple / Indigo Badges */
+html.dark .bg-purple-50,
+html.dark .bg-purple-100,
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100 {
+  background-color: rgba(168, 130, 214, 0.12) !important;
+  border-color: rgba(168, 130, 214, 0.3) !important;
+  color: #c4b5fd !important;
+}
+
+/* Progress Bar Containers */
+html.dark .bg-sky-100,
+html.dark .bg-sky-100\/70 {
+  background-color: #202a35 !important;
+}
+
+/* Backdrop Overlay */
+html.dark [data-testid="sidebar-backdrop"] {
+  background-color: rgba(0, 0, 0, 0.7) !important;
+}
+
+/* ==========================================================================
+   Accessibility: Reduced Motion Mode
+   ========================================================================== */
+
+html.reduced-motion *,
+html.reduced-motion *::before,
+html.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

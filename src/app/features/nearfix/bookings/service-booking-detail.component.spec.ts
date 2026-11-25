@@ -95,4 +95,53 @@ describe('ServiceBookingDetailComponent', () => {
       'Record of customer approval. Does not imply payment settlement.'
     );
   });
+
+  it('should format summary card to wrap values without truncate ellipses and maintain responsive grid classes', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const summarySection = compiled.querySelector('section[aria-label="Booking Summary"]');
+    expect(summarySection).not.toBeNull();
+
+    // Verify summary container does not cause overflow
+    expect(summarySection?.classList.contains('w-full')).toBe(true);
+    expect(summarySection?.classList.contains('min-w-0')).toBe(true);
+
+    // Verify responsive grid configuration: fewer columns on tablet/mobile and 5 on desktop
+    const gridEl = summarySection?.querySelector('.grid');
+    expect(gridEl).not.toBeNull();
+    expect(gridEl?.classList.contains('grid-cols-1')).toBe(true);
+    expect(gridEl?.classList.contains('sm:grid-cols-2')).toBe(true);
+    expect(gridEl?.classList.contains('md:grid-cols-3')).toBe(true);
+    expect(gridEl?.classList.contains('xl:grid-cols-5')).toBe(true);
+
+    // Ensure none of the summary values have truncate (which forces ellipses)
+    const summaryTextValues = summarySection?.querySelectorAll('span.break-words');
+    expect(summaryTextValues?.length).toBeGreaterThanOrEqual(4);
+    summaryTextValues?.forEach((el) => {
+      expect(el.classList.contains('truncate')).toBe(false);
+    });
+
+    // Ensure status badge is readable with whitespace-nowrap
+    const statusBadge = summarySection?.querySelector('span.bg-\\[\\#1976d2\\]');
+    expect(statusBadge?.classList.contains('whitespace-nowrap')).toBe(true);
+  });
+
+  it('should maintain responsive layout for details grid, status pill, and provider id', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const summarySection = compiled.querySelector('section[aria-label="Booking Summary"]');
+    expect(summarySection).not.toBeNull();
+
+    // Check status pill container responsive column spans
+    const statusContainer = summarySection?.querySelector('.sm\\:col-span-2');
+    expect(statusContainer).not.toBeNull();
+    expect(statusContainer?.classList.contains('md:col-span-1')).toBe(true);
+    expect(statusContainer?.classList.contains('xl:col-span-1')).toBe(true);
+
+    // Check provider id whitespace handling
+    const providerSpan = summarySection?.querySelector('span.whitespace-nowrap');
+    expect(providerSpan?.textContent).toContain('(SP-2031)');
+
+    // Verify main content two-column responsive grid (Itemized Quote & Timeline)
+    const detailsGrid = compiled.querySelector('.grid.grid-cols-1.lg\\:grid-cols-2');
+    expect(detailsGrid).not.toBeNull();
+  });
 });

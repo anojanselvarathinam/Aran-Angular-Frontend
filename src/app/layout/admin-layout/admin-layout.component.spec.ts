@@ -123,7 +123,7 @@ describe('AdminLayoutComponent', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('should render Dashboard, Service Bookings, Service Providers, Service Categories, Payments, Ratings & Reviews, Users & Approvals, SOS Monitoring, Relief Requests, Disaster Alerts, Donors & Volunteers, and Shelters & Inventory navigation links in sidebar', () => {
+  it('should render Dashboard, Service Bookings, Service Providers, Service Categories, Payments, Ratings & Reviews, Users & Approvals, Complaints & Disputes, Reports & Analytics, Settings & Audit Logs, SOS Monitoring, Relief Requests, Disaster Alerts, Donors & Volunteers, and Shelters & Inventory navigation links in sidebar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('app-sidebar a'));
     const linkTexts = links.map((l) => l.textContent?.trim());
@@ -134,12 +134,23 @@ describe('AdminLayoutComponent', () => {
     expect(linkTexts).toContain('Payments');
     expect(linkTexts).toContain('Ratings & Reviews');
     expect(linkTexts).toContain('Users & Approvals');
+    expect(linkTexts).toContain('Complaints & Disputes');
+    expect(linkTexts).toContain('Reports & Analytics');
+    expect(linkTexts).toContain('Settings & Audit Logs');
     expect(linkTexts).toContain('SOS Monitoring');
     expect(linkTexts).toContain('Relief Requests');
     expect(linkTexts).toContain('Disaster Alerts');
     expect(linkTexts).toContain('Donors & Volunteers');
     expect(linkTexts).toContain('Shelters & Inventory');
+    expect(linkTexts.some((l) => l?.includes('Notifications'))).toBe(true);
     expect(linkTexts).not.toContain('Payments & Commissions');
+  });
+
+  it('should render header notification bell linking to notifications screen', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const bellLink = compiled.querySelector('[data-testid="header-notification-bell"]') as HTMLAnchorElement;
+    expect(bellLink).not.toBeNull();
+    expect(bellLink.getAttribute('href')).toContain('/admin-preview/administration/notifications');
   });
 
   it('should configure desktop sidebar as sticky and full viewport height at the xl (1280px) breakpoint', () => {

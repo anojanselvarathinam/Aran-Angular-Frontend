@@ -183,8 +183,15 @@ export class SosMonitoringComponent {
     return list;
   });
 
-  // Selected incident for detail inspection panel
+  // Master-Detail view state: true = full-page detail view, false = list view
+  readonly isDetailView = signal<boolean>(false);
+  // Alias for backward compatibility with existing tests
+  readonly isDetailDialogOpen = computed(() => this.isDetailView());
+
   readonly selectedIncidentId = signal<string>('SOS-1045');
+
+  private lastTriggerElement: HTMLElement | null = null;
+  private savedScrollPosition = 0;
 
   readonly selectedIncident = computed(() => {
     const list = this.filteredIncidents();
@@ -196,8 +203,86 @@ export class SosMonitoringComponent {
     return list.length > 0 ? list[0] : null;
   });
 
-  selectIncident(id: string): void {
+  // Neighboring record navigation helpers respecting current filtered results
+  readonly currentRecordIndex = computed(() => {
+    const list = this.filteredIncidents();
+    const current = this.selectedIncident();
+    if (!current) return -1;
+    return list.findIndex((i) => i.id === current.id);
+  });
+
+  readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
+  readonly canNavigateNext = computed(() => {
+    const idx = this.currentRecordIndex();
+    return idx >= 0 && idx < this.filteredIncidents().length - 1;
+  });
+
+  // Open full-page details view for selected incident
+  openDetails(id: string, triggerElement?: HTMLElement): void {
     this.selectedIncidentId.set(id);
+    this.isDetailView.set(true);
+    if (triggerElement) {
+      this.lastTriggerElement = triggerElement;
+    } else if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      this.lastTriggerElement = document.activeElement;
+    }
+    if (typeof window !== 'undefined') {
+      this.savedScrollPosition = window.scrollY;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    setTimeout(() => {
+      const heading = document.getElementById('details-heading');
+      if (heading) {
+        heading.focus();
+      }
+    }, 0);
+  }
+
+  // Keep selectIncident backwards-compatible with row click and existing tests
+  selectIncident(id: string): void {
+    this.openDetails(id);
+  }
+
+  // Return to list view and restore scroll & focus
+  backToList(): void {
+    this.isDetailView.set(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
+    }
+    if (this.lastTriggerElement && typeof this.lastTriggerElement.focus === 'function') {
+      setTimeout(() => {
+        this.lastTriggerElement?.focus();
+      }, 0);
+    }
+  }
+
+  // Backward-compatible alias
+  closeDetails(): void {
+    this.backToList();
+  }
+
+  // Navigate to previous record in current filtered results
+  selectPrevious(): void {
+    const idx = this.currentRecordIndex();
+    const list = this.filteredIncidents();
+    if (idx > 0) {
+      this.selectedIncidentId.set(list[idx - 1].id);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+  }
+
+  // Navigate to next record in current filtered results
+  selectNext(): void {
+    const idx = this.currentRecordIndex();
+    const list = this.filteredIncidents();
+    if (idx >= 0 && idx < list.length - 1) {
+      this.selectedIncidentId.set(list[idx + 1].id);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
   }
 
   onSearch(event: Event): void {

@@ -135,6 +135,8 @@ describe('UsersApprovalsComponent', () => {
   });
 
   it('should display the professional credentials notice pointing to the Service Providers screen', () => {
+    component.selectAccount('ACC-1021');
+    fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Professional Credentials Notice');
     expect(compiled.textContent).toContain('Service Providers');

@@ -1,11 +1,4 @@
 <div class="space-y-6 relative w-full min-w-0 antialiased">
-  <!-- Decorative Background Wave across top-right -->
-  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0" aria-hidden="true">
-    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
-      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd" opacity="0.4" />
-      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8" opacity="0.25" />
-    </svg>
-  </div>
 
   <!-- Page Header -->
   <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
@@ -213,7 +206,7 @@
             <tr
               *ngFor="let item of filteredComplaints()"
               (click)="selectComplaint(item.id)"
-              class="cursor-pointer transition hover:bg-sky-50/40"
+              class="cursor-pointer hover:bg-sky-50/40"
               [class.bg-sky-50/70]="selectedComplaint()?.id === item.id"
               [class.selected-row]="selectedComplaint()?.id === item.id"
               [attr.data-testid]="'complaint-row-' + item.id"
@@ -422,35 +415,35 @@
 
           <!-- Verified Administrative Finding -->
           <div class="p-3.5 rounded-xl bg-sky-50/40 dark:bg-[#232D39] border border-sky-100/80 dark:border-[#354150] space-y-1.5" data-testid="finding-section">
-            <div class="flex items-center gap-1.5 text-xs font-bold text-sky-800">
-              <svg class="w-4 h-4 text-[#1976d2] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-sky-800 dark:text-[#88AFD6]">
+              <svg class="w-4 h-4 text-[#1976d2] dark:text-[#88AFD6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
               <span>Technical &amp; Administrative Finding</span>
             </div>
-            <p *ngIf="selectedComplaint()!.verifiedFinding" class="text-xs text-slate-700 leading-relaxed font-medium">
+            <p *ngIf="selectedComplaint()!.verifiedFinding" class="text-xs text-slate-700 dark:text-[#EDF0F4] leading-relaxed font-medium">
               {{ selectedComplaint()!.verifiedFinding }}
             </p>
-            <p *ngIf="!selectedComplaint()!.verifiedFinding" class="text-xs text-slate-500 italic">
+            <p *ngIf="!selectedComplaint()!.verifiedFinding" class="text-xs text-slate-500 dark:text-[#B5C0CD] italic">
               Pending administrative review. No verified findings established yet.
             </p>
           </div>
         </div>
 
         <!-- Read-only Financial Adjustments Notice -->
-        <div class="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200 dark:border-[#354150] text-[11px] text-slate-600 flex items-start gap-2">
-          <svg class="w-4 h-4 text-slate-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <div class="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200 dark:border-[#354150] text-[11px] text-slate-600 dark:text-[#B5C0CD] flex items-start gap-2">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#88AFD6] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <div>
-            <span class="font-semibold text-slate-700">Financial Disclaimer:</span>
+            <span class="font-semibold text-slate-700 dark:text-[#EDF0F4]">Financial Disclaimer:</span>
             Refunds, payout releases, and commission adjustments are disabled in preview mode. Financial adjustments require administrative coordinator authorization.
           </div>
         </div>
 
         <!-- Synthetic Review History / Audit Trail -->
         <div class="mt-4 space-y-2.5">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] block">
             Review Activity &amp; Audit Trail
           </span>
           <div class="space-y-2">
@@ -459,10 +452,10 @@
               class="p-2.5 rounded-lg bg-slate-50/70 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] text-xs space-y-1"
             >
               <div class="flex items-center justify-between text-[11px]">
-                <span class="font-semibold text-slate-600 font-mono">{{ entry.reviewerId }}</span>
-                <span class="text-slate-400">{{ entry.timestamp }}</span>
+                <span class="font-semibold text-slate-600 dark:text-[#88AFD6] font-mono">{{ entry.reviewerId }}</span>
+                <span class="text-slate-400 dark:text-[#98A6B6]">{{ entry.timestamp }}</span>
               </div>
-              <p class="text-slate-600">{{ entry.actionNote }}</p>
+              <p class="text-slate-600 dark:text-[#EDF0F4]">{{ entry.actionNote }}</p>
             </div>
           </div>
         </div>

@@ -1,11 +1,4 @@
 <div class="space-y-6 relative w-full min-w-0 antialiased">
-  <!-- Decorative Background Wave across top-right -->
-  <div class="hidden md:block absolute -top-4 right-0 w-80 h-32 pointer-events-none overflow-hidden opacity-60 z-0" aria-hidden="true">
-    <svg viewBox="0 0 320 120" class="w-full h-full" fill="none">
-      <path d="M0 60 C 80 40, 160 90, 240 50 C 280 35, 305 55, 320 50 L 320 120 L 0 120 Z" fill="#bae6fd" opacity="0.4" />
-      <path d="M40 75 C 110 55, 190 95, 260 70 C 290 60, 310 75, 320 70 L 320 120 L 40 120 Z" fill="#38bdf8" opacity="0.25" />
-    </svg>
-  </div>
 
   <!-- Page Header -->
   <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
@@ -33,15 +26,15 @@
   </div>
 
   <!-- Primary Tab Switcher -->
-  <div class="relative z-10 flex items-center border-b border-slate-200 gap-4" role="tablist">
+  <div class="relative z-10 flex items-center border-b border-slate-200 dark:border-[#354150] gap-4" role="tablist">
     <button
       type="button"
       role="tab"
       [attr.aria-selected]="activeTab() === 'donations'"
       (click)="setTab('donations')"
       data-testid="tab-donations"
-      class="pb-3 px-1 text-sm font-bold border-b-2 transition duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-400 rounded-t"
-      [ngClass]="activeTab() === 'donations' ? 'border-[#1976d2] text-[#1976d2]' : 'border-transparent text-slate-500 hover:text-slate-800'"
+      class="pb-3 px-1 text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t"
+      [ngClass]="activeTab() === 'donations' ? 'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]' : 'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-800 dark:hover:text-[#EDF0F4]'"
     >
       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
@@ -49,7 +42,7 @@
       <span>Donation Offers</span>
       <span
         class="text-xs px-2 py-0.5 rounded-full font-semibold"
-        [ngClass]="activeTab() === 'donations' ? 'bg-sky-100 text-[#1976d2]' : 'bg-slate-100 text-slate-600'"
+        [ngClass]="activeTab() === 'donations' ? 'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]'"
       >
         {{ totalDonationsCount() }}
       </span>
@@ -61,8 +54,8 @@
       [attr.aria-selected]="activeTab() === 'volunteers'"
       (click)="setTab('volunteers')"
       data-testid="tab-volunteers"
-      class="pb-3 px-1 text-sm font-bold border-b-2 transition duration-150 flex items-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-400 rounded-t"
-      [ngClass]="activeTab() === 'volunteers' ? 'border-[#1976d2] text-[#1976d2]' : 'border-transparent text-slate-500 hover:text-slate-800'"
+      class="pb-3 px-1 text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t"
+      [ngClass]="activeTab() === 'volunteers' ? 'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]' : 'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-800 dark:hover:text-[#EDF0F4]'"
     >
       <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -70,7 +63,7 @@
       <span>Volunteer Assignments</span>
       <span
         class="text-xs px-2 py-0.5 rounded-full font-semibold"
-        [ngClass]="activeTab() === 'volunteers' ? 'bg-sky-100 text-[#1976d2]' : 'bg-slate-100 text-slate-600'"
+        [ngClass]="activeTab() === 'volunteers' ? 'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]'"
       >
         {{ totalAssignmentsCount() }}
       </span>
@@ -216,8 +209,8 @@
               <tr
                 *ngFor="let offer of filteredDonations()"
                 (click)="selectDonation(offer.id)"
-                class="hover:bg-sky-50/40 transition cursor-pointer"
-                [ngClass]="selectedDonationId() === offer.id ? 'bg-sky-50/70 border-l-4 border-l-[#1976d2] selected-row' : ''"
+                class="hover:bg-sky-50/40 cursor-pointer"
+                [ngClass]="selectedDonationId() === offer.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
               >
                 <!-- ID -->
                 <td class="px-4 py-3 font-semibold text-[#0a192f] whitespace-nowrap">
@@ -562,8 +555,8 @@
               <tr
                 *ngFor="let assignment of filteredAssignments()"
                 (click)="selectAssignment(assignment.id)"
-                class="hover:bg-sky-50/40 transition cursor-pointer"
-                [ngClass]="selectedAssignmentId() === assignment.id ? 'bg-sky-50/70 border-l-4 border-l-[#1976d2] selected-row' : ''"
+                class="hover:bg-sky-50/40 cursor-pointer"
+                [ngClass]="selectedAssignmentId() === assignment.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
               >
                 <!-- Assignment ID -->
                 <td class="px-4 py-3 font-semibold text-[#0a192f] whitespace-nowrap">
@@ -674,25 +667,25 @@
 
           <!-- 5-Stage Progression Stepper -->
           <div class="space-y-3" data-testid="stage-stepper">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Progression Stepper</h4>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Progression Stepper</h4>
 
             <div class="space-y-2">
               <div
                 *ngFor="let stage of workflowStages; let idx = index"
-                class="flex items-center gap-3 p-2 rounded-lg transition"
+                class="flex items-center gap-3 p-2 rounded-lg"
                 [ngClass]="{
-                  'bg-emerald-50/80 border border-emerald-200 text-emerald-900': isStageCompleted(asg.currentStage, stage),
-                  'bg-blue-50/80 border border-[#1976d2]/30 text-[#0a192f] font-bold': asg.currentStage === stage,
-                  'bg-slate-50/50 border border-slate-100 text-slate-400': !isStageCompletedOrActive(asg.currentStage, stage)
+                  'bg-emerald-50/80 dark:bg-[#1C242F] border border-emerald-200 dark:border-emerald-800/40 text-emerald-900 dark:text-[#96C1A8]': isStageCompleted(asg.currentStage, stage),
+                  'bg-blue-50/80 dark:bg-[#2B3745] border border-[#1976d2]/30 dark:border-[#354150] text-[#0a192f] dark:text-[#EDF0F4] font-bold': asg.currentStage === stage,
+                  'bg-slate-50/50 dark:bg-[#1C242F] border border-slate-100 dark:border-[#354150] text-slate-400 dark:text-[#98A6B6]': !isStageCompletedOrActive(asg.currentStage, stage)
                 }"
               >
                 <!-- Indicator Circle -->
                 <div
                   class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                   [ngClass]="{
-                    'bg-emerald-600 text-white': isStageCompleted(asg.currentStage, stage),
-                    'bg-[#1976d2] text-white': asg.currentStage === stage,
-                    'bg-slate-200 text-slate-500': !isStageCompletedOrActive(asg.currentStage, stage)
+                    'bg-emerald-600 text-white dark:bg-[#1C242F] dark:text-[#96C1A8] dark:border dark:border-emerald-600/60': isStageCompleted(asg.currentStage, stage),
+                    'bg-[#1976d2] text-white dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#88AFD6]/60': asg.currentStage === stage,
+                    'bg-slate-200 text-slate-500 dark:bg-[#232D39] dark:text-[#98A6B6]': !isStageCompletedOrActive(asg.currentStage, stage)
                   }"
                 >
                   <svg *ngIf="isStageCompleted(asg.currentStage, stage)" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -704,7 +697,7 @@
                 <!-- Label -->
                 <div class="flex-1 text-xs">
                   <span>{{ stage }}</span>
-                  <span *ngIf="asg.currentStage === stage" class="ml-1.5 text-[10px] text-[#1976d2] font-semibold uppercase">
+                  <span *ngIf="asg.currentStage === stage" class="ml-1.5 text-[10px] text-[#1976d2] dark:text-[#88AFD6] font-semibold uppercase">
                     (Current Stage)
                   </span>
                 </div>

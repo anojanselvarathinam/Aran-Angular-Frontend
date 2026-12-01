@@ -145,6 +145,20 @@ describe('HeaderComponent', () => {
       component.onGlobalKeydown(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
       expect(component.isSearchOpen()).toBe(true);
     });
+
+    it('should apply refined desktop and tablet dimensions to the search bar and dropdown container', () => {
+      const container = fixture.nativeElement.querySelector('[data-testid="header-search-container"]') as HTMLElement;
+      const input = fixture.nativeElement.querySelector('[data-testid="header-search-input"]') as HTMLInputElement;
+      const icon = container.querySelector('svg') as SVGElement;
+
+      expect(container.className).toContain('md:max-w-[440px]');
+      expect(container.className).toContain('lg:max-w-[480px]');
+      expect(container.className).toContain('min-[1440px]:max-w-[580px]');
+      expect(input.className).toContain('h-[42px]');
+      expect(input.className).toContain('text-sm');
+      expect(icon.getAttribute('class')).toContain('w-[18px]');
+      expect(icon.getAttribute('class')).toContain('h-[18px]');
+    });
   });
 
   describe('Contextual Date Filter', () => {
@@ -201,6 +215,21 @@ describe('HeaderComponent', () => {
       const bell = fixture.nativeElement.querySelector('[data-testid="header-notification-bell"]') as HTMLAnchorElement;
       expect(bell.getAttribute('href') || bell.getAttribute('ng-reflect-router-link')).toContain('notifications');
     });
+
+    it('should synchronize unread count on read changes while ignoring importance changes', () => {
+      const initialUnread = notificationService.unreadCount();
+      notificationService.markAsImportant('NF-103');
+      fixture.detectChanges();
+      expect(component.unreadCount()).toBe(initialUnread);
+
+      notificationService.markAsRead('NF-101');
+      fixture.detectChanges();
+      expect(component.unreadCount()).toBe(initialUnread - 1);
+      const badge = fixture.nativeElement.querySelector('[data-testid="header-unread-badge"]') as HTMLElement;
+      expect(badge?.textContent?.trim()).toBe((initialUnread - 1).toString());
+
+      notificationService.resetDemoNotifications();
+    });
   });
 
   describe('Administrator Profile Dropdown', () => {
@@ -224,13 +253,30 @@ describe('HeaderComponent', () => {
       expect(menu.textContent).toContain('admin@olympus.local');
     });
 
-    it('should provide options for Account Settings, Appearance, and Demo Sign Out', () => {
+    it('should provide options for Settings & Preferences and Demo Sign Out without Account Settings', () => {
       component.isProfileMenuOpen.set(true);
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('[data-testid="profile-menu-settings"]')).not.toBeNull();
-      expect(fixture.nativeElement.querySelector('[data-testid="profile-menu-appearance"]')).not.toBeNull();
+      const settingsLink = fixture.nativeElement.querySelector('[data-testid="profile-menu-settings"]') as HTMLAnchorElement;
+      expect(settingsLink).not.toBeNull();
+      expect(settingsLink.textContent?.trim()).toBe('Settings & Preferences');
+      expect(fixture.nativeElement.querySelector('[data-testid="profile-menu-appearance"]')).toBeNull();
+      expect(fixture.nativeElement.textContent).not.toContain('Account Settings');
       expect(fixture.nativeElement.querySelector('[data-testid="profile-menu-signout"]')).not.toBeNull();
+    });
+
+    it('should open General & Appearance tab when Settings & Preferences is clicked', async () => {
+      component.isProfileMenuOpen.set(true);
+      fixture.detectChanges();
+
+      const settingsLink = fixture.nativeElement.querySelector('[data-testid="profile-menu-settings"]') as HTMLAnchorElement;
+      settingsLink.click();
+      await fixture.whenStable();
+
+      expect(component.isProfileMenuOpen()).toBe(false);
+      expect(themeService.requestedSettingsTab()?.tab).toBe('appearance');
+      expect(router.url).toContain('/admin-preview/administration/settings-audit-logs');
+      expect(router.url).toContain('tab=appearance');
     });
 
     it('should close profile menu on Escape key', () => {
@@ -248,6 +294,37 @@ describe('HeaderComponent', () => {
       expect(navigateSpy).toHaveBeenCalledWith(['/login']);
       expect(localStorage.getItem('aran_admin_theme')).toBe('dark');
       expect(component.isProfileMenuOpen()).toBe(false);
+    });
+  });
+
+  describe('Compact Header Responsive Branding', () => {
+    it('should render Light and Dark mode logo variants with transparent Dark Mode styling and responsive dimensions', () => {
+      const logoContainer = fixture.nativeElement.querySelector('[data-testid="header-logo"]') as HTMLElement;
+      expect(logoContainer).not.toBeNull();
+      expect(logoContainer.className).toContain('w-8');
+      expect(logoContainer.className).toContain('h-8');
+      expect(logoContainer.className).toContain('lg:w-9');
+      expect(logoContainer.className).toContain('lg:h-9');
+      expect(logoContainer.className).toContain('bg-white');
+      expect(logoContainer.className).toContain('dark:bg-transparent');
+      expect(logoContainer.className).toContain('dark:p-0');
+      expect(logoContainer.className).toContain('dark:border-0');
+      expect(logoContainer.className).toContain('dark:shadow-none');
+
+      const imgs = Array.from(logoContainer.querySelectorAll('img')) as HTMLImageElement[];
+      expect(imgs.length).toBe(2);
+
+      const lightImg = imgs.find((img) => img.getAttribute('src') === 'images/olympus-logo.jpg');
+      const darkImg = imgs.find((img) => img.getAttribute('src') === 'images/olympus-logo-dark.png');
+
+      expect(lightImg).toBeTruthy();
+      expect(lightImg?.className).toContain('dark:hidden');
+      expect(lightImg?.className).toContain('object-contain');
+
+      expect(darkImg).toBeTruthy();
+      expect(darkImg?.className).toContain('hidden');
+      expect(darkImg?.className).toContain('dark:block');
+      expect(darkImg?.className).toContain('object-contain');
     });
   });
 });

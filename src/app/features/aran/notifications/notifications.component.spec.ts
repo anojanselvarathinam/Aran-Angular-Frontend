@@ -72,8 +72,23 @@ describe('NotificationsComponent', () => {
     expect(highEl?.textContent?.trim()).toBe(component.highPriorityCount().toString());
   });
 
-  // 4. Category Filters
-  it('should filter notifications by category (NearFix, RescueLink LK, Platform)', () => {
+  // 4. Category Filters (All, NearFix, RescueLink LK) & Removed Controls
+  it('should remove Platform tab, Mark Visible as Read button, and Mark as unread actions while keeping Platform items under All', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[data-testid="tab-category-all"]')).not.toBeNull();
+    expect(compiled.querySelector('[data-testid="tab-category-nearfix"]')).not.toBeNull();
+    expect(compiled.querySelector('[data-testid="tab-category-rescuelink"]')).not.toBeNull();
+    expect(compiled.querySelector('[data-testid="tab-category-platform"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="mark-all-visible-read-btn"]')).toBeNull();
+    expect(compiled.textContent).not.toContain('Mark as unread');
+
+    // Platform items remain accessible under All
+    expect(component.filteredNotifications().length).toBe(12);
+    expect(component.filteredNotifications().some((n) => n.category === 'Platform')).toBe(true);
+    expect(compiled.querySelector('[data-testid="notification-row-PL-301"]')).not.toBeNull();
+  });
+
+  it('should filter notifications by NearFix and RescueLink LK categories', () => {
     // Select NearFix
     component.setCategory('NearFix');
     fixture.detectChanges();
@@ -86,13 +101,7 @@ describe('NotificationsComponent', () => {
     expect(component.filteredNotifications().every((n) => n.category === 'RescueLink LK')).toBe(true);
     expect(component.filteredNotifications().length).toBe(5);
 
-    // Select Platform
-    component.setCategory('Platform');
-    fixture.detectChanges();
-    expect(component.filteredNotifications().every((n) => n.category === 'Platform')).toBe(true);
-    expect(component.filteredNotifications().length).toBe(3);
-
-    // Back to All
+    // Back to All (includes Platform)
     component.setCategory('all');
     fixture.detectChanges();
     expect(component.filteredNotifications().length).toBe(12);
@@ -104,52 +113,86 @@ describe('NotificationsComponent', () => {
     expect(compiled.querySelector('[data-testid="filter-priority-all"]')).toBeNull();
   });
 
-  // 7. Mark as Read and Toggle Status
-  it('should mark an unread notification as read and update summary counts', () => {
+  // 7. Mark as Read, Mark as Important, Remove Importance & Ordering
+  it('should mark an unread notification as read, update counts, and then allow marking and removing importance', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
     const unreadBefore = component.unreadCount();
-    const targetItem = component.notificationService.notifications().find((n) => !n.isRead);
-    expect(targetItem).toBeTruthy();
+    const reviewBefore = component.requiresReviewCount();
+    const highBefore = component.highPriorityCount();
 
-    if (targetItem) {
-      component.markAsRead(targetItem.id);
-      fixture.detectChanges();
+    const markReadBtn = compiled.querySelector('[data-testid="mark-read-btn-NF-101"]') as HTMLButtonElement;
+    expect(markReadBtn).not.toBeNull();
+    expect(compiled.querySelector('[data-testid="mark-important-btn-NF-101"]')).toBeNull();
 
-      const updated = component.notificationService.notifications().find((n) => n.id === targetItem.id);
-      expect(updated?.isRead).toBe(true);
-      expect(component.unreadCount()).toBe(unreadBefore - 1);
-    }
-  });
-
-  it('should toggle read status when toggle button is clicked', () => {
-    const item = component.filteredNotifications()[0];
-    const initialStatus = item.isRead;
-
-    component.toggleReadStatus(item.id);
+    markReadBtn.click();
     fixture.detectChanges();
 
-    const toggled = component.notificationService.notifications().find((n) => n.id === item.id);
-    expect(toggled?.isRead).toBe(!initialStatus);
+    expect(component.unreadCount()).toBe(unreadBefore - 1);
+    expect(compiled.querySelector('[data-testid="mark-read-btn-NF-101"]')).toBeNull();
+    expect(compiled.textContent).not.toContain('Mark as unread');
+
+    // Now read: Mark as important is shown
+    const markImportantBtn = compiled.querySelector('[data-testid="mark-important-btn-NF-101"]') as HTMLButtonElement;
+    expect(markImportantBtn).not.toBeNull();
+    markImportantBtn.click();
+    fixture.detectChanges();
+
+    // Unread, requiresReview, and highPriority remain unchanged by importance toggle
+    expect(component.unreadCount()).toBe(unreadBefore - 1);
+    expect(component.requiresReviewCount()).toBe(reviewBefore);
+    expect(component.highPriorityCount()).toBe(highBefore);
+
+    const nf101Row = compiled.querySelector('[data-testid="notification-row-NF-101"]') as HTMLElement;
+    expect(nf101Row.classList.contains('admin-notification-important')).toBe(true);
+    expect(compiled.querySelector('[data-testid="important-badge-NF-101"]')?.textContent?.trim()).toBe('Important');
+
+    // Remove importance
+    const removeImportantBtn = compiled.querySelector('[data-testid="remove-importance-btn-NF-101"]') as HTMLButtonElement;
+    expect(removeImportantBtn).not.toBeNull();
+    removeImportantBtn.click();
+    fixture.detectChanges();
+
+    expect(nf101Row.classList.contains('admin-notification-important')).toBe(false);
+    expect(compiled.querySelector('[data-testid="important-badge-NF-101"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="mark-important-btn-NF-101"]')).not.toBeNull();
   });
 
-  // 8. Mark Visible as Read
-  it('should mark all visible notifications as read when action button is triggered', () => {
-    // Filter to NearFix category
+  it('should place important notifications at the top within each filter and restore original order when removed', () => {
+    const originalIds = component.filteredNotifications().map((n) => n.id);
+    const nf103Idx = originalIds.indexOf('NF-103');
+    const pl303Idx = originalIds.indexOf('PL-303');
+    expect(nf103Idx).toBeGreaterThan(0);
+    expect(pl303Idx).toBeGreaterThan(nf103Idx);
+
+    component.markAsImportant('PL-303');
+    component.markAsImportant('NF-103');
+    fixture.detectChanges();
+
+    // Both important items appear first, preserving original relative order (NF-103 before PL-303)
+    const orderedIds = component.filteredNotifications().map((n) => n.id);
+    expect(orderedIds.slice(0, 2)).toEqual(['NF-103', 'PL-303']);
+    expect(orderedIds.length).toBe(12);
+
+    // Preserve importance and ordering across filter changes
     component.setCategory('NearFix');
     fixture.detectChanges();
+    expect(component.filteredNotifications()[0].id).toBe('NF-103');
+    expect(component.filteredNotifications().length).toBe(4);
 
-    const nearfixUnreadBefore = component.visibleUnreadCount();
-    expect(nearfixUnreadBefore).toBeGreaterThan(0);
-
-    component.markAllVisibleAsRead();
+    component.setCategory('all');
     fixture.detectChanges();
+    expect(component.filteredNotifications().slice(0, 2).map((n) => n.id)).toEqual(['NF-103', 'PL-303']);
 
-    expect(component.visibleUnreadCount()).toBe(0);
-    expect(component.filteredNotifications().every((n) => n.isRead)).toBe(true);
+    // Removing importance restores original position
+    component.removeImportance('NF-103');
+    component.removeImportance('PL-303');
+    fixture.detectChanges();
+    expect(component.filteredNotifications().map((n) => n.id)).toEqual(originalIds);
   });
 
   // 9. Empty State
   it('should display the empty state message and button when no records are available', () => {
-    component.setCategory('Platform');
+    component.setCategory('NearFix');
     component.notificationService.notifications.set([]);
     fixture.detectChanges();
 

@@ -138,4 +138,53 @@ describe('ThemeSettingsService', () => {
     const stored = JSON.parse(localStorage.getItem(service.NOTIF_KEY) || '{}');
     expect(stored.nearfixNewBooking).toBe(false);
   });
+
+  it('should save and apply contact and report masking preferences', () => {
+    expect(service.maskContactValue('Report #412')).toBe('Report #412');
+    expect(service.maskReportValue('ADM-04')).toBe('ADM-04');
+
+    const saved = service.savePrivacyPreferences({
+      privacyMode: true,
+      maskContactInfo: true,
+      maskReportSensitiveInfo: true,
+    });
+    expect(saved).toBe(true);
+    expect(service.maskPrivateValue('Donor #2041')).toBe('••••••');
+    expect(service.maskContactValue('Report #412')).toBe('••••••');
+    expect(service.maskReportValue('ADM-04')).toBe('••••••');
+  });
+
+  it('should export allowlisted preferences with schema version and reject invalid or unsafe imports', () => {
+    localStorage.setItem('auth_token', 'secret-token');
+    service.setTheme('dark');
+    service.savePrivacyPreferences({
+      privacyMode: false,
+      maskContactInfo: true,
+      maskReportSensitiveInfo: false,
+    });
+
+    const json = service.exportPreferencesJson();
+    expect(json).not.toContain('secret-token');
+    const parsed = JSON.parse(json);
+    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.preferences.theme).toBe('dark');
+    expect(parsed.preferences.privacy.maskContactInfo).toBe(true);
+
+    // Valid import passes validation and applies
+    const valid = service.validateImportedPreferences(json);
+    expect(valid.valid).toBe(true);
+
+    // Rejects wrong schemaVersion
+    const badSchema = service.validateImportedPreferences(JSON.stringify({ ...parsed, schemaVersion: 99 }));
+    expect(badSchema.valid).toBe(false);
+
+    // Rejects unknown/role escalation fields
+    const badRole = service.validateImportedPreferences(
+      JSON.stringify({ ...parsed, role: 'super_admin' }),
+    );
+    expect(badRole.valid).toBe(false);
+
+    // Rejects HTML / malformed JSON
+    expect(service.validateImportedPreferences('<html><body>bad</body></html>').valid).toBe(false);
+  });
 });

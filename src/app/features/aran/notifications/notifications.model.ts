@@ -1,6 +1,6 @@
 export type NotificationCategory = 'NearFix' | 'RescueLink LK' | 'Platform';
 export type NotificationPriority = 'High' | 'Normal';
-export type NotificationCategoryFilter = 'all' | 'NearFix' | 'RescueLink LK' | 'Platform';
+export type NotificationCategoryFilter = 'all' | 'NearFix' | 'RescueLink LK';
 export type NotificationStatusFilter = 'all' | 'unread' | 'read';
 export type NotificationPriorityFilter = 'all' | 'High' | 'Normal';
 
@@ -26,6 +26,7 @@ export interface AdminNotification {
   createdAt: string;
   timestampIso: string;
   isRead: boolean;
+  isImportant: boolean;
   requiresReview: boolean;
   relatedRecordId?: string;
   targetRoute?: string;

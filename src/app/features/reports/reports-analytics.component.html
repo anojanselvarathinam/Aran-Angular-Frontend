@@ -273,10 +273,10 @@
               <th scope="col" class="py-3 px-4">Date</th>
               <th scope="col" class="py-3 px-4 text-right">Labor (LKR)</th>
               <th scope="col" class="py-3 px-4 text-right">Materials (LKR)</th>
-              <th scope="col" class="py-3 px-4">Job Status</th>
-              <th scope="col" class="py-3 px-4">Payment</th>
+              <th scope="col" class="py-3 px-4 text-center admin-status-col">Job Status</th>
+              <th scope="col" class="py-3 px-4 text-center admin-status-col">Payment</th>
               <th scope="col" class="py-3 px-4 text-right">Commission</th>
-              <th scope="col" class="py-3 px-4">Settlement</th>
+              <th scope="col" class="py-3 px-4 text-center admin-status-col">Settlement</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 text-sm">
@@ -308,29 +308,30 @@
               </td>
 
               <!-- Job Status -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
+              <td class="py-3.5 px-4 text-center admin-status-col whitespace-nowrap">
                 <span
-                  class="inline-flex items-center px-2.5 py-0.5 rounded text-[13px] font-semibold"
+                  class="admin-status-badge"
                   [ngClass]="{
-                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.jobStatus === 'Completed',
-                    'bg-amber-50 text-amber-700 border border-amber-200': item.jobStatus === 'In Progress',
-                    'bg-slate-100 text-slate-600': item.jobStatus === 'Cancelled'
+                    'admin-status-green': item.jobStatus === 'Completed',
+                    'admin-status-blue': item.jobStatus === 'In Progress',
+                    'admin-status-neutral': item.jobStatus === 'Cancelled'
                   }"
                 >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
                   {{ item.jobStatus }}
                 </span>
               </td>
 
               <!-- Payment Status -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
+              <td class="py-3.5 px-4 text-center admin-status-col whitespace-nowrap">
                 <span
-                  class="inline-flex items-center px-2.5 py-0.5 rounded text-[13px] font-semibold"
+                  class="admin-status-badge"
                   [ngClass]="{
-                    'bg-emerald-50 text-emerald-700': item.paymentStatus === 'Paid',
-                    'bg-amber-50 text-amber-700': item.paymentStatus === 'Payment Held',
-                    'bg-slate-100 text-slate-600': item.paymentStatus === 'Payment Pending'
+                    'admin-status-green': item.paymentStatus === 'Paid',
+                    'admin-status-amber': item.paymentStatus === 'Payment Held' || item.paymentStatus === 'Payment Pending'
                   }"
                 >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
                   {{ item.paymentStatus }}
                 </span>
               </td>
@@ -347,16 +348,17 @@
               </td>
 
               <!-- Settlement Status -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
+              <td class="py-3.5 px-4 text-center admin-status-col whitespace-nowrap">
                 <span
-                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold"
+                  class="admin-status-badge"
                   [ngClass]="{
-                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.commissionSettlementStatus === 'Collected',
-                    'bg-amber-50 text-amber-700 border border-amber-200': item.commissionSettlementStatus === 'Pending Settlement',
-                    'bg-rose-50 text-rose-700 border border-rose-200': item.commissionSettlementStatus === 'Reversed / Adjusted',
-                    'bg-slate-100 text-slate-500': item.commissionSettlementStatus === 'Not Eligible'
+                    'admin-status-green': item.commissionSettlementStatus === 'Collected',
+                    'admin-status-amber': item.commissionSettlementStatus === 'Pending Settlement',
+                    'admin-status-red': item.commissionSettlementStatus === 'Reversed / Adjusted',
+                    'admin-status-neutral': item.commissionSettlementStatus === 'Not Eligible'
                   }"
                 >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
                   {{ item.commissionSettlementStatus }}
                 </span>
               </td>
@@ -530,8 +532,8 @@
                 <th class="py-2.5 px-3">Report ID</th>
                 <th class="py-2.5 px-3">District</th>
                 <th class="py-2.5 px-3">Emergency</th>
-                <th class="py-2.5 px-3">Server Status</th>
-                <th class="py-2.5 px-3">Triage</th>
+                <th class="py-2.5 px-3 text-center admin-status-col">Server Status</th>
+                <th class="py-2.5 px-3 text-center admin-status-col">Triage</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -539,15 +541,28 @@
                 <td class="py-2.5 px-3 font-mono font-bold text-slate-800">{{ s.id }}</td>
                 <td class="py-2.5 px-3 font-medium text-slate-700">{{ s.district }}</td>
                 <td class="py-2.5 px-3 text-slate-600">{{ s.emergencyType }}</td>
-                <td class="py-2.5 px-3">
+                <td class="py-2.5 px-3 text-center admin-status-col whitespace-nowrap">
                   <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold"
-                    [ngClass]="s.serverStatus === 'Server Acknowledged' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-700'"
+                    class="admin-status-badge"
+                    [ngClass]="s.serverStatus === 'Server Acknowledged' ? 'admin-status-blue' : 'admin-status-amber'"
                   >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     {{ s.serverStatus === 'Offline Draft (Not sent)' ? 'Not sent' : 'Acknowledged' }}
                   </span>
                 </td>
-                <td class="py-2.5 px-3 font-medium text-slate-700">{{ s.reviewStatus }}</td>
+                <td class="py-2.5 px-3 text-center admin-status-col whitespace-nowrap">
+                  <span
+                    class="admin-status-badge"
+                    [ngClass]="{
+                      'admin-status-amber': s.reviewStatus === 'Review Pending',
+                      'admin-status-blue': s.reviewStatus === 'Triage Logged',
+                      'admin-status-green': s.reviewStatus === 'Dispatch Initiated'
+                    }"
+                  >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
+                    {{ s.reviewStatus }}
+                  </span>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -568,7 +583,7 @@
                 <th class="py-2.5 px-3">Item</th>
                 <th class="py-2.5 px-3 text-right">Confirmed Qty</th>
                 <th class="py-2.5 px-3">District</th>
-                <th class="py-2.5 px-3">Delivery</th>
+                <th class="py-2.5 px-3 text-center admin-status-col">Delivery</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -579,11 +594,12 @@
                   {{ d.quantityConfirmed | number }} {{ d.unit }}
                 </td>
                 <td class="py-2.5 px-3 text-slate-600">{{ d.district }}</td>
-                <td class="py-2.5 px-3">
+                <td class="py-2.5 px-3 text-center admin-status-col whitespace-nowrap">
                   <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold"
-                    [ngClass]="d.isDelivered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+                    class="admin-status-badge"
+                    [ngClass]="d.isDelivered ? 'admin-status-green' : 'admin-status-amber'"
                   >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     {{ d.isDelivered ? 'Delivered Aid' : 'Pending Delivery' }}
                   </span>
                 </td>

@@ -36,12 +36,23 @@ describe('SettingsAuditLogsComponent', () => {
     expect(compiled.textContent).toContain('Demo data · Read-only preview');
   });
 
-  it('should default to Audit Logs as first tab and switch between all 6 settings tabs', () => {
+  it('should default to Audit Logs as first tab and switch between the 4 settings tabs in order', () => {
     expect(component.activeTab()).toBe('audit-logs');
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const firstTab = compiled.querySelector('[data-testid^="tab-"]');
-    expect(firstTab?.getAttribute('data-testid')).toBe('tab-audit-logs');
+    const tabs = Array.from(compiled.querySelectorAll('[data-testid^="tab-"]'));
+    expect(tabs.map((t) => t.getAttribute('data-testid'))).toEqual([
+      'tab-audit-logs',
+      'tab-appearance',
+      'tab-notifications',
+      'tab-privacy',
+    ]);
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual([
+      'Audit Logs',
+      'General & Appearance',
+      'Notifications',
+      'Privacy & Data',
+    ]);
 
     component.setTab('appearance');
     fixture.detectChanges();
@@ -52,21 +63,27 @@ describe('SettingsAuditLogsComponent', () => {
     fixture.detectChanges();
     expect(component.activeTab()).toBe('notifications');
 
-    component.setTab('accessibility');
-    fixture.detectChanges();
-    expect(component.activeTab()).toBe('accessibility');
-
     component.setTab('privacy');
     fixture.detectChanges();
     expect(component.activeTab()).toBe('privacy');
 
-    component.setTab('security');
-    fixture.detectChanges();
-    expect(component.activeTab()).toBe('security');
-
     component.setTab('audit-logs');
     fixture.detectChanges();
     expect(component.activeTab()).toBe('audit-logs');
+  });
+
+  it('should switch to General & Appearance tab when requested via ThemeSettingsService even from detail view', () => {
+    component.openDetails('AUD-1041');
+    fixture.detectChanges();
+    expect(component.isDetailView()).toBe(true);
+    expect(component.activeTab()).toBe('audit-logs');
+
+    themeService.requestSettingsTab('appearance');
+    fixture.detectChanges();
+
+    expect(component.activeTab()).toBe('appearance');
+    expect(component.isDetailView()).toBe(false);
+    expect(themeService.requestedSettingsTab()).toBeNull();
   });
 
   describe('Working Local Appearance Preferences', () => {
@@ -181,6 +198,71 @@ describe('SettingsAuditLogsComponent', () => {
       expect(themeService.theme()).toBe('system');
       expect(themeService.privacyMode()).toBe(false);
     });
+
+    it('should stage privacy preferences in draft state until Save Changes, support Cancel, and persist across refresh', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const saveBtn = compiled.querySelector('[data-testid="save-privacy-prefs-btn"]') as HTMLButtonElement;
+      const cancelBtn = compiled.querySelector('[data-testid="cancel-privacy-prefs-btn"]') as HTMLButtonElement;
+      expect(saveBtn.disabled).toBe(true);
+      expect(cancelBtn.disabled).toBe(true);
+
+      component.toggleDraftPrivacyPref('maskContactInfo');
+      component.toggleDraftPrivacyPref('maskReportSensitiveInfo');
+      fixture.detectChanges();
+
+      expect(themeService.maskContactInfo()).toBe(false);
+      expect(saveBtn.disabled).toBe(false);
+      expect(compiled.querySelector('[data-testid="unsaved-privacy-indicator"]')).not.toBeNull();
+
+      cancelBtn.click();
+      fixture.detectChanges();
+      expect(component.draftPrivacyPrefs().maskContactInfo).toBe(false);
+      expect(saveBtn.disabled).toBe(true);
+
+      component.toggleDraftPrivacyPref('maskContactInfo');
+      component.toggleDraftPrivacyPref('maskReportSensitiveInfo');
+      fixture.detectChanges();
+      saveBtn.click();
+      fixture.detectChanges();
+
+      expect(themeService.maskContactInfo()).toBe(true);
+      expect(themeService.maskReportSensitiveInfo()).toBe(true);
+      expect(saveBtn.disabled).toBe(true);
+
+      const freshService = new ThemeSettingsService();
+      expect(freshService.maskContactInfo()).toBe(true);
+      expect(freshService.maskReportSensitiveInfo()).toBe(true);
+
+      // Verify report masking masks Actor ID in generated HTML report
+      const evt = component.allAuditEvents()[0];
+      const html = component.buildAuditReportHtml(evt);
+      expect(html).toContain('••••••');
+      expect(html).not.toContain(evt.actorId);
+    });
+
+    it('should validate and confirm preference import while rejecting invalid files', () => {
+      const toastService = TestBed.inject(ToastService);
+
+      // Invalid import rejected without opening modal
+      component.processImportText('{"schemaVersion": 999}', 'invalid.json');
+      fixture.detectChanges();
+      expect(component.showImportConfirmModal()).toBe(false);
+      expect(toastService.toasts().some((t) => t.type === 'error' && t.title === 'Import rejected')).toBe(true);
+
+      // Valid import opens confirmation modal and applies after confirm
+      themeService.setTheme('light');
+      const exported = themeService.exportPreferencesJson().replace('"theme": "light"', '"theme": "dark"');
+      component.processImportText(exported, 'aran-admin-preferences.json');
+      fixture.detectChanges();
+
+      expect(component.showImportConfirmModal()).toBe(true);
+      component.confirmImportPreferences();
+      fixture.detectChanges();
+
+      expect(component.showImportConfirmModal()).toBe(false);
+      expect(themeService.theme()).toBe('dark');
+      expect(toastService.toasts().some((t) => t.type === 'success' && t.title === 'Preferences imported')).toBe(true);
+    });
   });
 
   describe('Notifications Preview Preferences', () => {
@@ -252,28 +334,14 @@ describe('SettingsAuditLogsComponent', () => {
         setItemSpy.mockRestore();
       }
     });
-  });
-
-  describe('Security & Permissions Read-Only Section', () => {
-    beforeEach(() => {
-      component.setTab('security');
+    it('should omit removed Data Governance informational section while preserving Mask Sensitive Identifiers and Clear Saved Preferences', () => {
+      component.setTab('privacy');
       fixture.detectChanges();
-    });
-
-    it('should display conceptual permission boundaries and security notices', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Security Notice');
-      expect(compiled.textContent).toContain('NearFix Commercial Operations');
-      expect(compiled.textContent).toContain('RescueLink LK Humanitarian Operations');
-      expect(compiled.textContent).toContain('Olympus System Administration');
-    });
-
-    it('should display honest read-only security statuses without fake toggles', () => {
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Auth Backend Required');
-      expect(compiled.textContent).toContain('Server Enforcement Required');
-      expect(compiled.textContent).toContain('Not Connected');
-      expect(compiled.textContent).toContain('Authentication is currently simulated for administrative preview');
+      expect(compiled.textContent).not.toContain('Data Governance & Local Storage Architecture');
+      expect(compiled.textContent).not.toContain('Zero Telemetry Trackers');
+      expect(compiled.querySelector('[data-testid="privacy-mode-toggle"]')).not.toBeNull();
+      expect(compiled.querySelector('[data-testid="clear-preferences-btn"]')).not.toBeNull();
     });
   });
 

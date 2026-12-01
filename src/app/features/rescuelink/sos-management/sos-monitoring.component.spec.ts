@@ -252,4 +252,19 @@ describe('SosMonitoringComponent', () => {
     fixture.detectChanges();
     expect(component.isDetailView()).toBe(false);
   });
+
+  it('should mask contactPseudonym in detail view when maskContactInfo is enabled', () => {
+    component.openDetails('SOS-1045');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Report #412');
+
+    component.themeService.savePrivacyPreferences({
+      privacyMode: false,
+      maskContactInfo: true,
+      maskReportSensitiveInfo: false,
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('••••••');
+    expect(fixture.nativeElement.textContent).not.toContain('Report #412');
+  });
 });

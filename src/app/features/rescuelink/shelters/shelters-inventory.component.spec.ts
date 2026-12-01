@@ -99,6 +99,25 @@ describe('SheltersInventoryComponent', () => {
       expect(staleWarning?.textContent).toContain('48 hours ago');
     });
 
+    it('should display a single centered Stale Report badge in the shelter table for stale reports while preserving Verified for current ones', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const rows = Array.from(compiled.querySelectorAll('tbody tr'));
+      const shl003Row = rows.find((r) => r.textContent?.includes('SHL-003'));
+      const shl001Row = rows.find((r) => r.textContent?.includes('SHL-001'));
+
+      expect(shl003Row).toBeTruthy();
+      const shl003Badges = shl003Row!.querySelectorAll('.admin-status-badge');
+      expect(shl003Badges.length).toBe(1);
+      expect(shl003Badges[0].textContent?.trim()).toBe('Stale Report');
+      expect(shl003Badges[0].classList.contains('admin-status-amber')).toBe(true);
+
+      expect(shl001Row).toBeTruthy();
+      const shl001Badges = shl001Row!.querySelectorAll('.admin-status-badge');
+      expect(shl001Badges.length).toBe(1);
+      expect(shl001Badges[0].textContent?.trim()).toBe('Verified');
+      expect(shl001Badges[0].classList.contains('admin-status-green')).toBe(true);
+    });
+
     it('should correctly handle occupancy unknown (SHL-002) without converting to zero or calculating vacancies', () => {
       component.selectShelter('SHL-002');
       fixture.detectChanges();

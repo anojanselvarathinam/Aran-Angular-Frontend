@@ -44,29 +44,17 @@ export class NotificationsComponent {
         .notifications()
         .filter((n) => n.category === 'RescueLink LK').length
   );
-  readonly platformCategoryCount = computed(
-    () =>
-      this.notificationService
-        .notifications()
-        .filter((n) => n.category === 'Platform').length
-  );
 
-  // Filtered notification list
+  // Filtered and ordered notification list (important items first, preserving original group order)
   readonly filteredNotifications = computed<AdminNotification[]>(() => {
     const list = this.notificationService.notifications();
     const cat = this.selectedCategory();
+    const filtered = cat === 'all' ? list : list.filter((item) => item.category === cat);
 
-    if (cat === 'all') {
-      return list;
-    }
-    return list.filter((item) => item.category === cat);
+    const important = filtered.filter((item) => item.isImportant);
+    const regular = filtered.filter((item) => !item.isImportant);
+    return [...important, ...regular];
   });
-
-  readonly filteredCount = computed(() => this.filteredNotifications().length);
-
-  readonly visibleUnreadCount = computed(
-    () => this.filteredNotifications().filter((n) => !n.isRead).length
-  );
 
   setCategory(cat: NotificationCategoryFilter): void {
     this.selectedCategory.set(cat);
@@ -76,21 +64,12 @@ export class NotificationsComponent {
     this.notificationService.markAsRead(id);
   }
 
-  markAsUnread(id: string): void {
-    this.notificationService.markAsUnread(id);
+  markAsImportant(id: string): void {
+    this.notificationService.markAsImportant(id);
   }
 
-  toggleReadStatus(id: string): void {
-    this.notificationService.toggleRead(id);
-  }
-
-  markAllVisibleAsRead(): void {
-    const visibleIds = this.filteredNotifications()
-      .filter((n) => !n.isRead)
-      .map((n) => n.id);
-    if (visibleIds.length > 0) {
-      this.notificationService.markMultipleAsRead(visibleIds);
-    }
+  removeImportance(id: string): void {
+    this.notificationService.removeImportance(id);
   }
 
   resetFilters(): void {

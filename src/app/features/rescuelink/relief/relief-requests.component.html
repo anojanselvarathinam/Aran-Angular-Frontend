@@ -223,15 +223,15 @@
               </button>
             </th>
             <th scope="col" class="py-3 px-4">Quantity</th>
-            <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" (click)="toggleSort('status')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+            <th scope="col" class="py-3 px-4 text-center admin-status-col" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" (click)="toggleSort('status')" class="inline-flex items-center justify-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                 <span>Status</span>
                 @if (sortColumn() === 'status') {
                   <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                 }
               </button>
             </th>
-            <th scope="col" class="py-3 px-4 text-right">Action</th>
+            <th scope="col" class="py-3 px-4 text-center admin-action-col">Action</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-[#232D39]">
@@ -291,27 +291,22 @@
               </td>
 
               <!-- Status -->
-              <td class="py-3 px-4 whitespace-nowrap">
-                @if (req.status === 'Pending') {
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-amber-800 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    Pending
-                  </span>
-                } @else if (req.status === 'In Coordination') {
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 dark:bg-[rgba(136,175,214,0.15)] text-sky-800 dark:text-[#88AFD6] border border-sky-200 dark:border-[rgba(136,175,214,0.3)]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-                    In Coordination
-                  </span>
-                } @else {
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    Fulfilled
-                  </span>
-                }
+              <td class="py-3 px-4 text-center admin-status-col whitespace-nowrap">
+                <span
+                  class="admin-status-badge"
+                  [ngClass]="{
+                    'admin-status-amber': req.status === 'Pending',
+                    'admin-status-blue': req.status === 'In Coordination',
+                    'admin-status-green': req.status !== 'Pending' && req.status !== 'In Coordination'
+                  }"
+                >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
+                  {{ req.status }}
+                </span>
               </td>
 
               <!-- Action Button -->
-              <td class="py-3 px-4 text-right whitespace-nowrap">
+              <td class="py-3 px-4 text-center admin-action-col">
                 <button
                   type="button"
                   #viewBtn
@@ -532,22 +527,18 @@
               {{ current.id }}
             </span>
             <!-- Status Badge -->
-            @if (current.status === 'Pending') {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-amber-800 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]" data-testid="detail-request-status">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                Pending
-              </span>
-            } @else if (current.status === 'In Coordination') {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-50 dark:bg-[rgba(136,175,214,0.15)] text-sky-800 dark:text-[#88AFD6] border border-sky-200 dark:border-[rgba(136,175,214,0.3)]" data-testid="detail-request-status">
-                <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-                In Coordination
-              </span>
-            } @else {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40" data-testid="detail-request-status">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                Fulfilled
-              </span>
-            }
+            <span
+              class="admin-status-badge"
+              [ngClass]="{
+                'admin-status-amber': current.status === 'Pending',
+                'admin-status-blue': current.status === 'In Coordination',
+                'admin-status-green': current.status !== 'Pending' && current.status !== 'In Coordination'
+              }"
+              data-testid="detail-request-status"
+            >
+              <span class="admin-status-dot" aria-hidden="true"></span>
+              {{ current.status }}
+            </span>
           </div>
           <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#98A6B6] mt-1">
             {{ current.district }} District &bull; {{ current.communityLabel }}

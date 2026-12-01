@@ -157,12 +157,13 @@
           </p>
         </div>
         <span
-          class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold"
+          class="admin-status-badge"
           [ngClass]="{
-            'bg-emerald-50 text-emerald-700 border border-emerald-200': booking.customerPaid,
-            'bg-amber-50 text-amber-800 border border-amber-200': !booking.customerPaid
+            'admin-status-green': booking.customerPaid,
+            'admin-status-amber': !booking.customerPaid
           }"
         >
+          <span class="admin-status-dot" aria-hidden="true"></span>
           {{ booking.customerPaid ? 'Payment Confirmed' : 'Payment Pending' }}
         </span>
       </div>
@@ -209,8 +210,8 @@
         @if (!booking.customerPaid) {
           <div class="flex items-center justify-between px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#232D39] border border-slate-200 dark:border-[#354150] text-xs font-semibold text-slate-700 dark:text-[#EDF0F4]">
             <span class="text-slate-600 dark:text-[#B5C0CD]">Customer Payment Status</span>
-            <span class="inline-flex items-center gap-1.5 text-amber-700 dark:text-[#D8B77A] font-bold">
-              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span class="admin-status-badge admin-status-amber">
+              <span class="admin-status-dot" aria-hidden="true"></span>
               Payment pending
             </span>
           </div>

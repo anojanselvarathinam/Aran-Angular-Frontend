@@ -8,15 +8,20 @@
   <div class="px-5 pt-5 pb-3.5 shrink-0">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3" [class.justify-center]="isCollapsed">
-        <!-- Olympus Brand Logo: 52px rounded white container with ~44px visible logo -->
+        <!-- Olympus Brand Logo: white card in Light Mode, transparent dark-mode variant in Dark Mode -->
         <div
-          class="w-[52px] h-[52px] min-w-[52px] min-h-[52px] rounded-xl bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs border border-white/20"
+          class="w-[52px] h-[52px] min-w-[52px] min-h-[52px] rounded-xl bg-white dark:bg-transparent p-1 dark:p-0 flex items-center justify-center shrink-0 overflow-hidden shadow-xs dark:shadow-none border border-white/20 dark:border-0"
           data-testid="sidebar-logo"
         >
           <img
             src="images/olympus-logo.jpg"
             alt="Olympus Logo"
-            class="w-[44px] h-[44px] max-w-full max-h-full object-contain"
+            class="w-[44px] h-[44px] max-w-full max-h-full object-contain dark:hidden"
+          />
+          <img
+            src="images/olympus-logo-dark.png"
+            alt="Olympus Logo"
+            class="hidden dark:block w-[46px] h-[46px] max-w-full max-h-full object-contain"
           />
         </div>
         @if (!isCollapsed) {

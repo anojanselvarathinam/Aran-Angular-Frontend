@@ -163,4 +163,55 @@ describe('LoginComponent', () => {
     expect(newComponent.themeService.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
+
+  it('should render Light and Dark mode logo variants with transparent Dark Mode styling in aside, header, and card', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const regions = [
+      compiled.querySelector('aside'),
+      compiled.querySelector('main > header'),
+      compiled.querySelector('.aran-login-card'),
+    ];
+
+    for (const region of regions) {
+      expect(region).not.toBeNull();
+      const lightImg = region!.querySelector('img[src="images/olympus-logo.jpg"]');
+      const darkImg = region!.querySelector('img[src="images/olympus-logo-dark.png"]');
+      expect(lightImg).not.toBeNull();
+      expect(darkImg).not.toBeNull();
+      expect(lightImg?.className).toContain('dark:hidden');
+      expect(lightImg?.className).toContain('object-contain');
+      expect(darkImg?.className).toContain('hidden');
+      expect(darkImg?.className).toContain('dark:block');
+      expect(darkImg?.className).toContain('object-contain');
+
+      const container = darkImg?.parentElement;
+      expect(container?.className).toContain('dark:bg-transparent');
+      expect(container?.className).toContain('dark:p-0');
+      expect(container?.className).toContain('dark:shadow-none');
+    }
+  });
+
+  it('should structure left branding, reserved decorative curve, and sign-in form as 3 independent grid regions', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const gridRoot = compiled.firstElementChild as HTMLElement;
+    const aside = compiled.querySelector('aside');
+    const curveCol = compiled.querySelector('[data-testid="login-decorative-curve"]');
+    const curveSvg = curveCol?.querySelector('svg');
+    const main = compiled.querySelector('main');
+    const card = compiled.querySelector('.aran-login-card');
+
+    expect(gridRoot.className).toContain('grid');
+    expect(gridRoot.className).toContain('min-[1200px]:grid-cols-');
+    expect(aside?.className).toContain('hidden');
+    expect(aside?.className).toContain('min-[1200px]:flex');
+    expect(aside?.querySelector('svg[preserveAspectRatio="none"]')).toBeNull();
+
+    expect(curveCol).not.toBeNull();
+    expect(curveCol?.className).toContain('min-[1200px]:block');
+    expect(curveSvg?.getAttribute('viewBox')).toBe('0 0 120 1000');
+
+    expect(main?.className).toContain('min-w-0');
+    expect(card?.className).toContain('min-[1200px]:max-w-[480px]');
+    expect(card?.className).toContain('min-[1440px]:max-w-[560px]');
+  });
 });

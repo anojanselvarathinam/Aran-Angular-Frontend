@@ -188,8 +188,8 @@
               </button>
             </th>
             <th scope="col" class="py-3 px-4">Category</th>
-            <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'urgency' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" (click)="toggleSort('urgency')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+            <th scope="col" class="py-3 px-4 text-center admin-status-col" [attr.aria-sort]="sortColumn() === 'urgency' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" (click)="toggleSort('urgency')" class="inline-flex items-center justify-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                 <span>Urgency</span>
                 @if (sortColumn() === 'urgency') {
                   <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
@@ -206,15 +206,15 @@
             </th>
             <th scope="col" class="py-3 px-4">Approximate Area</th>
             <th scope="col" class="py-3 px-4">Server Receipt</th>
-            <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'reviewStatus' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              <button type="button" (click)="toggleSort('reviewStatus')" class="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+            <th scope="col" class="py-3 px-4 text-center admin-status-col" [attr.aria-sort]="sortColumn() === 'reviewStatus' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+              <button type="button" (click)="toggleSort('reviewStatus')" class="inline-flex items-center justify-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#98A6B6] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                 <span>Review Status</span>
                 @if (sortColumn() === 'reviewStatus') {
                   <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                 }
               </button>
             </th>
-            <th scope="col" class="py-3 px-4 text-right">Action</th>
+            <th scope="col" class="py-3 px-4 text-center admin-action-col">Action</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-[#232D39]">
@@ -243,23 +243,18 @@
               </td>
 
               <!-- Urgency -->
-              <td class="py-3 px-4 whitespace-nowrap">
-                @if (incident.reportedUrgency === 'Critical') {
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/40">
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                    Critical
-                  </span>
-                } @else if (incident.reportedUrgency === 'High') {
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-amber-700 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    High
-                  </span>
-                } @else {
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#B5C0CD] border border-slate-200 dark:border-[#354150]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                    Moderate
-                  </span>
-                }
+              <td class="py-3 px-4 text-center admin-status-col whitespace-nowrap">
+                <span
+                  class="admin-status-badge"
+                  [ngClass]="{
+                    'admin-status-red': incident.reportedUrgency === 'Critical',
+                    'admin-status-amber': incident.reportedUrgency === 'High',
+                    'admin-status-neutral': incident.reportedUrgency !== 'Critical' && incident.reportedUrgency !== 'High'
+                  }"
+                >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
+                  {{ incident.reportedUrgency }}
+                </span>
               </td>
 
               <!-- Affected -->
@@ -278,24 +273,22 @@
               </td>
 
               <!-- Review Status -->
-              <td class="py-3 px-4 whitespace-nowrap">
-                @if (incident.reviewStatus === 'Awaiting review') {
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-amber-800 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]">
-                    Awaiting review
-                  </span>
-                } @else if (incident.reviewStatus === 'Under review') {
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 dark:bg-[rgba(136,175,214,0.15)] text-sky-800 dark:text-[#88AFD6] border border-sky-200 dark:border-[rgba(136,175,214,0.3)]">
-                    Under review
-                  </span>
-                } @else {
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
-                    Reviewed
-                  </span>
-                }
+              <td class="py-3 px-4 text-center admin-status-col whitespace-nowrap">
+                <span
+                  class="admin-status-badge"
+                  [ngClass]="{
+                    'admin-status-amber': incident.reviewStatus === 'Awaiting review',
+                    'admin-status-blue': incident.reviewStatus === 'Under review',
+                    'admin-status-green': incident.reviewStatus !== 'Awaiting review' && incident.reviewStatus !== 'Under review'
+                  }"
+                >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
+                  {{ incident.reviewStatus }}
+                </span>
               </td>
 
               <!-- Action Button -->
-              <td class="py-3 px-4 text-right whitespace-nowrap">
+              <td class="py-3 px-4 text-center admin-action-col">
                 <button
                   type="button"
                   #viewBtn
@@ -415,36 +408,29 @@
               {{ current.id }}
             </span>
             <!-- Urgency Badge -->
-            @if (current.reportedUrgency === 'Critical') {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/40">
-                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                Critical
-              </span>
-            } @else if (current.reportedUrgency === 'High') {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-amber-700 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                High
-              </span>
-            } @else {
-              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#B5C0CD] border border-slate-200 dark:border-[#354150]">
-                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                Moderate
-              </span>
-            }
+            <span
+              class="admin-status-badge"
+              [ngClass]="{
+                'admin-status-red': current.reportedUrgency === 'Critical',
+                'admin-status-amber': current.reportedUrgency === 'High',
+                'admin-status-neutral': current.reportedUrgency !== 'Critical' && current.reportedUrgency !== 'High'
+              }"
+            >
+              <span class="admin-status-dot" aria-hidden="true"></span>
+              {{ current.reportedUrgency }}
+            </span>
             <!-- Review Status Badge -->
-            @if (current.reviewStatus === 'Awaiting review') {
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded text-[15px] font-semibold bg-amber-100 dark:bg-[rgba(216,183,122,0.15)] text-amber-900 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]">
-                Awaiting review
-              </span>
-            } @else if (current.reviewStatus === 'Under review') {
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded text-[15px] font-semibold bg-sky-100 dark:bg-[rgba(136,175,214,0.15)] text-sky-900 dark:text-[#88AFD6] border border-sky-200 dark:border-[rgba(136,175,214,0.3)]">
-                Under review
-              </span>
-            } @else {
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded text-[15px] font-semibold bg-emerald-100 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
-                Reviewed
-              </span>
-            }
+            <span
+              class="admin-status-badge"
+              [ngClass]="{
+                'admin-status-amber': current.reviewStatus === 'Awaiting review',
+                'admin-status-blue': current.reviewStatus === 'Under review',
+                'admin-status-green': current.reviewStatus !== 'Awaiting review' && current.reviewStatus !== 'Under review'
+              }"
+            >
+              <span class="admin-status-dot" aria-hidden="true"></span>
+              {{ current.reviewStatus }}
+            </span>
           </div>
           <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#98A6B6] mt-1">
             {{ current.category }} &bull; {{ current.approximateArea }}
@@ -494,19 +480,17 @@
               Human Review Status
             </div>
             <div>
-              @if (current.reviewStatus === 'Awaiting review') {
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded text-[15px] font-semibold bg-amber-100 dark:bg-[rgba(216,183,122,0.15)] text-amber-900 dark:text-[#D8B77A] border border-amber-200 dark:border-[rgba(216,183,122,0.3)]">
-                  Awaiting review
-                </span>
-              } @else if (current.reviewStatus === 'Under review') {
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded text-[15px] font-semibold bg-sky-100 dark:bg-[rgba(136,175,214,0.15)] text-sky-900 dark:text-[#88AFD6] border border-sky-200 dark:border-[rgba(136,175,214,0.3)]">
-                  Under review
-                </span>
-              } @else {
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded text-[15px] font-semibold bg-emerald-100 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40">
-                  Reviewed
-                </span>
-              }
+              <span
+                class="admin-status-badge"
+                [ngClass]="{
+                  'admin-status-amber': current.reviewStatus === 'Awaiting review',
+                  'admin-status-blue': current.reviewStatus === 'Under review',
+                  'admin-status-green': current.reviewStatus !== 'Awaiting review' && current.reviewStatus !== 'Under review'
+                }"
+              >
+                <span class="admin-status-dot" aria-hidden="true"></span>
+                {{ current.reviewStatus }}
+              </span>
             </div>
             <div class="mt-1.5 text-[15px] text-slate-500 dark:text-[#98A6B6]">
               @if (current.reviewStatus === 'Awaiting review') {
@@ -564,7 +548,7 @@
             <div class="space-y-3">
               <div class="text-[15px] font-bold text-[#0a192f] dark:text-[#EDF0F4] flex items-center justify-between">
                 <span>Situation Report</span>
-                <span class="text-[15px] font-normal text-slate-500 dark:text-[#98A6B6]">{{ current.contactPseudonym }}</span>
+                <span class="text-[15px] font-normal text-slate-500 dark:text-[#98A6B6]">{{ themeService.maskContactValue(current.contactPseudonym) }}</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[15px]">

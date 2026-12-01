@@ -173,4 +173,17 @@ describe('AdminLayoutComponent', () => {
     expect(compiled.querySelector('app-toast-container')).not.toBeNull();
     expect(compiled.querySelector('[data-testid="toast-success"]')?.textContent).toContain('Layout toast test');
   });
+
+  it('should render both Light and Dark mode sidebar logos without dark-mode background or border', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sidebarLogo = compiled.querySelector('[data-testid="sidebar-logo"]') as HTMLElement;
+    expect(sidebarLogo).not.toBeNull();
+    expect(sidebarLogo.className).toContain('dark:bg-transparent');
+    expect(sidebarLogo.className).toContain('dark:border-0');
+    expect(sidebarLogo.className).toContain('dark:shadow-none');
+
+    const imgs = Array.from(sidebarLogo.querySelectorAll('img')) as HTMLImageElement[];
+    expect(imgs.some((img) => img.getAttribute('src') === 'images/olympus-logo.jpg' && img.className.includes('dark:hidden'))).toBe(true);
+    expect(imgs.some((img) => img.getAttribute('src') === 'images/olympus-logo-dark.png' && img.className.includes('dark:block'))).toBe(true);
+  });
 });

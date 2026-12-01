@@ -121,7 +121,8 @@ describe('ServiceBookingDetailComponent', () => {
     });
 
     // Ensure status badge is readable with whitespace-nowrap
-    const statusBadge = summarySection?.querySelector('span.bg-\\[\\#1976d2\\]');
+    const statusBadge = summarySection?.querySelector('.admin-status-badge');
+    expect(statusBadge).not.toBeNull();
     expect(statusBadge?.classList.contains('whitespace-nowrap')).toBe(true);
   });
 

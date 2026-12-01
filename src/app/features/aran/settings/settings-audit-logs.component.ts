@@ -1,8 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import {
   DateFormat,
+  ExportedPreferencesPayload,
   NotificationPreferences,
+  PrivacyPreferences,
   ThemeMode,
   ThemeSettingsService,
   TimeFormat,
@@ -10,12 +14,10 @@ import {
 import { ToastService } from '../../../core/services/toast.service';
 
 export type SettingsTab =
+  | 'audit-logs'
   | 'appearance'
   | 'notifications'
-  | 'accessibility'
-  | 'privacy'
-  | 'security'
-  | 'audit-logs';
+  | 'privacy';
 
 export type AuditDomain = 'NearFix' | 'RescueLink LK' | 'Administration';
 export type AuditSeverity = 'Info' | 'Warning' | 'Critical';
@@ -54,10 +56,32 @@ export interface AuditEventRecord {
 export class SettingsAuditLogsComponent {
   readonly themeService = inject(ThemeSettingsService);
   private readonly toastService = inject(ToastService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly activeTab = signal<SettingsTab>('audit-logs');
   readonly isDetailView = signal<boolean>(false);
   private lastTriggerElement: HTMLElement | null = null;
+
+  constructor() {
+    this.route?.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const tab = params.get('tab');
+        if (tab === 'appearance' || tab === 'notifications' || tab === 'privacy' || tab === 'audit-logs') {
+          this.setTab(tab);
+        } else if (tab === null) {
+          this.setTab('audit-logs');
+        }
+      });
+
+    effect(() => {
+      const req = this.themeService.requestedSettingsTab();
+      if (req) {
+        this.setTab(req.tab);
+        this.themeService.clearRequestedSettingsTab();
+      }
+    });
+  }
 
   // Privacy Dialog & Success State
   readonly showClearConfirmModal = signal<boolean>(false);
@@ -75,6 +99,27 @@ export class SettingsAuditLogsComponent {
       (key) => draft[key] !== saved[key],
     );
   });
+
+  // Draft Privacy Preferences (persisted only on Save Changes)
+  readonly draftPrivacyPrefs = signal<PrivacyPreferences>({
+    privacyMode: this.themeService.privacyMode(),
+    maskContactInfo: this.themeService.maskContactInfo(),
+    maskReportSensitiveInfo: this.themeService.maskReportSensitiveInfo(),
+  });
+
+  readonly hasUnsavedPrivacyChanges = computed(() => {
+    const draft = this.draftPrivacyPrefs();
+    return (
+      draft.privacyMode !== this.themeService.privacyMode() ||
+      draft.maskContactInfo !== this.themeService.maskContactInfo() ||
+      draft.maskReportSensitiveInfo !== this.themeService.maskReportSensitiveInfo()
+    );
+  });
+
+  // Import Preferences Confirmation State
+  readonly showImportConfirmModal = signal<boolean>(false);
+  readonly pendingImportPayload = signal<ExportedPreferencesPayload | null>(null);
+  readonly pendingImportFileName = signal<string>('');
 
   // Audit Logs Synthetic Records
   readonly allAuditEvents = signal<AuditEventRecord[]>([
@@ -387,10 +432,121 @@ export class SettingsAuditLogsComponent {
   togglePrivacyMode(event: Event): void {
     const target = event.target as HTMLInputElement;
     this.themeService.setPrivacyMode(target.checked);
+    this.draftPrivacyPrefs.update((prev) => ({ ...prev, privacyMode: target.checked }));
     this.toastService.info(
       `Privacy mode ${target.checked ? 'enabled' : 'disabled'}.`,
       'Privacy updated',
     );
+  }
+
+  toggleDraftPrivacyPref(key: keyof PrivacyPreferences): void {
+    this.draftPrivacyPrefs.update((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  }
+
+  savePrivacyPreferences(): void {
+    const saved = this.themeService.savePrivacyPreferences(this.draftPrivacyPrefs());
+    if (saved) {
+      this.toastService.success('Local privacy masking preferences saved.', 'Privacy preferences saved');
+    } else {
+      this.toastService.error('Unable to persist privacy preferences to browser storage.', 'Save failed');
+    }
+  }
+
+  cancelPrivacyPreferences(): void {
+    this.draftPrivacyPrefs.set({
+      privacyMode: this.themeService.privacyMode(),
+      maskContactInfo: this.themeService.maskContactInfo(),
+      maskReportSensitiveInfo: this.themeService.maskReportSensitiveInfo(),
+    });
+    this.toastService.info('Unsaved privacy preference changes discarded.', 'Changes cancelled');
+  }
+
+  exportPreferences(): void {
+    const json = this.themeService.exportPreferencesJson();
+    const filename = 'aran-admin-preferences.json';
+    if (typeof document !== 'undefined' && typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      try {
+        link.click();
+      } finally {
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+    }
+    this.toastService.success(`Exported local preferences to ${filename}.`, 'Preferences exported');
+  }
+
+  async onImportFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    try {
+      if (file.size > this.themeService.MAX_IMPORT_BYTES) {
+        this.toastService.error('Selected file exceeds the 64 KB size limit.', 'Import rejected');
+        return;
+      }
+      if (!file.name.toLowerCase().endsWith('.json')) {
+        this.toastService.error('Only .json preference files are supported.', 'Import rejected');
+        return;
+      }
+
+      const text = await file.text();
+      this.processImportText(text, file.name);
+    } catch {
+      this.toastService.error('Unable to read the selected preferences file.', 'Import failed');
+    } finally {
+      input.value = '';
+    }
+  }
+
+  processImportText(rawText: string, fileName = 'preferences.json'): void {
+    const result = this.themeService.validateImportedPreferences(rawText);
+    if (!result.valid) {
+      this.pendingImportPayload.set(null);
+      this.showImportConfirmModal.set(false);
+      this.toastService.error(result.error, 'Import rejected');
+      return;
+    }
+
+    this.pendingImportPayload.set(result.data);
+    this.pendingImportFileName.set(fileName);
+    this.showImportConfirmModal.set(true);
+  }
+
+  confirmImportPreferences(): void {
+    const payload = this.pendingImportPayload();
+    this.showImportConfirmModal.set(false);
+    this.pendingImportPayload.set(null);
+    if (!payload) return;
+
+    const applied = this.themeService.applyImportedPreferences(payload);
+    if (applied) {
+      this.draftNotificationPrefs.set({ ...this.themeService.notificationPrefs() });
+      this.draftPrivacyPrefs.set({
+        privacyMode: this.themeService.privacyMode(),
+        maskContactInfo: this.themeService.maskContactInfo(),
+        maskReportSensitiveInfo: this.themeService.maskReportSensitiveInfo(),
+      });
+      this.toastService.success('Imported preferences applied and saved locally.', 'Preferences imported');
+    } else {
+      this.toastService.error('Unable to persist imported preferences to browser storage.', 'Import failed');
+    }
+  }
+
+  cancelImportPreferences(): void {
+    this.showImportConfirmModal.set(false);
+    this.pendingImportPayload.set(null);
+    this.pendingImportFileName.set('');
   }
 
   resetAppearance(): void {
@@ -409,6 +565,11 @@ export class SettingsAuditLogsComponent {
   confirmClearPreferences(): void {
     this.themeService.clearAllSavedPreferences();
     this.draftNotificationPrefs.set({ ...this.themeService.notificationPrefs() });
+    this.draftPrivacyPrefs.set({
+      privacyMode: this.themeService.privacyMode(),
+      maskContactInfo: this.themeService.maskContactInfo(),
+      maskReportSensitiveInfo: this.themeService.maskReportSensitiveInfo(),
+    });
     this.showClearConfirmModal.set(false);
     this.clearSuccessMessage.set(true);
     this.toastService.success(
@@ -542,7 +703,7 @@ export class SettingsAuditLogsComponent {
   <section class="grid">
     <div><span class="label">Event ID</span><span class="value mono">${escapeHtml(record.id)}</span></div>
     <div><span class="label">Timestamp</span><span class="value mono">${escapeHtml(this.formatTimestamp(record.timestamp))}</span></div>
-    <div><span class="label">Actor ID &amp; Role</span><span class="value">${escapeHtml(record.actorId)} (${escapeHtml(record.actorRole)})</span></div>
+    <div><span class="label">Actor ID &amp; Role</span><span class="value">${escapeHtml(this.themeService.maskReportValue(record.actorId))} (${escapeHtml(record.actorRole)})</span></div>
     <div><span class="label">Workflow Domain</span><span class="value">${escapeHtml(record.domain)}</span></div>
     <div><span class="label">Affected Module</span><span class="value">${escapeHtml(record.affectedModule)}</span></div>
     <div><span class="label">Result &amp; Severity</span><span class="value">${escapeHtml(record.result)} · ${escapeHtml(record.severity)}</span></div>

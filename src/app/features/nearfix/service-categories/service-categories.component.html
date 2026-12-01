@@ -127,8 +127,8 @@
                   }
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4 text-center">Status</th>
-              <th scope="col" class="py-3 px-4 text-center">Actions</th>
+              <th scope="col" class="py-3 px-4 text-center admin-status-col">Status</th>
+              <th scope="col" class="py-3 px-4 text-center admin-action-col">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -197,15 +197,16 @@
                 </td>
 
                 <!-- Status -->
-                <td class="py-3 px-4 text-center">
-                  <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                <td class="py-3 px-4 text-center admin-status-col whitespace-nowrap">
+                  <span class="admin-status-badge admin-status-green">
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     {{ cat.status }}
                   </span>
                 </td>
 
                 <!-- Actions: Edit (disabled) & Delete (active for 0 providers, blocked for >0) -->
-                <td class="py-3 px-4 text-center">
-                  <div class="inline-flex items-center gap-1.5">
+                <td class="py-3 px-4 text-center admin-action-col">
+                  <div class="inline-flex items-center justify-center gap-1.5">
                     <!-- Edit Action (Preview disabled) -->
                     <button
                       type="button"

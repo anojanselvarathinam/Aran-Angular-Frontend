@@ -216,13 +216,13 @@
                     <span class="text-[10px]" *ngIf="donationSortColumn() === 'district'">{{ donationSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                   </button>
                 </th>
-                <th class="px-4 py-3" [attr.aria-sort]="donationSortColumn() === 'status' ? (donationSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                  <button type="button" (click)="toggleDonationSort('status')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                <th class="px-4 py-3 text-center admin-status-col" [attr.aria-sort]="donationSortColumn() === 'status' ? (donationSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleDonationSort('status')" class="inline-flex items-center justify-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
                     Status
                     <span class="text-[10px]" *ngIf="donationSortColumn() === 'status'">{{ donationSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                   </button>
                 </th>
-                <th class="px-4 py-3 text-right">Action</th>
+                <th class="px-4 py-3 text-center admin-action-col">Action</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
@@ -254,21 +254,22 @@
                 </td>
 
                 <!-- Status Pill -->
-                <td class="px-4 py-3 whitespace-nowrap">
+                <td class="px-4 py-3 text-center admin-status-col whitespace-nowrap">
                   <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                    class="admin-status-badge"
                     [ngClass]="{
-                      'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': offer.status === 'Accepted',
-                      'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': offer.status === 'Pending Review',
-                      'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': offer.status === 'Closed'
+                      'admin-status-green': offer.status === 'Accepted',
+                      'admin-status-amber': offer.status === 'Pending Review',
+                      'admin-status-neutral': offer.status === 'Closed'
                     }"
                   >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     {{ offer.status }}
                   </span>
                 </td>
 
                 <!-- Action Button -->
-                <td class="px-4 py-3 text-right whitespace-nowrap">
+                <td class="px-4 py-3 text-center admin-action-col">
                   <button
                     type="button"
                     [attr.data-testid]="'view-details-donation-' + offer.id"
@@ -376,14 +377,15 @@
                 Donation Review &ndash; <span data-testid="detail-donation-id">{{ donation.id }}</span>
               </h1>
               <span
-                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                class="admin-status-badge"
                 [ngClass]="{
-                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': donation.status === 'Accepted',
-                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': donation.status === 'Pending Review',
-                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': donation.status === 'Closed'
+                  'admin-status-green': donation.status === 'Accepted',
+                  'admin-status-amber': donation.status === 'Pending Review',
+                  'admin-status-neutral': donation.status === 'Closed'
                 }"
                 data-testid="detail-donation-status"
               >
+                <span class="admin-status-dot" aria-hidden="true"></span>
                 {{ donation.status }}
               </span>
             </div>
@@ -463,7 +465,7 @@
 
           <!-- Donation Key Details -->
           <div class="space-y-3 text-[15px]">
-            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Offer Specifications</h4>
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Donation Details</h4>
 
             <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="space-y-1">
@@ -663,13 +665,13 @@
                     <span class="text-sm" *ngIf="volunteerSortColumn() === 'district'">{{ volunteerSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                   </button>
                 </th>
-                <th class="px-4 py-3" [attr.aria-sort]="volunteerSortColumn() === 'currentStage' ? (volunteerSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                  <button type="button" (click)="toggleVolunteerSort('currentStage')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                <th class="px-4 py-3 text-center admin-status-col" [attr.aria-sort]="volunteerSortColumn() === 'currentStage' ? (volunteerSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleVolunteerSort('currentStage')" class="inline-flex items-center justify-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
                     Current Stage
                     <span class="text-sm" *ngIf="volunteerSortColumn() === 'currentStage'">{{ volunteerSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                   </button>
                 </th>
-                <th class="px-4 py-3 text-right">Action</th>
+                <th class="px-4 py-3 text-center admin-action-col">Action</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
@@ -704,29 +706,32 @@
                 </td>
 
                 <!-- Stage Pill -->
-                <td class="px-4 py-3 whitespace-nowrap">
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
-                    [ngClass]="{
-                      'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': assignment.currentStage === 'Proposed',
-                      'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': assignment.currentStage === 'Assigned',
-                      'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-[#A4B8DC] dark:border dark:border-indigo-800/40': assignment.currentStage === 'Picked up',
-                      'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': assignment.currentStage === 'Delivered',
-                      'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': assignment.currentStage === 'Receiver confirmed'
-                    }"
-                  >
-                    {{ assignment.currentStage }}
-                  </span>
-                  <div *ngIf="assignment.receiverConfirmationState === 'Receiver confirmation pending'" class="text-sm text-amber-600 dark:text-[#E5B567] font-medium mt-0.5">
-                    Confirmation pending
-                  </div>
-                  <div *ngIf="assignment.receiverConfirmationState === 'Partial confirmation'" class="text-sm text-sky-600 dark:text-[#88AFD6] font-medium mt-0.5">
-                    Partial ({{ assignment.confirmedReceivedQuantity }}/{{ assignment.totalQuantity }})
+                <td class="px-4 py-3 text-center admin-status-col whitespace-nowrap">
+                  <div class="flex flex-col items-center gap-1">
+                    <span
+                      class="admin-status-badge"
+                      [ngClass]="{
+                        'admin-status-neutral': assignment.currentStage === 'Proposed',
+                        'admin-status-blue': assignment.currentStage === 'Assigned',
+                        'admin-status-purple': assignment.currentStage === 'Picked up',
+                        'admin-status-amber': assignment.currentStage === 'Delivered',
+                        'admin-status-green': assignment.currentStage === 'Receiver confirmed'
+                      }"
+                    >
+                      <span class="admin-status-dot" aria-hidden="true"></span>
+                      {{ assignment.currentStage }}
+                    </span>
+                    <div *ngIf="assignment.receiverConfirmationState === 'Receiver confirmation pending'" class="text-xs text-amber-600 dark:text-[#E5B567] font-medium">
+                      Confirmation pending
+                    </div>
+                    <div *ngIf="assignment.receiverConfirmationState === 'Partial confirmation'" class="text-xs text-sky-600 dark:text-[#88AFD6] font-medium">
+                      Partial ({{ assignment.confirmedReceivedQuantity }}/{{ assignment.totalQuantity }})
+                    </div>
                   </div>
                 </td>
 
                 <!-- Action Button -->
-                <td class="px-4 py-3 text-right whitespace-nowrap">
+                <td class="px-4 py-3 text-center admin-action-col">
                   <button
                     type="button"
                     [attr.data-testid]="'view-details-assignment-' + assignment.id"
@@ -834,16 +839,17 @@
                 Assignment Details &ndash; <span data-testid="detail-assignment-id">{{ asg.id }}</span>
               </h1>
               <span
-                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                class="admin-status-badge"
                 [ngClass]="{
-                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': asg.currentStage === 'Proposed',
-                  'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': asg.currentStage === 'Assigned',
-                  'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-[#A4B8DC] dark:border dark:border-indigo-800/40': asg.currentStage === 'Picked up',
-                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': asg.currentStage === 'Delivered',
-                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': asg.currentStage === 'Receiver confirmed'
+                  'admin-status-neutral': asg.currentStage === 'Proposed',
+                  'admin-status-blue': asg.currentStage === 'Assigned',
+                  'admin-status-purple': asg.currentStage === 'Picked up',
+                  'admin-status-amber': asg.currentStage === 'Delivered',
+                  'admin-status-green': asg.currentStage === 'Receiver confirmed'
                 }"
                 data-testid="detail-assignment-stage"
               >
+                <span class="admin-status-dot" aria-hidden="true"></span>
                 {{ asg.currentStage }}
               </span>
             </div>

@@ -16,6 +16,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '10 minutes ago',
     timestampIso: '2026-11-23T10:35:00Z',
     isRead: false,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'SP-2031',
     targetRoute: '/admin-preview/nearfix/providers',
@@ -31,6 +32,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '45 minutes ago',
     timestampIso: '2026-11-23T10:00:00Z',
     isRead: false,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'CMP-1041',
     targetRoute: '/admin-preview/administration/complaints-disputes',
@@ -46,6 +48,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '2 hours ago',
     timestampIso: '2026-11-23T08:45:00Z',
     isRead: true,
+    isImportant: false,
     requiresReview: false,
     relatedRecordId: 'NF-7212',
     targetRoute: '/admin-preview/nearfix/bookings',
@@ -61,6 +64,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '3 hours ago',
     timestampIso: '2026-11-23T07:30:00Z',
     isRead: false,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'PAY-8902',
     targetRoute: '/admin-preview/nearfix/payments',
@@ -78,6 +82,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '15 minutes ago',
     timestampIso: '2026-11-23T10:30:00Z',
     isRead: false,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'SOS-301',
     targetRoute: '/admin-preview/rescuelink/sos-monitoring',
@@ -93,6 +98,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '1 hour ago',
     timestampIso: '2026-11-23T09:30:00Z',
     isRead: false,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'REQ-402',
     targetRoute: '/admin-preview/rescuelink/relief-requests',
@@ -108,6 +114,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '4 hours ago',
     timestampIso: '2026-11-23T06:30:00Z',
     isRead: true,
+    isImportant: false,
     requiresReview: false,
     relatedRecordId: 'VOL-108',
     targetRoute: '/admin-preview/rescuelink/donors-volunteers',
@@ -123,6 +130,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '5 hours ago',
     timestampIso: '2026-11-23T05:15:00Z',
     isRead: false,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'SHL-04',
     targetRoute: '/admin-preview/rescuelink/shelters-inventory',
@@ -138,6 +146,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '7 hours ago',
     timestampIso: '2026-11-23T03:30:00Z',
     isRead: true,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'DEL-503',
     targetRoute: '/admin-preview/rescuelink/relief-requests',
@@ -155,6 +164,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '25 minutes ago',
     timestampIso: '2026-11-23T10:20:00Z',
     isRead: false,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'ACC-1044',
     targetRoute: '/admin-preview/administration/users-approvals',
@@ -170,6 +180,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '6 hours ago',
     timestampIso: '2026-11-23T04:45:00Z',
     isRead: false,
+    isImportant: false,
     requiresReview: true,
     relatedRecordId: 'SEC-AUDIT-2026',
     targetRoute: '/admin-preview/administration/settings-audit-logs',
@@ -185,6 +196,7 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
     createdAt: '1 day ago',
     timestampIso: '2026-11-22T08:00:00Z',
     isRead: true,
+    isImportant: false,
     requiresReview: false,
     relatedRecordId: 'SYS-MAINT-99',
     targetRoute: '/admin-preview/administration/settings-audit-logs',
@@ -196,7 +208,40 @@ export const INITIAL_NOTIFICATIONS: AdminNotification[] = [
   providedIn: 'root',
 })
 export class AdminNotificationService {
-  readonly notifications = signal<AdminNotification[]>([...INITIAL_NOTIFICATIONS]);
+  readonly IMPORTANT_IDS_KEY = 'aran_admin_important_notifications';
+  readonly notifications = signal<AdminNotification[]>(this.buildInitialNotifications());
+
+  private buildInitialNotifications(): AdminNotification[] {
+    const importantIds = this.loadImportantIds();
+    return INITIAL_NOTIFICATIONS.map((item) => ({
+      ...item,
+      isImportant: importantIds.has(item.id),
+    }));
+  }
+
+  private loadImportantIds(): Set<string> {
+    if (typeof localStorage === 'undefined') return new Set<string>();
+    try {
+      const raw = localStorage.getItem(this.IMPORTANT_IDS_KEY);
+      if (!raw) return new Set<string>();
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return new Set<string>();
+      const validIds = new Set(INITIAL_NOTIFICATIONS.map((n) => n.id));
+      return new Set(parsed.filter((id): id is string => typeof id === 'string' && validIds.has(id)));
+    } catch {
+      return new Set<string>();
+    }
+  }
+
+  private saveImportantIds(list: AdminNotification[]): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const ids = list.filter((item) => item.isImportant).map((item) => item.id);
+      localStorage.setItem(this.IMPORTANT_IDS_KEY, JSON.stringify(ids));
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }
 
   readonly totalCount = computed(() => this.notifications().length);
   readonly unreadCount = computed(
@@ -249,7 +294,34 @@ export class AdminNotificationService {
     );
   }
 
+  markAsImportant(id: string): void {
+    this.notifications.update((list) => {
+      const updated = list.map((item) =>
+        item.id === id ? { ...item, isImportant: true } : item
+      );
+      this.saveImportantIds(updated);
+      return updated;
+    });
+  }
+
+  removeImportance(id: string): void {
+    this.notifications.update((list) => {
+      const updated = list.map((item) =>
+        item.id === id ? { ...item, isImportant: false } : item
+      );
+      this.saveImportantIds(updated);
+      return updated;
+    });
+  }
+
   resetDemoNotifications(): void {
-    this.notifications.set([...INITIAL_NOTIFICATIONS]);
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem(this.IMPORTANT_IDS_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    this.notifications.set(INITIAL_NOTIFICATIONS.map((item) => ({ ...item, isImportant: false })));
   }
 }

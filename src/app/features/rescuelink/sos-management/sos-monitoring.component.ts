@@ -1,5 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
 
 export type SosReviewStatus = 'Awaiting review' | 'Under review' | 'Reviewed';
 export type SosUrgency = 'Critical' | 'High' | 'Moderate';
@@ -29,6 +30,8 @@ export interface SosIncident {
   styleUrl: './sos-monitoring.component.css',
 })
 export class SosMonitoringComponent {
+  readonly themeService = inject(ThemeSettingsService);
+
   // Master fixture dataset with acknowledged reports and 1 unacknowledged offline report
   readonly allIncidents = signal<SosIncident[]>([
     {

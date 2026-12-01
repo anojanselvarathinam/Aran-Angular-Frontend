@@ -365,6 +365,11 @@ export class HeaderComponent implements OnInit, OnDestroy {
     }
   }
 
+  openSettingsPreferences(): void {
+    this.themeService.requestSettingsTab('appearance');
+    this.closeProfileMenu();
+  }
+
   onProfileKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();

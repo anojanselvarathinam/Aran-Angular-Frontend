@@ -98,7 +98,7 @@ describe('ServiceProvidersComponent', () => {
     expect(component.selectedProvider().id).toBe('SP-2031');
     component.selectProvider('SP-2031');
     fixture.detectChanges();
-    expect(compiled.textContent).toContain('Evidence Review – SP-2031 (Nimal Perera)');
+    expect(compiled.textContent).toContain('Provider Verification – SP-2031 (Nimal Perera)');
     expect(compiled.textContent).toContain('NIC (Front)');
     expect(compiled.textContent).toContain('NIC (Back)');
     expect(compiled.textContent).toContain('Service Certificate');
@@ -109,7 +109,7 @@ describe('ServiceProvidersComponent', () => {
     fixture.detectChanges();
 
     expect(component.selectedProvider().id).toBe('SP-2032');
-    expect(compiled.textContent).toContain('Evidence Review – SP-2032 (Kavinda Silva)');
+    expect(compiled.textContent).toContain('Provider Verification – SP-2032 (Kavinda Silva)');
     expect(compiled.textContent).toContain('Documents Pending');
     expect(compiled.textContent).toContain('Dehiwala-Mount Lavinia');
   });

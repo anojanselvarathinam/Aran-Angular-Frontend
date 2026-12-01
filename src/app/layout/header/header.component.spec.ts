@@ -145,6 +145,20 @@ describe('HeaderComponent', () => {
       component.onGlobalKeydown(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
       expect(component.isSearchOpen()).toBe(true);
     });
+
+    it('should apply refined desktop and tablet dimensions to the search bar and dropdown container', () => {
+      const container = fixture.nativeElement.querySelector('[data-testid="header-search-container"]') as HTMLElement;
+      const input = fixture.nativeElement.querySelector('[data-testid="header-search-input"]') as HTMLInputElement;
+      const icon = container.querySelector('svg') as SVGElement;
+
+      expect(container.className).toContain('md:max-w-[440px]');
+      expect(container.className).toContain('lg:max-w-[480px]');
+      expect(container.className).toContain('min-[1440px]:max-w-[580px]');
+      expect(input.className).toContain('h-[42px]');
+      expect(input.className).toContain('text-sm');
+      expect(icon.getAttribute('class')).toContain('w-[18px]');
+      expect(icon.getAttribute('class')).toContain('h-[18px]');
+    });
   });
 
   describe('Contextual Date Filter', () => {
@@ -224,13 +238,30 @@ describe('HeaderComponent', () => {
       expect(menu.textContent).toContain('admin@olympus.local');
     });
 
-    it('should provide options for Account Settings, Appearance, and Demo Sign Out', () => {
+    it('should provide options for Settings & Preferences and Demo Sign Out without Account Settings', () => {
       component.isProfileMenuOpen.set(true);
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('[data-testid="profile-menu-settings"]')).not.toBeNull();
-      expect(fixture.nativeElement.querySelector('[data-testid="profile-menu-appearance"]')).not.toBeNull();
+      const settingsLink = fixture.nativeElement.querySelector('[data-testid="profile-menu-settings"]') as HTMLAnchorElement;
+      expect(settingsLink).not.toBeNull();
+      expect(settingsLink.textContent?.trim()).toBe('Settings & Preferences');
+      expect(fixture.nativeElement.querySelector('[data-testid="profile-menu-appearance"]')).toBeNull();
+      expect(fixture.nativeElement.textContent).not.toContain('Account Settings');
       expect(fixture.nativeElement.querySelector('[data-testid="profile-menu-signout"]')).not.toBeNull();
+    });
+
+    it('should open General & Appearance tab when Settings & Preferences is clicked', async () => {
+      component.isProfileMenuOpen.set(true);
+      fixture.detectChanges();
+
+      const settingsLink = fixture.nativeElement.querySelector('[data-testid="profile-menu-settings"]') as HTMLAnchorElement;
+      settingsLink.click();
+      await fixture.whenStable();
+
+      expect(component.isProfileMenuOpen()).toBe(false);
+      expect(themeService.requestedSettingsTab()?.tab).toBe('appearance');
+      expect(router.url).toContain('/admin-preview/administration/settings-audit-logs');
+      expect(router.url).toContain('tab=appearance');
     });
 
     it('should close profile menu on Escape key', () => {

@@ -216,15 +216,15 @@
                   }
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('status')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+              <th scope="col" class="py-3 px-4 text-center admin-status-col" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('status')" class="inline-flex items-center justify-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                   <span>Status</span>
                   @if (sortColumn() === 'status') {
                     <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                   }
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4 text-right">Action</th>
+              <th scope="col" class="py-3 px-4 text-center admin-action-col">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-[#354150] text-xs sm:text-sm">
@@ -272,29 +272,22 @@
               </td>
 
               <!-- Status Badge -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
+              <td class="py-3.5 px-4 text-center admin-status-col whitespace-nowrap">
                 <span
-                  *ngIf="item.status === 'Open'"
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+                  class="admin-status-badge"
+                  [ngClass]="{
+                    'admin-status-amber': item.status === 'Open',
+                    'admin-status-blue': item.status === 'Under Review',
+                    'admin-status-green': item.status === 'Resolved'
+                  }"
                 >
-                  Open
-                </span>
-                <span
-                  *ngIf="item.status === 'Under Review'"
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40"
-                >
-                  Under Review
-                </span>
-                <span
-                  *ngIf="item.status === 'Resolved'"
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40"
-                >
-                  Resolved
+                  <span class="admin-status-dot" aria-hidden="true"></span>
+                  {{ item.status }}
                 </span>
               </td>
 
               <!-- Action Link -->
-              <td class="py-3.5 px-4 whitespace-nowrap text-right">
+              <td class="py-3.5 px-4 text-center admin-action-col">
                 <button
                   type="button"
                   [attr.data-testid]="'view-details-' + item.id"
@@ -402,22 +395,15 @@
               Dispute Details &ndash; <span data-testid="detail-complaint-id">{{ comp.id }}</span>
             </h1>
             <span
-              *ngIf="comp.status === 'Open'"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+              class="admin-status-badge"
+              [ngClass]="{
+                'admin-status-amber': comp.status === 'Open',
+                'admin-status-blue': comp.status === 'Under Review',
+                'admin-status-green': comp.status === 'Resolved'
+              }"
             >
-              Open Dispute
-            </span>
-            <span
-              *ngIf="comp.status === 'Under Review'"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40"
-            >
-              Under Review
-            </span>
-            <span
-              *ngIf="comp.status === 'Resolved'"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40"
-            >
-              Resolved
+              <span class="admin-status-dot" aria-hidden="true"></span>
+              {{ comp.status === 'Open' ? 'Open Dispute' : comp.status }}
             </span>
           </div>
           <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">

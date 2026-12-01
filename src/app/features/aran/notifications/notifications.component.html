@@ -403,41 +403,34 @@
 
                 <!-- Priority Pill -->
                 @if (item.priority === 'High') {
-                  <span
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-[#232D39] dark:text-[#D99A9A] dark:border-[#354150]"
-                  >
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-600 dark:bg-[#D99A9A]"></span>
+                  <span class="admin-status-badge admin-status-red">
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     High Priority
                   </span>
                 } @else {
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 dark:bg-[#232D39] dark:text-[#98A6B6] dark:border-[#354150]"
-                  >
+                  <span class="admin-status-badge admin-status-neutral">
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     Normal
                   </span>
                 }
 
                 <!-- Requires Review Pill -->
                 @if (item.requiresReview) {
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/70 dark:bg-[#232D39] dark:text-[#D8B77A] dark:border-[#354150]"
-                  >
+                  <span class="admin-status-badge admin-status-amber">
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     Review Required
                   </span>
                 }
 
                 <!-- Read/Unread State Badge -->
                 @if (!item.isRead) {
-                  <span
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-[#1976d2] border border-sky-200 dark:bg-[#2B3745] dark:text-[#88AFD6] dark:border-[#354150]"
-                  >
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#1976d2] dark:bg-[#88AFD6]" aria-hidden="true"></span>
+                  <span class="admin-status-badge admin-status-blue">
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     <span>Unread</span>
                   </span>
                 } @else {
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200 dark:bg-[#232D39] dark:text-[#98A6B6] dark:border-[#354150]"
-                  >
+                  <span class="admin-status-badge admin-status-neutral">
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     Read
                   </span>
                 }

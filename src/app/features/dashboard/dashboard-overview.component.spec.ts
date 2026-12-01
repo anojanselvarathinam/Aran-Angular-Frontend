@@ -143,4 +143,31 @@ describe('DashboardOverviewComponent', () => {
     const totalSegments = component.reliefStatusSegments.reduce((sum, s) => sum + s.count, 0);
     expect(totalSegments).toBe(186);
   });
+
+  it('should apply interactive hover and focus-visible classes to KPI and stat link cards while excluding non-interactive containers', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const kpiCards = Array.from(compiled.querySelectorAll('section[aria-label="Key Performance Indicators"] a'));
+    expect(kpiCards.length).toBe(4);
+    for (const card of kpiCards) {
+      expect(card.classList.contains('dashboard-kpi-card')).toBe(true);
+      expect(card.className).toContain('focus-visible:ring-2');
+      expect(card.querySelector('.dashboard-kpi-icon')).not.toBeNull();
+      expect(card.querySelector('.dashboard-kpi-arrow')).not.toBeNull();
+    }
+
+    const statCards = Array.from(compiled.querySelectorAll('section[aria-label="Module Operational Overviews"] a.dashboard-stat-card'));
+    expect(statCards.length).toBe(8);
+    for (const stat of statCards) {
+      expect(stat.className).toContain('focus-visible:ring-2');
+    }
+
+    const nonInteractiveContainers = Array.from(
+      compiled.querySelectorAll('section[aria-label="Operational Backlog and Recent Activity"] > div, section[aria-label="Module Operational Overviews"] > div')
+    );
+    expect(nonInteractiveContainers.length).toBe(4);
+    for (const box of nonInteractiveContainers) {
+      expect(box.classList.contains('dashboard-kpi-card')).toBe(false);
+      expect(box.classList.contains('dashboard-stat-card')).toBe(false);
+    }
+  });
 });

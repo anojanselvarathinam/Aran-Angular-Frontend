@@ -678,3 +678,219 @@ html.dark .admin-view-details-btn:hover {
 html.dark .admin-view-details-btn:focus-visible {
   box-shadow: 0 0 0 2px #88afd6;
 }
+
+/* ==========================================================================
+   Standardized Table Action Column Alignment
+   ========================================================================== */
+
+.admin-action-col {
+  text-align: center !important;
+  vertical-align: middle;
+  white-space: nowrap;
+  width: 1%;
+}
+
+/* ==========================================================================
+   Centralized Status Badge & Column Alignment System (Disaster Alerts Reference)
+   ========================================================================== */
+
+.admin-status-col {
+  text-align: center !important;
+  vertical-align: middle;
+}
+
+.admin-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: middle;
+  box-shadow: none;
+}
+
+.admin-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.admin-status-green {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #065f46 !important;
+}
+.admin-status-green .admin-status-dot {
+  background-color: #10b981 !important;
+}
+
+.admin-status-amber {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+}
+.admin-status-amber .admin-status-dot {
+  background-color: #f59e0b !important;
+}
+
+.admin-status-blue {
+  background-color: #f0f9ff !important;
+  border-color: #bae6fd !important;
+  color: #075985 !important;
+}
+.admin-status-blue .admin-status-dot {
+  background-color: #0ea5e9 !important;
+}
+
+.admin-status-red {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+  color: #9f1239 !important;
+}
+.admin-status-red .admin-status-dot {
+  background-color: #f43f5e !important;
+}
+
+.admin-status-purple {
+  background-color: #eef2ff !important;
+  border-color: #c7d2fe !important;
+  color: #3730a3 !important;
+}
+.admin-status-purple .admin-status-dot {
+  background-color: #6366f1 !important;
+}
+
+.admin-status-neutral {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #475569 !important;
+}
+.admin-status-neutral .admin-status-dot {
+  background-color: #94a3b8 !important;
+}
+
+html.dark .admin-status-badge.admin-status-green {
+  background-color: rgba(6, 78, 59, 0.35) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  color: #6ee7b7 !important;
+}
+html.dark .admin-status-badge.admin-status-green .admin-status-dot {
+  background-color: #34d399 !important;
+}
+
+html.dark .admin-status-badge.admin-status-amber {
+  background-color: rgba(216, 183, 122, 0.14) !important;
+  border-color: rgba(216, 183, 122, 0.35) !important;
+  color: #e5b567 !important;
+}
+html.dark .admin-status-badge.admin-status-amber .admin-status-dot {
+  background-color: #f59e0b !important;
+}
+
+html.dark .admin-status-badge.admin-status-blue {
+  background-color: rgba(136, 175, 214, 0.14) !important;
+  border-color: rgba(136, 175, 214, 0.35) !important;
+  color: #88afd6 !important;
+}
+html.dark .admin-status-badge.admin-status-blue .admin-status-dot {
+  background-color: #38bdf8 !important;
+}
+
+html.dark .admin-status-badge.admin-status-red {
+  background-color: rgba(159, 18, 57, 0.32) !important;
+  border-color: rgba(244, 63, 94, 0.35) !important;
+  color: #fda4af !important;
+}
+html.dark .admin-status-badge.admin-status-red .admin-status-dot {
+  background-color: #fb7185 !important;
+}
+
+html.dark .admin-status-badge.admin-status-purple {
+  background-color: rgba(99, 102, 241, 0.16) !important;
+  border-color: rgba(129, 140, 248, 0.35) !important;
+  color: #c4b5fd !important;
+}
+html.dark .admin-status-badge.admin-status-purple .admin-status-dot {
+  background-color: #818cf8 !important;
+}
+
+html.dark .admin-status-badge.admin-status-neutral {
+  background-color: #232d39 !important;
+  border-color: #354150 !important;
+  color: #b5c0cd !important;
+}
+html.dark .admin-status-badge.admin-status-neutral .admin-status-dot {
+  background-color: #94a3b8 !important;
+}
+
+/* ==========================================================================
+   Dashboard Interactive Card Hover & Focus Consistency (Light & Dark Mode)
+   ========================================================================== */
+
+.dashboard-kpi-card,
+.dashboard-stat-card {
+  transition-property: background-color, border-color, box-shadow, color;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.dark a.dashboard-kpi-card:hover {
+    background-color: #222c3a !important;
+    border-color: rgba(136, 175, 214, 0.55) !important;
+    box-shadow: 0 10px 24px -6px rgba(56, 189, 248, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.45) !important;
+  }
+
+  html.dark a.dashboard-kpi-card:hover .dashboard-kpi-icon {
+    background-color: #283546 !important;
+    border-color: rgba(136, 175, 214, 0.45) !important;
+  }
+
+  html.dark a.dashboard-kpi-card:hover .dashboard-kpi-arrow {
+    color: #88afd6 !important;
+  }
+
+  html.dark a.dashboard-stat-card:hover {
+    background-color: #2a3646 !important;
+    border-color: rgba(136, 175, 214, 0.55) !important;
+    box-shadow: 0 6px 16px -4px rgba(56, 189, 248, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.35) !important;
+  }
+
+  html.dark a.dashboard-stat-card.dashboard-stat-card-amber:hover {
+    background-color: rgba(216, 183, 122, 0.18) !important;
+    border-color: rgba(216, 183, 122, 0.6) !important;
+    box-shadow: 0 6px 16px -4px rgba(216, 183, 122, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.35) !important;
+  }
+
+  html.dark a.dashboard-stat-card.dashboard-stat-card-emerald:hover {
+    background-color: rgba(150, 193, 168, 0.18) !important;
+    border-color: rgba(150, 193, 168, 0.6) !important;
+    box-shadow: 0 6px 16px -4px rgba(150, 193, 168, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.35) !important;
+  }
+}
+
+html.dark a.dashboard-kpi-card:focus-visible,
+html.dark a.dashboard-stat-card:focus-visible {
+  border-color: rgba(136, 175, 214, 0.7) !important;
+}
+
+html.reduced-motion .dashboard-kpi-card:hover .dashboard-kpi-icon {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-kpi-card,
+  .dashboard-kpi-card *,
+  .dashboard-stat-card {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    transform: none !important;
+  }
+}

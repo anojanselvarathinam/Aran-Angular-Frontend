@@ -30,10 +30,10 @@
     aria-label="Key Performance Indicators">
     @for (kpi of kpis; track kpi.label) {
     <a [routerLink]="kpi.route" [attr.aria-label]="kpi.ariaLabel"
-      class="group bg-white dark:bg-[#1C242F] rounded-2xl p-5 border border-sky-100/80 dark:border-[#354150] shadow-xs hover:shadow-md hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-all duration-200 flex items-start gap-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#11161D]">
+      class="dashboard-kpi-card group bg-white dark:bg-[#1C242F] rounded-2xl p-5 border border-sky-100/80 dark:border-[#354150] shadow-xs hover:shadow-md hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-all duration-200 flex items-start gap-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#11161D]">
       <!-- Icon container -->
       <div
-        class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] flex items-center justify-center shrink-0 border border-sky-100 dark:border-[#354150] group-hover:scale-105 transition-transform duration-200">
+        class="dashboard-kpi-icon w-12 h-12 rounded-2xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] flex items-center justify-center shrink-0 border border-sky-100 dark:border-[#354150] group-hover:scale-105 transition-transform duration-200">
         @if (kpi.icon === 'users') {
         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round"
@@ -63,7 +63,7 @@
           <span class="block text-xs font-semibold text-slate-500 dark:text-[#A8B5C5] uppercase tracking-wider truncate">
             {{ kpi.label }}
           </span>
-          <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-600 dark:group-hover:text-[#88AFD6] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="dashboard-kpi-arrow w-3.5 h-3.5 text-slate-400 group-hover:text-sky-600 dark:group-hover:text-[#88AFD6] transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
           </svg>
         </div>
@@ -311,7 +311,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4" aria-label="RescueLink LK Metrics">
           <!-- Stat 1: SOS Received -->
           <a routerLink="/admin-preview/rescuelink/sos-monitoring"
-            class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+            class="dashboard-stat-card group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
             aria-label="SOS Received: 312 reports. View SOS Monitoring.">
             <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -326,7 +326,7 @@
 
           <!-- Stat 2: Relief Requests -->
           <a routerLink="/admin-preview/rescuelink/relief-requests"
-            class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+            class="dashboard-stat-card group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
             aria-label="Relief Requests: 186 requests. View Relief Requests.">
             <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -341,7 +341,7 @@
 
           <!-- Stat 3: Active Alerts -->
           <a routerLink="/admin-preview/rescuelink/disaster-alerts"
-            class="group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+            class="dashboard-stat-card dashboard-stat-card-amber group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
             aria-label="Active Alerts: 24 bulletins. View Disaster Alerts.">
             <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -356,7 +356,7 @@
 
           <!-- Stat 4: Available Volunteers -->
           <a routerLink="/admin-preview/rescuelink/donors-volunteers"
-            class="group bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-emerald-300 dark:hover:border-[#96C1A8]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+            class="dashboard-stat-card dashboard-stat-card-emerald group bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-emerald-300 dark:hover:border-[#96C1A8]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
             aria-label="Available Volunteers: 346 volunteers. View Donors and Volunteers.">
             <div class="flex justify-center text-emerald-600 dark:text-[#96C1A8] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -439,7 +439,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4" aria-label="NearFix Commercial Metrics">
           <!-- Stat 1: Total Bookings -->
           <a routerLink="/admin-preview/nearfix/bookings"
-            class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+            class="dashboard-stat-card group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
             aria-label="Total Bookings: 1,286 bookings. View Bookings.">
             <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -454,7 +454,7 @@
 
           <!-- Stat 2: Providers -->
           <a routerLink="/admin-preview/nearfix/providers"
-            class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
+            class="dashboard-stat-card group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
             aria-label="Providers: 68 verified providers. View Service Providers.">
             <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -469,7 +469,7 @@
 
           <!-- Stat 3: In Progress -->
           <a routerLink="/admin-preview/nearfix/bookings"
-            class="group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+            class="dashboard-stat-card dashboard-stat-card-amber group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
             aria-label="In Progress: 362 ongoing jobs. View Bookings.">
             <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -484,7 +484,7 @@
 
           <!-- Stat 4: Completed -->
           <a routerLink="/admin-preview/nearfix/bookings"
-            class="group bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-emerald-300 dark:hover:border-[#96C1A8]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+            class="dashboard-stat-card dashboard-stat-card-emerald group bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-emerald-300 dark:hover:border-[#96C1A8]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
             aria-label="Completed: 776 completed jobs. View Bookings.">
             <div class="flex justify-center text-emerald-600 dark:text-[#96C1A8] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">

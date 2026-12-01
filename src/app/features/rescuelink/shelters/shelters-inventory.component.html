@@ -222,13 +222,13 @@
                   </button>
                 </th>
                 <th class="px-4 py-3">Reported Occupancy</th>
-                <th class="px-4 py-3" [attr.aria-sort]="shelterSortColumn() === 'verificationState' ? (shelterSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                  <button type="button" (click)="toggleShelterSort('verificationState')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                <th class="px-4 py-3 text-center admin-status-col" [attr.aria-sort]="shelterSortColumn() === 'verificationState' ? (shelterSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleShelterSort('verificationState')" class="inline-flex items-center justify-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
                     Verification
                     <span class="text-[10px]" *ngIf="shelterSortColumn() === 'verificationState'">{{ shelterSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                   </button>
                 </th>
-                <th class="px-4 py-3 text-right">Action</th>
+                <th class="px-4 py-3 text-center admin-action-col">Action</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
@@ -269,32 +269,36 @@
                   </span>
                 </td>
 
-                <!-- Verification & Stale Status -->
-                <td class="px-4 py-3 whitespace-nowrap">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                      [ngClass]="{
-                        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': shelter.verificationState === 'Verified',
-                        'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': shelter.verificationState === 'Pending Review',
-                        'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': shelter.verificationState === 'Unverified'
-                      }"
-                    >
-                      {{ shelter.verificationState }}
-                    </span>
-                    <span
-                      *ngIf="shelter.isStale"
-                      data-testid="stale-badge"
-                      class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
-                    >
-                      Stale
-                    </span>
+                <!-- Verification (Single Primary Status Badge + Centered Timestamp) -->
+                <td class="px-4 py-3 text-center admin-status-col whitespace-nowrap">
+                  <div class="flex flex-col items-center gap-1">
+                    @if (shelter.isStale) {
+                      <span class="admin-status-badge admin-status-amber">
+                        <span class="admin-status-dot" aria-hidden="true"></span>
+                        Stale Report
+                      </span>
+                    } @else if (shelter.verificationState === 'Verified') {
+                      <span class="admin-status-badge admin-status-green">
+                        <span class="admin-status-dot" aria-hidden="true"></span>
+                        Verified
+                      </span>
+                    } @else if (shelter.verificationState === 'Pending Review') {
+                      <span class="admin-status-badge admin-status-amber">
+                        <span class="admin-status-dot" aria-hidden="true"></span>
+                        Pending Review
+                      </span>
+                    } @else {
+                      <span class="admin-status-badge admin-status-neutral">
+                        <span class="admin-status-dot" aria-hidden="true"></span>
+                        {{ shelter.verificationState }}
+                      </span>
+                    }
+                    <div class="text-[11px] text-slate-400 dark:text-[#98A6B6]">{{ shelter.lastUpdatedAt }}</div>
                   </div>
-                  <div class="text-[10px] text-slate-400 dark:text-[#98A6B6] mt-0.5">{{ shelter.lastUpdatedAt }}</div>
                 </td>
 
                 <!-- Action Button -->
-                <td class="px-4 py-3 text-right whitespace-nowrap">
+                <td class="px-4 py-3 text-center admin-action-col">
                   <button
                     type="button"
                     [attr.data-testid]="'view-details-shelter-' + shelter.id"
@@ -402,22 +406,24 @@
                 Shelter Information &ndash; <span data-testid="detail-shelter-id">{{ shelter.id }}</span> ({{ shelter.name }})
               </h1>
               <span
-                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                class="admin-status-badge"
                 [ngClass]="{
-                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': shelter.verificationState === 'Verified',
-                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': shelter.verificationState === 'Pending Review',
-                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': shelter.verificationState === 'Unverified'
+                  'admin-status-green': shelter.verificationState === 'Verified',
+                  'admin-status-amber': shelter.verificationState === 'Pending Review',
+                  'admin-status-neutral': shelter.verificationState === 'Unverified'
                 }"
                 data-testid="detail-shelter-verification"
               >
+                <span class="admin-status-dot" aria-hidden="true"></span>
                 {{ shelter.verificationState }}
               </span>
               <span
                 *ngIf="shelter.isStale"
                 data-testid="stale-badge"
-                class="inline-flex items-center px-1.5 py-0.5 rounded text-[15px] font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+                class="admin-status-badge admin-status-amber"
               >
-                Stale
+                <span class="admin-status-dot" aria-hidden="true"></span>
+                Stale Report
               </span>
             </div>
             <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
@@ -745,8 +751,8 @@
                     <span class="text-sm" *ngIf="inventorySortColumn() === 'available'">{{ inventorySortDirection() === 'asc' ? '▲' : '▼' }}</span>
                   </button>
                 </th>
-                <th class="px-4 py-3 text-center">Status</th>
-                <th class="px-4 py-3 text-right">Action</th>
+                <th class="px-4 py-3 text-center admin-status-col">Status</th>
+                <th class="px-4 py-3 text-center admin-action-col">Action</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
@@ -786,29 +792,32 @@
                 </td>
 
                 <!-- Status Badge -->
-                <td class="px-4 py-3 text-center whitespace-nowrap">
+                <td class="px-4 py-3 text-center admin-status-col whitespace-nowrap">
                   <span
                     *ngIf="calculateAvailable(item) === 0"
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+                    class="admin-status-badge admin-status-amber"
                   >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     Zero Available
                   </span>
                   <span
                     *ngIf="calculateAvailable(item) > 0 && calculateAvailable(item) < item.minimumThreshold"
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-400 dark:border dark:border-red-800/40"
+                    class="admin-status-badge admin-status-red"
                   >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     Low Stock
                   </span>
                   <span
                     *ngIf="calculateAvailable(item) >= item.minimumThreshold"
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40"
+                    class="admin-status-badge admin-status-green"
                   >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     Normal
                   </span>
                 </td>
 
                 <!-- Action Button -->
-                <td class="px-4 py-3 text-right whitespace-nowrap">
+                <td class="px-4 py-3 text-center admin-action-col">
                   <button
                     type="button"
                     [attr.data-testid]="'view-details-inventory-' + item.id"
@@ -917,14 +926,16 @@
               </h1>
               <span
                 *ngIf="calculateAvailable(item) === 0"
-                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+                class="admin-status-badge admin-status-amber"
               >
+                <span class="admin-status-dot" aria-hidden="true"></span>
                 Zero Available
               </span>
               <span
                 *ngIf="calculateAvailable(item) > 0"
-                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40"
+                class="admin-status-badge admin-status-green"
               >
+                <span class="admin-status-dot" aria-hidden="true"></span>
                 Available: {{ calculateAvailable(item) }} {{ item.unit }}
               </span>
             </div>
@@ -1052,7 +1063,8 @@
                 </p>
               </div>
             </div>
-            <span class="inline-flex items-center px-2 py-0.5 rounded text-[15px] font-bold bg-amber-200/80 dark:bg-[#1C242F] text-amber-900 dark:text-[#E5B567] dark:border dark:border-amber-800/40">
+            <span class="admin-status-badge admin-status-amber">
+              <span class="admin-status-dot" aria-hidden="true"></span>
               Excluded from On Hand
             </span>
           </div>

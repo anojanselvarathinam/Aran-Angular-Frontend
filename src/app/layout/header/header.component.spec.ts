@@ -281,4 +281,35 @@ describe('HeaderComponent', () => {
       expect(component.isProfileMenuOpen()).toBe(false);
     });
   });
+
+  describe('Compact Header Responsive Branding', () => {
+    it('should render Light and Dark mode logo variants with transparent Dark Mode styling and responsive dimensions', () => {
+      const logoContainer = fixture.nativeElement.querySelector('[data-testid="header-logo"]') as HTMLElement;
+      expect(logoContainer).not.toBeNull();
+      expect(logoContainer.className).toContain('w-8');
+      expect(logoContainer.className).toContain('h-8');
+      expect(logoContainer.className).toContain('lg:w-9');
+      expect(logoContainer.className).toContain('lg:h-9');
+      expect(logoContainer.className).toContain('bg-white');
+      expect(logoContainer.className).toContain('dark:bg-transparent');
+      expect(logoContainer.className).toContain('dark:p-0');
+      expect(logoContainer.className).toContain('dark:border-0');
+      expect(logoContainer.className).toContain('dark:shadow-none');
+
+      const imgs = Array.from(logoContainer.querySelectorAll('img')) as HTMLImageElement[];
+      expect(imgs.length).toBe(2);
+
+      const lightImg = imgs.find((img) => img.getAttribute('src') === 'images/olympus-logo.jpg');
+      const darkImg = imgs.find((img) => img.getAttribute('src') === 'images/olympus-logo-dark.png');
+
+      expect(lightImg).toBeTruthy();
+      expect(lightImg?.className).toContain('dark:hidden');
+      expect(lightImg?.className).toContain('object-contain');
+
+      expect(darkImg).toBeTruthy();
+      expect(darkImg?.className).toContain('hidden');
+      expect(darkImg?.className).toContain('dark:block');
+      expect(darkImg?.className).toContain('object-contain');
+    });
+  });
 });

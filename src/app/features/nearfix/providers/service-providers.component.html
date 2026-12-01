@@ -257,15 +257,15 @@
                   }
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4 text-center" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('status')" class="inline-flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+              <th scope="col" class="py-3 px-4 text-center admin-status-col" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('status')" class="inline-flex items-center justify-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
                   <span>Status</span>
                   @if (sortColumn() === 'status') {
                     <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                   }
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4 text-center">Action</th>
+              <th scope="col" class="py-3 px-4 text-center admin-action-col">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
@@ -298,22 +298,22 @@
                 </td>
 
                 <!-- Status Pill -->
-                <td class="py-3.5 px-4 text-center">
+                <td class="py-3.5 px-4 text-center admin-status-col whitespace-nowrap">
                   <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
+                    class="admin-status-badge"
                     [ngClass]="{
-                      'bg-sky-50 text-[#1976d2] border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40': p.status === 'Under Review',
-                      'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40': p.status === 'Documents Pending',
-                      'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': p.status === 'Verified',
-                      'bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-[#E5B567] dark:border-orange-800/40': p.status === 'Re-Verification'
+                      'admin-status-blue': p.status === 'Under Review',
+                      'admin-status-amber': p.status === 'Documents Pending' || p.status === 'Re-Verification',
+                      'admin-status-green': p.status === 'Verified'
                     }"
                   >
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     {{ p.status }}
                   </span>
                 </td>
 
                 <!-- Action Button -->
-                <td class="py-3.5 px-4 text-center">
+                <td class="py-3.5 px-4 text-center admin-action-col">
                   <button
                     type="button"
                     [attr.data-testid]="'view-details-' + p.id"
@@ -474,15 +474,15 @@
               Provider Verification &ndash; <span data-testid="detail-provider-id">{{ provider.id }}</span> ({{ provider.name }})
             </h1>
             <span
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-bold"
+              class="admin-status-badge"
               [ngClass]="{
-                'bg-sky-50 text-[#1976d2] border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40': provider.status === 'Under Review',
-                'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40': provider.status === 'Documents Pending',
-                'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': provider.status === 'Verified',
-                'bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-[#E5B567] dark:border-orange-800/40': provider.status === 'Re-Verification'
+                'admin-status-blue': provider.status === 'Under Review',
+                'admin-status-amber': provider.status === 'Documents Pending' || provider.status === 'Re-Verification',
+                'admin-status-green': provider.status === 'Verified'
               }"
               data-testid="detail-provider-status"
             >
+              <span class="admin-status-dot" aria-hidden="true"></span>
               {{ provider.status }}
             </span>
           </div>
@@ -525,20 +525,14 @@
                 <div>
                   <span class="block text-[15px] font-bold text-[#0a192f] dark:text-[#EDF0F4] truncate">{{ check.name }}</span>
                   <span
-                    class="inline-flex items-center gap-1 mt-1 text-[15px] font-semibold"
+                    class="admin-status-badge mt-1.5"
                     [ngClass]="{
-                      'text-emerald-700 dark:text-[#96C1A8]': check.status === 'Complete',
-                      'text-sky-700 dark:text-[#88AFD6]': check.status === 'Under Review',
-                      'text-amber-700 dark:text-[#E5B567]': check.status === 'Action Needed'
+                      'admin-status-green': check.status === 'Complete',
+                      'admin-status-blue': check.status === 'Under Review',
+                      'admin-status-amber': check.status === 'Action Needed'
                     }"
                   >
-                    @if (check.status === 'Complete') {
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    } @else if (check.status === 'Under Review') {
-                      <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-                    } @else {
-                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    }
+                    <span class="admin-status-dot" aria-hidden="true"></span>
                     <span>{{ check.status }}</span>
                   </span>
                   <p class="text-[15px] text-slate-500 dark:text-[#B5C0CD] mt-0.5 leading-relaxed">

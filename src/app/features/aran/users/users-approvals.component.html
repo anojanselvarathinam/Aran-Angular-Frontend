@@ -194,14 +194,14 @@
                 </button>
               </th>
               <th class="px-4 py-3">Requested Role</th>
-              <th class="px-4 py-3">Account Status</th>
-              <th class="px-4 py-3" [attr.aria-sort]="sortColumn() === 'reviewStatus' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('reviewStatus')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+              <th class="px-4 py-3 text-center admin-status-col">Account Status</th>
+              <th class="px-4 py-3 text-center admin-status-col" [attr.aria-sort]="sortColumn() === 'reviewStatus' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('reviewStatus')" class="inline-flex items-center justify-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
                   Review Status
                   <span class="text-[10px]" *ngIf="sortColumn() === 'reviewStatus'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
                 </button>
               </th>
-              <th class="px-4 py-3 text-right">Action</th>
+              <th class="px-4 py-3 text-center admin-action-col">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
@@ -251,44 +251,38 @@
               </td>
 
               <!-- Account Status -->
-              <td class="px-4 py-3 whitespace-nowrap">
+              <td class="px-4 py-3 text-center admin-status-col whitespace-nowrap">
                 <span
-                  class="inline-flex items-center gap-1 text-[11px] font-medium"
+                  class="admin-status-badge"
                   [ngClass]="{
-                    'text-emerald-700 dark:text-[#96C1A8]': acc.accountStatus === 'Active',
-                    'text-amber-700 dark:text-[#E5B567]': acc.accountStatus === 'Pending Review',
-                    'text-red-700 dark:text-red-400': acc.accountStatus === 'Suspended'
+                    'admin-status-green': acc.accountStatus === 'Active',
+                    'admin-status-amber': acc.accountStatus === 'Pending Review',
+                    'admin-status-red': acc.accountStatus === 'Suspended'
                   }"
                 >
-                  <span
-                    class="w-1.5 h-1.5 rounded-full"
-                    [ngClass]="{
-                      'bg-emerald-500': acc.accountStatus === 'Active',
-                      'bg-amber-500': acc.accountStatus === 'Pending Review',
-                      'bg-red-500': acc.accountStatus === 'Suspended'
-                    }"
-                  ></span>
+                  <span class="admin-status-dot" aria-hidden="true"></span>
                   {{ acc.accountStatus }}
                 </span>
               </td>
 
               <!-- Review Status -->
-              <td class="px-4 py-3 whitespace-nowrap">
+              <td class="px-4 py-3 text-center admin-status-col whitespace-nowrap">
                 <span
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                  class="admin-status-badge"
                   [ngClass]="{
-                    'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': acc.reviewStatus === 'Pending',
-                    'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': acc.reviewStatus === 'Under Review',
-                    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': acc.reviewStatus === 'Approved',
-                    'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': acc.reviewStatus === 'No Pending Change'
+                    'admin-status-amber': acc.reviewStatus === 'Pending',
+                    'admin-status-blue': acc.reviewStatus === 'Under Review',
+                    'admin-status-green': acc.reviewStatus === 'Approved',
+                    'admin-status-neutral': acc.reviewStatus === 'No Pending Change'
                   }"
                 >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
                   {{ acc.reviewStatus }}
                 </span>
               </td>
 
               <!-- Action Button -->
-              <td class="px-4 py-3 text-right whitespace-nowrap">
+              <td class="px-4 py-3 text-center admin-action-col">
                 <button
                   type="button"
                   [attr.data-testid]="'view-details-' + acc.id"
@@ -419,14 +413,15 @@
             </span>
             <span
               data-testid="detail-review-status"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-bold"
+              class="admin-status-badge"
               [ngClass]="{
-                'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': account.reviewStatus === 'Pending',
-                'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': account.reviewStatus === 'Under Review',
-                'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': account.reviewStatus === 'Approved',
-                'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': account.reviewStatus === 'No Pending Change'
+                'admin-status-amber': account.reviewStatus === 'Pending',
+                'admin-status-blue': account.reviewStatus === 'Under Review',
+                'admin-status-green': account.reviewStatus === 'Approved',
+                'admin-status-neutral': account.reviewStatus === 'No Pending Change'
               }"
             >
+              <span class="admin-status-dot" aria-hidden="true"></span>
               {{ account.reviewStatus }}
             </span>
           </div>

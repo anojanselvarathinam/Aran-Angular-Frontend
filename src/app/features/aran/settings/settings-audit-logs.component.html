@@ -867,19 +867,19 @@
                 </button>
               </th>
               <th scope="col" class="py-3 px-4">Action Summary</th>
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'result' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('result')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
+              <th scope="col" class="py-3 px-4 text-center admin-status-col" [attr.aria-sort]="sortColumn() === 'result' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('result')" class="inline-flex items-center justify-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
                   Result
                   <span class="text-[15px]" *ngIf="sortColumn() === 'result'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'severity' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('severity')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
+              <th scope="col" class="py-3 px-4 text-center admin-status-col" [attr.aria-sort]="sortColumn() === 'severity' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('severity')" class="inline-flex items-center justify-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
                   Severity
                   <span class="text-[15px]" *ngIf="sortColumn() === 'severity'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4 text-right">Action</th>
+              <th scope="col" class="py-3 px-4 text-center admin-action-col">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -912,29 +912,37 @@
               </td>
 
               <!-- Result -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
-                <span class="px-2.5 py-0.5 rounded text-[15px] font-bold" [ngClass]="{
-                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.result === 'Success',
-                    'bg-amber-50 text-amber-700 border border-amber-200': item.result === 'Under Review',
-                    'bg-rose-50 text-rose-700 border border-rose-200': item.result === 'Rejected / Flagged'
-                  }">
+              <td class="py-3.5 px-4 text-center admin-status-col whitespace-nowrap">
+                <span
+                  class="admin-status-badge"
+                  [ngClass]="{
+                    'admin-status-green': item.result === 'Success',
+                    'admin-status-blue': item.result === 'Under Review',
+                    'admin-status-red': item.result === 'Rejected / Flagged'
+                  }"
+                >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
                   {{ item.result }}
                 </span>
               </td>
 
               <!-- Severity -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
-                <span class="px-2.5 py-0.5 rounded text-[15px] font-bold" [ngClass]="{
-                    'bg-slate-100 text-slate-600': item.severity === 'Info',
-                    'bg-amber-50 text-amber-700': item.severity === 'Warning',
-                    'bg-rose-50 text-rose-700': item.severity === 'Critical'
-                  }">
+              <td class="py-3.5 px-4 text-center admin-status-col whitespace-nowrap">
+                <span
+                  class="admin-status-badge"
+                  [ngClass]="{
+                    'admin-status-neutral': item.severity === 'Info',
+                    'admin-status-amber': item.severity === 'Warning',
+                    'admin-status-red': item.severity === 'Critical'
+                  }"
+                >
+                  <span class="admin-status-dot" aria-hidden="true"></span>
                   {{ item.severity }}
                 </span>
               </td>
 
               <!-- Action Button -->
-              <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <td class="py-3.5 px-4 text-center admin-action-col">
                 <button
                   type="button"
                   [attr.data-testid]="'view-details-audit-' + item.id"
@@ -1063,18 +1071,26 @@
               <span class="font-mono font-bold text-[15px] bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] px-2.5 py-1 rounded border border-sky-100 dark:border-[#354150]">
                 {{ evt.id }}
               </span>
-              <span class="px-2.5 py-1 rounded text-[15px] font-bold" [ngClass]="{
-                  'bg-emerald-50 text-emerald-700 border border-emerald-200': evt.result === 'Success',
-                  'bg-amber-50 text-amber-700 border border-amber-200': evt.result === 'Under Review',
-                  'bg-rose-50 text-rose-700 border border-rose-200': evt.result === 'Rejected / Flagged'
-                }">
+              <span
+                class="admin-status-badge"
+                [ngClass]="{
+                  'admin-status-green': evt.result === 'Success',
+                  'admin-status-blue': evt.result === 'Under Review',
+                  'admin-status-red': evt.result === 'Rejected / Flagged'
+                }"
+              >
+                <span class="admin-status-dot" aria-hidden="true"></span>
                 {{ evt.result }}
               </span>
-              <span class="px-2.5 py-1 rounded text-[15px] font-bold" [ngClass]="{
-                  'bg-slate-100 text-slate-700': evt.severity === 'Info',
-                  'bg-amber-50 text-amber-700': evt.severity === 'Warning',
-                  'bg-rose-50 text-rose-700': evt.severity === 'Critical'
-                }">
+              <span
+                class="admin-status-badge"
+                [ngClass]="{
+                  'admin-status-neutral': evt.severity === 'Info',
+                  'admin-status-amber': evt.severity === 'Warning',
+                  'admin-status-red': evt.severity === 'Critical'
+                }"
+              >
+                <span class="admin-status-dot" aria-hidden="true"></span>
                 {{ evt.severity }}
               </span>
             </div>

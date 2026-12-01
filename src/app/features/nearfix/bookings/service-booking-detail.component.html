@@ -106,8 +106,14 @@
           Status
         </span>
         <span
-          class="inline-flex items-center px-4 py-1.5 rounded-full text-[13px] sm:text-sm font-bold bg-[#1976d2] text-white shadow-xs whitespace-nowrap"
+          class="admin-status-badge whitespace-nowrap"
+          [ngClass]="{
+            'admin-status-green': booking.status === 'Completed',
+            'admin-status-blue': booking.status === 'In Progress',
+            'admin-status-amber': booking.status === 'Pending'
+          }"
         >
+          <span class="admin-status-dot" aria-hidden="true"></span>
           {{ booking.status }}
         </span>
       </div>
@@ -129,12 +135,10 @@
           </h2>
           <!-- Read-only Approved Badge -->
           <span
-            class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[13px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs"
+            class="admin-status-badge admin-status-green"
             aria-label="Quote Approved by Customer"
           >
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
+            <span class="admin-status-dot" aria-hidden="true"></span>
             Approved
           </span>
         </div>
@@ -250,7 +254,8 @@
                   {{ step.timeOrStatus }}
                 </span>
               } @else if (step.state === 'ongoing') {
-                <span class="text-[13px] font-bold text-[#1976d2] bg-sky-50 px-2.5 py-0.5 rounded-full">
+                <span class="admin-status-badge admin-status-blue">
+                  <span class="admin-status-dot" aria-hidden="true"></span>
                   {{ step.timeOrStatus }}
                 </span>
               } @else {

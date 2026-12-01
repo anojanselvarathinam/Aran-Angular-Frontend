@@ -830,6 +830,23 @@ html.dark .admin-status-badge.admin-status-neutral .admin-status-dot {
   background-color: #94a3b8 !important;
 }
 
+/* Subtle Important Notification Highlight (Light & Dark Mode) */
+.admin-notification-important {
+  background-color: rgba(254, 243, 199, 0.42);
+}
+
+.admin-notification-important:hover {
+  background-color: rgba(254, 243, 199, 0.62);
+}
+
+html.dark .admin-notification-important {
+  background-color: rgba(216, 183, 122, 0.08);
+}
+
+html.dark .admin-notification-important:hover {
+  background-color: rgba(216, 183, 122, 0.13);
+}
+
 /* ==========================================================================
    Dashboard Interactive Card Hover & Focus Consistency (Light & Dark Mode)
    ========================================================================== */

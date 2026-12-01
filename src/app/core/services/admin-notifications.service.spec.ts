@@ -71,8 +71,43 @@ describe('AdminNotificationService', () => {
 
   it('should reset demo notifications back to default list', () => {
     service.markAllAsRead();
+    service.markAsImportant('NF-103');
     expect(service.unreadCount()).toBe(0);
     service.resetDemoNotifications();
     expect(service.unreadCount()).toBeGreaterThan(0);
+    expect(service.notifications().every((n) => !n.isImportant)).toBe(true);
+    expect(localStorage.getItem(service.IMPORTANT_IDS_KEY)).toBeNull();
+  });
+
+  it('should mark and remove importance independently of unread, requiresReview, and highPriority counts and persist IDs', () => {
+    const unreadBefore = service.unreadCount();
+    const reviewBefore = service.requiresReviewCount();
+    const highBefore = service.highPriorityCount();
+
+    service.markAsImportant('NF-103');
+    const marked = service.notifications().find((n) => n.id === 'NF-103');
+    expect(marked?.isImportant).toBe(true);
+    expect(marked?.isRead).toBe(true);
+    expect(marked?.priority).toBe('Normal');
+    expect(marked?.requiresReview).toBe(false);
+    expect(service.unreadCount()).toBe(unreadBefore);
+    expect(service.requiresReviewCount()).toBe(reviewBefore);
+    expect(service.highPriorityCount()).toBe(highBefore);
+    expect(JSON.parse(localStorage.getItem(service.IMPORTANT_IDS_KEY) || '[]')).toEqual(['NF-103']);
+
+    service.removeImportance('NF-103');
+    const cleared = service.notifications().find((n) => n.id === 'NF-103');
+    expect(cleared?.isImportant).toBe(false);
+    expect(JSON.parse(localStorage.getItem(service.IMPORTANT_IDS_KEY) || '[]')).toEqual([]);
+  });
+
+  it('should restore persisted important IDs cleanly on service initialization', () => {
+    localStorage.setItem(service.IMPORTANT_IDS_KEY, JSON.stringify(['RL-203', 'INVALID-ID']));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const freshService = TestBed.inject(AdminNotificationService);
+
+    expect(freshService.notifications().find((n) => n.id === 'RL-203')?.isImportant).toBe(true);
+    expect(freshService.notifications().find((n) => n.id === 'NF-101')?.isImportant).toBe(false);
   });
 });

@@ -215,6 +215,21 @@ describe('HeaderComponent', () => {
       const bell = fixture.nativeElement.querySelector('[data-testid="header-notification-bell"]') as HTMLAnchorElement;
       expect(bell.getAttribute('href') || bell.getAttribute('ng-reflect-router-link')).toContain('notifications');
     });
+
+    it('should synchronize unread count on read changes while ignoring importance changes', () => {
+      const initialUnread = notificationService.unreadCount();
+      notificationService.markAsImportant('NF-103');
+      fixture.detectChanges();
+      expect(component.unreadCount()).toBe(initialUnread);
+
+      notificationService.markAsRead('NF-101');
+      fixture.detectChanges();
+      expect(component.unreadCount()).toBe(initialUnread - 1);
+      const badge = fixture.nativeElement.querySelector('[data-testid="header-unread-badge"]') as HTMLElement;
+      expect(badge?.textContent?.trim()).toBe((initialUnread - 1).toString());
+
+      notificationService.resetDemoNotifications();
+    });
   });
 
   describe('Administrator Profile Dropdown', () => {

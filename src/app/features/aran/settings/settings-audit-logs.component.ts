@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -17,7 +17,38 @@ export type SettingsTab =
   | 'audit-logs'
   | 'appearance'
   | 'notifications'
-  | 'privacy';
+  | 'privacy'
+  | 'password-security';
+
+export type PasswordLifecycleStatus = 'Active' | 'Expiring Soon' | 'Expired';
+
+export interface PasswordStatusSnapshot {
+  status: PasswordLifecycleStatus;
+  badgeClass: 'admin-status-green' | 'admin-status-amber' | 'admin-status-red';
+  progressBarClass: string;
+  validityDays: number;
+  daysElapsed: number;
+  daysRemaining: number;
+  progressPercent: number;
+  lastChangedIso: string;
+  nextRequiredChangeIso: string;
+  warningMessage: string | null;
+}
+
+export interface PasswordValidationRules {
+  hasMinLength: boolean;
+  hasMaxLength: boolean;
+  exceedsMaxLength: boolean;
+  hasValidLength: boolean;
+  hasUppercase: boolean;
+  hasLowercase: boolean;
+  hasNumber: boolean;
+  hasSpecialChar: boolean;
+  isDifferentFromCurrent: boolean;
+  isSameAsCurrent: boolean;
+  metCount: number;
+  totalRules: number;
+}
 
 export type AuditDomain = 'NearFix' | 'RescueLink LK' | 'Administration';
 export type AuditSeverity = 'Info' | 'Warning' | 'Critical';
@@ -53,7 +84,7 @@ export interface AuditEventRecord {
   templateUrl: './settings-audit-logs.component.html',
   styleUrl: './settings-audit-logs.component.css',
 })
-export class SettingsAuditLogsComponent {
+export class SettingsAuditLogsComponent implements OnDestroy {
   readonly themeService = inject(ThemeSettingsService);
   private readonly toastService = inject(ToastService);
   private readonly route = inject(ActivatedRoute, { optional: true });
@@ -62,12 +93,46 @@ export class SettingsAuditLogsComponent {
   readonly isDetailView = signal<boolean>(false);
   private lastTriggerElement: HTMLElement | null = null;
 
+  // Password & Security — Policy Constants & Backend Readiness
+  readonly PASSWORD_VALIDITY_DAYS = 15;
+  readonly PASSWORD_MIN_LENGTH = 12;
+  readonly PASSWORD_MAX_LENGTH = 24;
+  // Core auth/API services (auth.service.ts, api.config.ts, api.service.ts) are currently
+  // placeholders with no live password verification or update endpoint.
+  readonly isPasswordBackendAvailable = false;
+
+  // Simulated password change reference (4 days elapsed by default -> 11 days remaining)
+  private readonly MS_PER_DAY = 24 * 60 * 60 * 1000;
+  readonly statusReferenceTimeMs = signal<number>(Date.now());
+  readonly simulatedPasswordLastChangedMs = signal<number>(
+    this.statusReferenceTimeMs() - 4 * this.MS_PER_DAY,
+  );
+
+  // In-memory Password Form State (never persisted to storage, exports, logs, or audit records)
+  readonly currentPassword = signal<string>('');
+  readonly newPassword = signal<string>('');
+  readonly confirmPassword = signal<string>('');
+
+  readonly showCurrentPassword = signal<boolean>(false);
+  readonly showNewPassword = signal<boolean>(false);
+  readonly showConfirmPassword = signal<boolean>(false);
+
+  readonly currentPasswordTouched = signal<boolean>(false);
+  readonly newPasswordTouched = signal<boolean>(false);
+  readonly confirmPasswordTouched = signal<boolean>(false);
+
   constructor() {
     this.route?.queryParamMap
       .pipe(takeUntilDestroyed())
       .subscribe((params) => {
         const tab = params.get('tab');
-        if (tab === 'appearance' || tab === 'notifications' || tab === 'privacy' || tab === 'audit-logs') {
+        if (
+          tab === 'appearance' ||
+          tab === 'notifications' ||
+          tab === 'privacy' ||
+          tab === 'audit-logs' ||
+          tab === 'password-security'
+        ) {
           this.setTab(tab);
         } else if (tab === null) {
           this.setTab('audit-logs');
@@ -81,6 +146,10 @@ export class SettingsAuditLogsComponent {
         this.themeService.clearRequestedSettingsTab();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.resetPasswordFormState();
   }
 
   // Privacy Dialog & Success State
@@ -120,6 +189,136 @@ export class SettingsAuditLogsComponent {
   readonly showImportConfirmModal = signal<boolean>(false);
   readonly pendingImportPayload = signal<ExportedPreferencesPayload | null>(null);
   readonly pendingImportFileName = signal<string>('');
+
+  // Password Status Snapshot (Derived from 15-day simulated lifecycle)
+  readonly passwordStatusSnapshot = computed<PasswordStatusSnapshot>(() => {
+    const lastChangedMs = this.simulatedPasswordLastChangedMs();
+    const referenceMs = this.statusReferenceTimeMs();
+    const nextRequiredMs = lastChangedMs + this.PASSWORD_VALIDITY_DAYS * this.MS_PER_DAY;
+    const rawElapsedDays = Math.max(0, Math.floor((referenceMs - lastChangedMs) / this.MS_PER_DAY));
+    const rawRemainingDays = Math.ceil((nextRequiredMs - referenceMs) / this.MS_PER_DAY);
+    const daysRemaining = Math.max(0, Math.min(this.PASSWORD_VALIDITY_DAYS, rawRemainingDays));
+    const daysElapsed = Math.min(this.PASSWORD_VALIDITY_DAYS, rawElapsedDays);
+    const progressPercent = Math.min(
+      100,
+      Math.max(0, Math.round((daysElapsed / this.PASSWORD_VALIDITY_DAYS) * 100)),
+    );
+
+    let status: PasswordLifecycleStatus = 'Active';
+    let badgeClass: PasswordStatusSnapshot['badgeClass'] = 'admin-status-green';
+    let progressBarClass = 'bg-emerald-500';
+    let warningMessage: string | null = null;
+
+    if (daysRemaining <= 0) {
+      status = 'Expired';
+      badgeClass = 'admin-status-red';
+      progressBarClass = 'bg-rose-500';
+      warningMessage =
+        'Your 15-day password validity window has expired. Rotation will be required immediately once backend security APIs are connected.';
+    } else if (daysRemaining <= 3) {
+      status = 'Expiring Soon';
+      badgeClass = 'admin-status-amber';
+      progressBarClass = 'bg-amber-500';
+      warningMessage = `Password expires in ${daysRemaining} ${daysRemaining === 1 ? 'day' : 'days'}. Prepare to update your password before expiration.`;
+    }
+
+    return {
+      status,
+      badgeClass,
+      progressBarClass,
+      validityDays: this.PASSWORD_VALIDITY_DAYS,
+      daysElapsed,
+      daysRemaining,
+      progressPercent,
+      lastChangedIso: new Date(lastChangedMs).toISOString(),
+      nextRequiredChangeIso: new Date(nextRequiredMs).toISOString(),
+      warningMessage,
+    };
+  });
+
+  // Live Password Strength & Policy Evaluation
+  readonly passwordValidation = computed<PasswordValidationRules>(() => {
+    const current = this.currentPassword();
+    const next = this.newPassword();
+
+    const hasMinLength = next.length >= this.PASSWORD_MIN_LENGTH;
+    const exceedsMaxLength = next.length > this.PASSWORD_MAX_LENGTH;
+    const hasMaxLength = next.length > 0 && !exceedsMaxLength;
+    const hasValidLength = hasMinLength && !exceedsMaxLength;
+    const hasUppercase = /[A-Z]/.test(next);
+    const hasLowercase = /[a-z]/.test(next);
+    const hasNumber = /[0-9]/.test(next);
+    const hasSpecialChar = /[^A-Za-z0-9]/.test(next);
+    const isSameAsCurrent = current.length > 0 && next.length > 0 && next === current;
+    const isDifferentFromCurrent = current.length > 0 && next.length > 0 && next !== current;
+
+    const metCount = [
+      hasValidLength,
+      hasUppercase,
+      hasLowercase,
+      hasNumber,
+      hasSpecialChar,
+      isDifferentFromCurrent,
+    ].filter(Boolean).length;
+
+    return {
+      hasMinLength,
+      hasMaxLength,
+      exceedsMaxLength,
+      hasValidLength,
+      hasUppercase,
+      hasLowercase,
+      hasNumber,
+      hasSpecialChar,
+      isDifferentFromCurrent,
+      isSameAsCurrent,
+      metCount,
+      totalRules: 6,
+    };
+  });
+
+  readonly hasCurrentPassword = computed(() => this.currentPassword().length > 0);
+
+  readonly isNewPasswordPolicyValid = computed(() => {
+    const rules = this.passwordValidation();
+    return (
+      rules.hasValidLength &&
+      rules.hasUppercase &&
+      rules.hasLowercase &&
+      rules.hasNumber &&
+      rules.hasSpecialChar
+    );
+  });
+
+  readonly passwordsMatch = computed(() => {
+    const next = this.newPassword();
+    const confirm = this.confirmPassword();
+    return next.length > 0 && confirm.length > 0 && next === confirm;
+  });
+
+  readonly showConfirmMismatch = computed(() => {
+    const confirm = this.confirmPassword();
+    return confirm.length > 0 && confirm !== this.newPassword();
+  });
+
+  readonly isPasswordFormValid = computed(() => {
+    const rules = this.passwordValidation();
+    return (
+      this.hasCurrentPassword() &&
+      this.isNewPasswordPolicyValid() &&
+      !rules.isSameAsCurrent &&
+      this.passwordsMatch()
+    );
+  });
+
+  readonly canSubmitPasswordChange = computed(
+    () => this.isPasswordBackendAvailable && this.isPasswordFormValid(),
+  );
+
+  readonly requirementProgressPercent = computed(() => {
+    const rules = this.passwordValidation();
+    return Math.round((rules.metCount / rules.totalRules) * 100);
+  });
 
   // Audit Logs Synthetic Records
   readonly allAuditEvents = signal<AuditEventRecord[]>([
@@ -394,23 +593,76 @@ export class SettingsAuditLogsComponent {
 
   // UI Actions
   setTab(tab: SettingsTab): void {
+    if (this.activeTab() === 'password-security' && tab !== 'password-security') {
+      this.resetPasswordFormState();
+    }
     this.isDetailView.set(false);
     this.activeTab.set(tab);
+  }
+
+  onCurrentPasswordInput(value: string): void {
+    this.currentPassword.set(value);
+  }
+
+  onNewPasswordInput(value: string): void {
+    this.newPassword.set(value);
+  }
+
+  onConfirmPasswordInput(value: string): void {
+    this.confirmPassword.set(value);
+  }
+
+  toggleCurrentPasswordVisibility(): void {
+    this.showCurrentPassword.update((v) => !v);
+  }
+
+  toggleNewPasswordVisibility(): void {
+    this.showNewPassword.update((v) => !v);
+  }
+
+  toggleConfirmPasswordVisibility(): void {
+    this.showConfirmPassword.update((v) => !v);
+  }
+
+  resetPasswordFormState(): void {
+    this.currentPassword.set('');
+    this.newPassword.set('');
+    this.confirmPassword.set('');
+    this.showCurrentPassword.set(false);
+    this.showNewPassword.set(false);
+    this.showConfirmPassword.set(false);
+    this.currentPasswordTouched.set(false);
+    this.newPasswordTouched.set(false);
+    this.confirmPasswordTouched.set(false);
+  }
+
+  cancelPasswordChange(): void {
+    this.resetPasswordFormState();
+  }
+
+  submitPasswordChange(): void {
+    if (!this.canSubmitPasswordChange()) {
+      return;
+    }
+  }
+
+  formatPolicyDate(isoDateString: string): string {
+    const d = new Date(isoDateString);
+    if (isNaN(d.getTime())) return isoDateString;
+    if (this.themeService.dateFormat() === 'iso') {
+      return d.toISOString().slice(0, 10);
+    }
+    return d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
   }
 
   selectTheme(mode: ThemeMode): void {
     this.themeService.setTheme(mode);
     const label = mode === 'system' ? 'System' : mode === 'dark' ? 'Dark' : 'Light';
     this.toastService.success(`Theme set to ${label} mode.`, 'Appearance updated');
-  }
-
-  toggleReducedMotion(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.themeService.setReducedMotion(target.checked);
-    this.toastService.info(
-      `Reduced motion ${target.checked ? 'enabled' : 'disabled'}.`,
-      'Accessibility updated',
-    );
   }
 
   selectTimeFormat(format: TimeFormat): void {

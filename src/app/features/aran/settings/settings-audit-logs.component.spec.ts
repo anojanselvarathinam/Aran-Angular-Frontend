@@ -36,7 +36,7 @@ describe('SettingsAuditLogsComponent', () => {
     expect(compiled.textContent).toContain('Demo data · Read-only preview');
   });
 
-  it('should default to Audit Logs as first tab and switch between the 4 settings tabs in order', () => {
+  it('should default to Audit Logs as first tab and switch between the 5 settings tabs in order', () => {
     expect(component.activeTab()).toBe('audit-logs');
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -46,12 +46,14 @@ describe('SettingsAuditLogsComponent', () => {
       'tab-appearance',
       'tab-notifications',
       'tab-privacy',
+      'tab-password-security',
     ]);
     expect(tabs.map((t) => t.textContent?.trim())).toEqual([
       'Audit Logs',
       'General & Appearance',
       'Notifications',
       'Privacy & Data',
+      'Password & Security',
     ]);
 
     component.setTab('appearance');
@@ -66,6 +68,10 @@ describe('SettingsAuditLogsComponent', () => {
     component.setTab('privacy');
     fixture.detectChanges();
     expect(component.activeTab()).toBe('privacy');
+
+    component.setTab('password-security');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('password-security');
 
     component.setTab('audit-logs');
     fixture.detectChanges();
@@ -131,12 +137,22 @@ describe('SettingsAuditLogsComponent', () => {
       expect(themeService.timeFormat()).toBe('12h');
     });
 
-    it('should toggle reduced motion preference and apply reduced-motion class', () => {
-      const mockEvent = { target: { checked: true } } as unknown as Event;
-      component.toggleReducedMotion(mockEvent);
+    it('should remove the Animations settings card and Reduce Motion toggle while preserving appearance controls and OS reduced-motion support', () => {
+      component.setTab('appearance');
       fixture.detectChanges();
+      const compiled = fixture.nativeElement as HTMLElement;
 
-      expect(themeService.reducedMotion()).toBe(true);
+      expect(compiled.querySelector('[data-testid="reduced-motion-toggle"]')).toBeNull();
+      expect(compiled.textContent).not.toContain('Reduce Motion');
+      expect(compiled.textContent).not.toContain('Minimizes nonessential transitions and movement.');
+      expect(compiled.querySelector('[data-testid="theme-light-card"]')).not.toBeNull();
+      expect(compiled.querySelector('[data-testid="theme-dark-card"]')).not.toBeNull();
+      expect(compiled.querySelector('[data-testid="theme-system-card"]')).not.toBeNull();
+      expect(compiled.querySelector('[data-testid="reset-appearance-btn"]')).not.toBeNull();
+
+      // Service & CSS reduced-motion safeguards remain intact
+      themeService.setReducedMotion(true);
+      fixture.detectChanges();
       expect(document.documentElement.classList.contains('reduced-motion')).toBe(true);
     });
 
@@ -605,5 +621,229 @@ describe('SettingsAuditLogsComponent', () => {
     expect(toasts[1].message).toContain('Privacy mode enabled');
     expect(toasts[2].type).toBe('success');
     expect(toasts[2].message).toContain('cleared');
+  });
+
+  describe('Password & Security Tab', () => {
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+    beforeEach(() => {
+      component.setTab('password-security');
+      fixture.detectChanges();
+    });
+
+    it('should render Password Status and Change Password cards with preview notices and no UI demo buttons', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('[data-testid="password-status-card"]')).not.toBeNull();
+      expect(compiled.querySelector('[data-testid="change-password-card"]')).not.toBeNull();
+      expect(compiled.querySelector('[data-testid="password-backend-preview-notice"]')).not.toBeNull();
+      expect(compiled.textContent).toContain('Development Preview');
+      expect(compiled.textContent).toContain('15 days');
+
+      const buttons = Array.from(compiled.querySelectorAll('button')).map((b) =>
+        (b.textContent ?? '').toLowerCase(),
+      );
+      expect(buttons.some((label) => label.includes('simulate') || label.includes('test expir'))).toBe(false);
+    });
+
+    it('should calculate 15-day Password Status transitions for Active (>3 days), Expiring Soon (1-3 days), and Expired (0 days)', () => {
+      const refMs = Date.UTC(2026, 10, 21, 12, 0, 0);
+      component.statusReferenceTimeMs.set(refMs);
+
+      // Active: 4 days elapsed -> 11 days remaining
+      component.simulatedPasswordLastChangedMs.set(refMs - 4 * MS_PER_DAY);
+      fixture.detectChanges();
+      const badge = () =>
+        (fixture.nativeElement as HTMLElement).querySelector('[data-testid="password-status-badge"]')!;
+      expect(component.passwordStatusSnapshot().status).toBe('Active');
+      expect(component.passwordStatusSnapshot().daysRemaining).toBe(11);
+      expect(badge().classList.contains('admin-status-green')).toBe(true);
+      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="password-expiry-warning"]')).toBeNull();
+
+      // Expiring Soon: 12 days elapsed -> 3 days remaining
+      component.simulatedPasswordLastChangedMs.set(refMs - 12 * MS_PER_DAY);
+      fixture.detectChanges();
+      expect(component.passwordStatusSnapshot().status).toBe('Expiring Soon');
+      expect(component.passwordStatusSnapshot().daysRemaining).toBe(3);
+      expect(badge().classList.contains('admin-status-amber')).toBe(true);
+      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="password-expiry-warning"]')).not.toBeNull();
+
+      // Expiring Soon: 14 days elapsed -> 1 day remaining
+      component.simulatedPasswordLastChangedMs.set(refMs - 14 * MS_PER_DAY);
+      fixture.detectChanges();
+      expect(component.passwordStatusSnapshot().status).toBe('Expiring Soon');
+      expect(component.passwordStatusSnapshot().daysRemaining).toBe(1);
+
+      // Expired: 15 days elapsed -> 0 days remaining
+      component.simulatedPasswordLastChangedMs.set(refMs - 15 * MS_PER_DAY);
+      fixture.detectChanges();
+      expect(component.passwordStatusSnapshot().status).toBe('Expired');
+      expect(component.passwordStatusSnapshot().daysRemaining).toBe(0);
+      expect(badge().classList.contains('admin-status-red')).toBe(true);
+      expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="password-expiry-warning"]')).not.toBeNull();
+    });
+
+    it('should enforce 12-24 character length boundaries without silent truncation', () => {
+      component.onCurrentPasswordInput('old');
+
+      // 11 chars -> invalid (<12)
+      component.onNewPasswordInput('Abcdef123!@');
+      fixture.detectChanges();
+      expect(component.passwordValidation().hasValidLength).toBe(false);
+      expect(component.isNewPasswordPolicyValid()).toBe(false);
+
+      // 12 chars -> valid
+      component.onNewPasswordInput('Abcdef123!@#');
+      fixture.detectChanges();
+      expect(component.newPassword().length).toBe(12);
+      expect(component.passwordValidation().hasValidLength).toBe(true);
+      expect(component.isNewPasswordPolicyValid()).toBe(true);
+
+      // 24 chars -> valid
+      const twentyFour = 'Abcdefghijkl1234567890!@';
+      expect(twentyFour.length).toBe(24);
+      component.onNewPasswordInput(twentyFour);
+      fixture.detectChanges();
+      expect(component.passwordValidation().hasValidLength).toBe(true);
+      expect(component.passwordValidation().exceedsMaxLength).toBe(false);
+      expect(component.isNewPasswordPolicyValid()).toBe(true);
+
+      // 25 chars -> invalid (>24) and full input preserved (no silent truncation)
+      const twentyFive = 'Abcdefghijkl1234567890!@#';
+      expect(twentyFive.length).toBe(25);
+      component.onNewPasswordInput(twentyFive);
+      fixture.detectChanges();
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(component.newPassword().length).toBe(25);
+      expect(component.passwordValidation().exceedsMaxLength).toBe(true);
+      expect(component.passwordValidation().hasValidLength).toBe(false);
+      expect(component.isNewPasswordPolicyValid()).toBe(false);
+      expect(compiled.querySelector('[data-testid="new-password-maxlength-error"]')).not.toBeNull();
+      expect(compiled.querySelector('[data-testid="new-password-counter"]')?.textContent?.trim()).toBe('25 / 24');
+    });
+
+    it('should enforce uppercase, lowercase, number, and special character rules independently', () => {
+      component.onNewPasswordInput('abcdefghijkl1!'); // missing uppercase
+      expect(component.passwordValidation().hasUppercase).toBe(false);
+      expect(component.isNewPasswordPolicyValid()).toBe(false);
+
+      component.onNewPasswordInput('ABCDEFGHIJKL1!'); // missing lowercase
+      expect(component.passwordValidation().hasLowercase).toBe(false);
+      expect(component.isNewPasswordPolicyValid()).toBe(false);
+
+      component.onNewPasswordInput('Abcdefghijkl!@'); // missing number
+      expect(component.passwordValidation().hasNumber).toBe(false);
+      expect(component.isNewPasswordPolicyValid()).toBe(false);
+
+      component.onNewPasswordInput('Abcdefghijkl12'); // missing special char
+      expect(component.passwordValidation().hasSpecialChar).toBe(false);
+      expect(component.isNewPasswordPolicyValid()).toBe(false);
+
+      component.onNewPasswordInput('Abcdefghijk1!@'); // all 4 + length 14
+      expect(component.isNewPasswordPolicyValid()).toBe(true);
+    });
+
+    it('should not apply strength rules to Current Password and should block reusing Current Password as New Password', () => {
+      // Short/simple current password is still accepted as non-empty
+      component.onCurrentPasswordInput('old');
+      component.onNewPasswordInput('StrongPass123!@');
+      component.onConfirmPasswordInput('StrongPass123!@');
+      fixture.detectChanges();
+      expect(component.hasCurrentPassword()).toBe(true);
+      expect(component.isPasswordFormValid()).toBe(true);
+
+      // Reusing Current Password as New Password is invalid
+      component.onCurrentPasswordInput('StrongPass123!@');
+      component.onNewPasswordInput('StrongPass123!@');
+      component.onConfirmPasswordInput('StrongPass123!@');
+      fixture.detectChanges();
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(component.passwordValidation().isSameAsCurrent).toBe(true);
+      expect(component.isPasswordFormValid()).toBe(false);
+      expect(compiled.querySelector('[data-testid="new-password-reuse-error"]')).not.toBeNull();
+    });
+
+    it('should verify Confirm New Password matching and visibility toggles', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      component.onCurrentPasswordInput('OldPass123!');
+      component.onNewPasswordInput('NewStrongPass123!');
+      component.onConfirmPasswordInput('DifferentPass123!');
+      fixture.detectChanges();
+
+      expect(component.passwordsMatch()).toBe(false);
+      expect(compiled.querySelector('[data-testid="confirm-password-mismatch"]')).not.toBeNull();
+
+      component.onConfirmPasswordInput('NewStrongPass123!');
+      fixture.detectChanges();
+      expect(component.passwordsMatch()).toBe(true);
+      expect(compiled.querySelector('[data-testid="confirm-password-match"]')).not.toBeNull();
+
+      const currentInput = compiled.querySelector('[data-testid="current-password-input"]') as HTMLInputElement;
+      const toggleCurrent = compiled.querySelector('[data-testid="toggle-current-password-visibility"]') as HTMLButtonElement;
+      expect(currentInput.type).toBe('password');
+      toggleCurrent.click();
+      fixture.detectChanges();
+      expect(currentInput.type).toBe('text');
+      expect(toggleCurrent.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('should keep Change Password disabled when backend integration is unavailable and never emit fake success', () => {
+      component.onCurrentPasswordInput('OldPassword123!');
+      component.onNewPasswordInput('NewStrongPass123!');
+      component.onConfirmPasswordInput('NewStrongPass123!');
+      fixture.detectChanges();
+
+      const toastService = TestBed.inject(ToastService);
+      const compiled = fixture.nativeElement as HTMLElement;
+      const submitBtn = compiled.querySelector('[data-testid="submit-password-change-btn"]') as HTMLButtonElement;
+
+      expect(component.isPasswordFormValid()).toBe(true);
+      expect(component.isPasswordBackendAvailable).toBe(false);
+      expect(component.canSubmitPasswordChange()).toBe(false);
+      expect(submitBtn.disabled).toBe(true);
+
+      component.submitPasswordChange();
+      fixture.detectChanges();
+      expect(toastService.toasts().length).toBe(0);
+    });
+
+    it('should clear all password fields on Cancel and tab exit, and never store or export passwords', () => {
+      component.onCurrentPasswordInput('SecretCurrent99!');
+      component.onNewPasswordInput('SecretNewPass99!');
+      component.onConfirmPasswordInput('SecretNewPass99!');
+      component.toggleNewPasswordVisibility();
+      fixture.detectChanges();
+
+      const cancelBtn = (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid="cancel-password-change-btn"]',
+      ) as HTMLButtonElement;
+      cancelBtn.click();
+      fixture.detectChanges();
+
+      expect(component.currentPassword()).toBe('');
+      expect(component.newPassword()).toBe('');
+      expect(component.confirmPassword()).toBe('');
+      expect(component.showNewPassword()).toBe(false);
+
+      // Re-populate and switch tabs -> clears password state
+      component.onCurrentPasswordInput('TempCurrent99!');
+      component.onNewPasswordInput('TempNewPass99!');
+      component.onConfirmPasswordInput('TempNewPass99!');
+      component.setTab('appearance');
+      fixture.detectChanges();
+      expect(component.currentPassword()).toBe('');
+      expect(component.newPassword()).toBe('');
+      expect(component.confirmPassword()).toBe('');
+
+      // Verify nothing containing password secrets is in storage or preferences export
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)!;
+        const val = localStorage.getItem(key) ?? '';
+        expect(val).not.toContain('Secret');
+        expect(val).not.toContain('TempCurrent');
+      }
+      const exported = themeService.exportPreferencesJson();
+      expect(exported).not.toContain('Secret');
+      expect(exported).not.toContain('password');
+    });
   });
 });

@@ -3,7 +3,12 @@ import { Injectable, signal, computed } from '@angular/core';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type TimeFormat = '12h' | '24h';
 export type DateFormat = 'standard' | 'iso';
-export type SettingsTabTarget = 'audit-logs' | 'appearance' | 'notifications' | 'privacy';
+export type SettingsTabTarget =
+  | 'audit-logs'
+  | 'appearance'
+  | 'notifications'
+  | 'privacy'
+  | 'password-security';
 
 export interface PrivacyPreferences {
   privacyMode: boolean;
@@ -110,8 +115,20 @@ export class ThemeSettingsService {
           this.applyTheme();
         });
 
-        // Detect system reduced motion by default
-        this.reducedMotion.set(this.getSystemReducedMotion());
+        // Detect system reduced motion by default and listen for OS changes
+        const motionMediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        this.reducedMotion.set(motionMediaQuery.matches);
+        motionMediaQuery.addEventListener?.('change', (e) => {
+          try {
+            if (localStorage.getItem(this.MOTION_KEY) === null) {
+              this.reducedMotion.set(e.matches);
+              this.applyMotion();
+            }
+          } catch {
+            this.reducedMotion.set(e.matches);
+            this.applyMotion();
+          }
+        });
       } catch {
         // matchMedia unsupported or mock environment
       }

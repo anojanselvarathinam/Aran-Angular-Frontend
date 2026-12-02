@@ -125,6 +125,16 @@
       </svg>
       <span>Privacy &amp; Data</span>
     </button>
+
+    <button type="button" data-testid="tab-password-security" (click)="setTab('password-security')"
+      class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
+      [ngClass]="activeTab() === 'password-security' ? 'bg-[#1976d2] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'">
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+      </svg>
+      <span>Password &amp; Security</span>
+    </button>
   </div>
 
   <!-- TAB 1: GENERAL & APPEARANCE -->
@@ -207,26 +217,6 @@
             </div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- Animations -->
-    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-3">
-      <h3 class="text-sm font-bold text-[#0a192f]">Animations</h3>
-      <p class="text-xs text-slate-500">
-        Minimizes nonessential transitions and movement.
-      </p>
-      <div class="flex items-center gap-3 pt-1">
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" data-testid="reduced-motion-toggle" [checked]="themeService.reducedMotion()"
-            (change)="toggleReducedMotion($event)" class="sr-only peer" />
-          <div
-            class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#1976d2]">
-          </div>
-          <span class="ml-3 text-xs font-bold text-slate-700">
-            Reduce Motion
-          </span>
-        </label>
       </div>
     </div>
 
@@ -1139,6 +1129,466 @@
           <p class="text-[15px] leading-relaxed text-slate-700 dark:text-[#B5C0CD]">{{ evt.notes }}</p>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: PASSWORD & SECURITY -->
+  <div *ngIf="activeTab() === 'password-security'" class="space-y-6" data-testid="password-security-panel">
+    <!-- Card 1: Password Status -->
+    <div
+      class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-5 space-y-5"
+      data-testid="password-status-card"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-[#354150] pb-4">
+        <div class="flex items-start gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-[#232D39] border border-sky-100 dark:border-[#354150] text-[#1976d2] dark:text-[#88AFD6] flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+              />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">Password Status</h2>
+              <span
+                class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/60"
+              >
+                Development Preview
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-[#98A6B6] mt-0.5">
+              Simulated 15-day password rotation lifecycle. Live server timestamps and policy verification are required for production.
+            </p>
+          </div>
+        </div>
+
+        <span
+          class="admin-status-badge shrink-0"
+          [ngClass]="passwordStatusSnapshot().badgeClass"
+          data-testid="password-status-badge"
+        >
+          <span class="admin-status-dot" aria-hidden="true"></span>
+          {{ passwordStatusSnapshot().status }}
+        </span>
+      </div>
+
+      <!-- Expiry / Near-Expiry Warning -->
+      <div
+        *ngIf="passwordStatusSnapshot().warningMessage as warning"
+        data-testid="password-expiry-warning"
+        class="p-3.5 rounded-xl border flex items-start gap-2.5 text-xs sm:text-sm"
+        [ngClass]="
+          passwordStatusSnapshot().status === 'Expired'
+            ? 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200'
+            : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200'
+        "
+      >
+        <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+          />
+        </svg>
+        <span class="font-medium">{{ warning }}</span>
+      </div>
+
+      <!-- Policy Metrics Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#98A6B6]">Policy Validity</span>
+          <span class="block text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4] mt-1">
+            {{ passwordStatusSnapshot().validityDays }} days
+          </span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#98A6B6]">Remaining Validity</span>
+          <span
+            class="block text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4] mt-1"
+            data-testid="password-days-remaining"
+          >
+            {{ passwordStatusSnapshot().daysRemaining }}
+            {{ passwordStatusSnapshot().daysRemaining === 1 ? 'day' : 'days' }} remaining
+          </span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#98A6B6]">Last Changed (Simulated)</span>
+          <span
+            class="block text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4] mt-1"
+            data-testid="password-last-changed"
+          >
+            {{ formatPolicyDate(passwordStatusSnapshot().lastChangedIso) }}
+          </span>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#98A6B6]">Next Required Change</span>
+          <span
+            class="block text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4] mt-1"
+            data-testid="password-next-change"
+          >
+            {{ formatPolicyDate(passwordStatusSnapshot().nextRequiredChangeIso) }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Password Lifetime Progress Bar -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-semibold">
+          <span class="text-slate-600 dark:text-[#B5C0CD]">Password Lifetime</span>
+          <span class="text-slate-700 dark:text-[#EDF0F4]">
+            {{ passwordStatusSnapshot().daysElapsed }} of {{ passwordStatusSnapshot().validityDays }} days elapsed
+          </span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-[#232D39] overflow-hidden border border-slate-200/70 dark:border-[#354150]">
+          <div
+            class="h-full rounded-full transition-all duration-200"
+            [ngClass]="passwordStatusSnapshot().progressBarClass"
+            [style.width.%]="passwordStatusSnapshot().progressPercent"
+            role="progressbar"
+            aria-label="Password lifetime elapsed"
+            [attr.aria-valuenow]="passwordStatusSnapshot().daysElapsed"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="passwordStatusSnapshot().validityDays"
+            data-testid="password-lifetime-progress"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Change Password -->
+    <div
+      class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-5 space-y-5"
+      data-testid="change-password-card"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 dark:border-[#354150] pb-4">
+        <div class="flex items-start gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-[#232D39] border border-sky-100 dark:border-[#354150] text-[#1976d2] dark:text-[#88AFD6] flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"
+              />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">Change Password</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-[#98A6B6] mt-0.5">
+              Validate your new administrator password against complexity and rotation rules before submission.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backend Preview Disabled Notice -->
+      <div
+        data-testid="password-backend-preview-notice"
+        class="p-3.5 rounded-xl bg-sky-50/70 dark:bg-[#232D39] border border-sky-200 dark:border-[#354150] flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-[#B5C0CD]"
+      >
+        <svg class="w-4 h-4 text-[#1976d2] dark:text-[#88AFD6] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <div>
+          <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">Development Preview · Submission Disabled:</span>
+          Backend password verification and update endpoints are not connected yet. Form validation runs locally in memory and passwords are never saved to browser storage or logs.
+        </div>
+      </div>
+
+      <form (submit)="$event.preventDefault(); submitPasswordChange()" novalidate class="space-y-4">
+        <!-- Current Password -->
+        <div class="space-y-1.5">
+          <label for="current-password-input" class="block text-xs sm:text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+            Current Password
+          </label>
+          <div class="relative">
+            <input
+              id="current-password-input"
+              data-testid="current-password-input"
+              [type]="showCurrentPassword() ? 'text' : 'password'"
+              [value]="currentPassword()"
+              (input)="onCurrentPasswordInput($any($event.target).value)"
+              (blur)="currentPasswordTouched.set(true)"
+              autocomplete="current-password"
+              placeholder="Enter current password"
+              class="w-full pl-3.5 pr-11 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1976d2] dark:focus:ring-[#88AFD6]"
+            />
+            <button
+              type="button"
+              data-testid="toggle-current-password-visibility"
+              (click)="toggleCurrentPasswordVisibility()"
+              [attr.aria-label]="showCurrentPassword() ? 'Hide current password' : 'Show current password'"
+              [attr.aria-pressed]="showCurrentPassword()"
+              class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-slate-700 dark:text-[#98A6B6] dark:hover:text-[#EDF0F4] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] rounded-r-xl"
+            >
+              <svg *ngIf="!showCurrentPassword()" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <svg *ngIf="showCurrentPassword()" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+          <p
+            *ngIf="currentPasswordTouched() && !hasCurrentPassword()"
+            data-testid="current-password-error"
+            class="text-xs font-medium text-rose-600 dark:text-rose-400"
+          >
+            Current password is required.
+          </p>
+        </div>
+
+        <!-- New Password -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="new-password-input" class="block text-xs sm:text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+              New Password
+            </label>
+            <span
+              data-testid="new-password-counter"
+              class="text-xs font-mono font-semibold"
+              [ngClass]="passwordValidation().exceedsMaxLength ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-[#98A6B6]'"
+            >
+              {{ newPassword().length }} / {{ PASSWORD_MAX_LENGTH }}
+            </span>
+          </div>
+          <div class="relative">
+            <input
+              id="new-password-input"
+              data-testid="new-password-input"
+              [type]="showNewPassword() ? 'text' : 'password'"
+              [value]="newPassword()"
+              (input)="onNewPasswordInput($any($event.target).value)"
+              (blur)="newPasswordTouched.set(true)"
+              autocomplete="new-password"
+              placeholder="Enter new password (12–24 characters)"
+              class="w-full pl-3.5 pr-11 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1976d2] dark:focus:ring-[#88AFD6]"
+            />
+            <button
+              type="button"
+              data-testid="toggle-new-password-visibility"
+              (click)="toggleNewPasswordVisibility()"
+              [attr.aria-label]="showNewPassword() ? 'Hide new password' : 'Show new password'"
+              [attr.aria-pressed]="showNewPassword()"
+              class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-slate-700 dark:text-[#98A6B6] dark:hover:text-[#EDF0F4] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] rounded-r-xl"
+            >
+              <svg *ngIf="!showNewPassword()" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <svg *ngIf="showNewPassword()" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+
+          <p
+            *ngIf="passwordValidation().exceedsMaxLength"
+            data-testid="new-password-maxlength-error"
+            class="text-xs font-medium text-rose-600 dark:text-rose-400"
+          >
+            New password exceeds the maximum length of 24 characters.
+          </p>
+          <p
+            *ngIf="passwordValidation().isSameAsCurrent"
+            data-testid="new-password-reuse-error"
+            class="text-xs font-medium text-rose-600 dark:text-rose-400"
+          >
+            New password must be different from your entered current password.
+          </p>
+
+          <!-- Live Requirements Checklist & Progress -->
+          <div
+            data-testid="password-requirements-checklist"
+            class="mt-2 p-3.5 rounded-xl bg-slate-50/80 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] space-y-2.5"
+          >
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span class="text-slate-600 dark:text-[#B5C0CD]">Password Requirements</span>
+              <span class="text-slate-700 dark:text-[#EDF0F4]">
+                {{ passwordValidation().metCount }} / {{ passwordValidation().totalRules }} met
+              </span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#1C242F] overflow-hidden">
+              <div
+                class="h-full rounded-full transition-all duration-200"
+                [ngClass]="
+                  passwordValidation().metCount === passwordValidation().totalRules
+                    ? 'bg-emerald-500'
+                    : passwordValidation().metCount >= 3
+                      ? 'bg-[#1976d2]'
+                      : 'bg-slate-400'
+                "
+                [style.width.%]="requirementProgressPercent()"
+                data-testid="password-requirements-progress"
+              ></div>
+            </div>
+
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs pt-0.5">
+              <li
+                data-testid="rule-length"
+                class="flex items-center gap-2"
+                [ngClass]="
+                  passwordValidation().hasValidLength
+                    ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                    : passwordValidation().exceedsMaxLength
+                      ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                      : 'text-slate-500 dark:text-[#98A6B6]'
+                "
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path *ngIf="passwordValidation().hasValidLength" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  <circle *ngIf="!passwordValidation().hasValidLength" cx="12" cy="12" r="8" />
+                </svg>
+                <span>12–24 characters</span>
+              </li>
+              <li
+                data-testid="rule-uppercase"
+                class="flex items-center gap-2"
+                [ngClass]="passwordValidation().hasUppercase ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-[#98A6B6]'"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path *ngIf="passwordValidation().hasUppercase" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  <circle *ngIf="!passwordValidation().hasUppercase" cx="12" cy="12" r="8" />
+                </svg>
+                <span>At least 1 uppercase letter (A–Z)</span>
+              </li>
+              <li
+                data-testid="rule-lowercase"
+                class="flex items-center gap-2"
+                [ngClass]="passwordValidation().hasLowercase ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-[#98A6B6]'"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path *ngIf="passwordValidation().hasLowercase" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  <circle *ngIf="!passwordValidation().hasLowercase" cx="12" cy="12" r="8" />
+                </svg>
+                <span>At least 1 lowercase letter (a–z)</span>
+              </li>
+              <li
+                data-testid="rule-number"
+                class="flex items-center gap-2"
+                [ngClass]="passwordValidation().hasNumber ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-[#98A6B6]'"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path *ngIf="passwordValidation().hasNumber" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  <circle *ngIf="!passwordValidation().hasNumber" cx="12" cy="12" r="8" />
+                </svg>
+                <span>At least 1 number (0–9)</span>
+              </li>
+              <li
+                data-testid="rule-special"
+                class="flex items-center gap-2"
+                [ngClass]="passwordValidation().hasSpecialChar ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-[#98A6B6]'"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path *ngIf="passwordValidation().hasSpecialChar" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  <circle *ngIf="!passwordValidation().hasSpecialChar" cx="12" cy="12" r="8" />
+                </svg>
+                <span>At least 1 special character</span>
+              </li>
+              <li
+                data-testid="rule-different"
+                class="flex items-center gap-2"
+                [ngClass]="
+                  passwordValidation().isDifferentFromCurrent
+                    ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                    : passwordValidation().isSameAsCurrent
+                      ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                      : 'text-slate-500 dark:text-[#98A6B6]'
+                "
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path *ngIf="passwordValidation().isDifferentFromCurrent" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  <circle *ngIf="!passwordValidation().isDifferentFromCurrent" cx="12" cy="12" r="8" />
+                </svg>
+                <span>Different from current password</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Confirm New Password -->
+        <div class="space-y-1.5">
+          <label for="confirm-password-input" class="block text-xs sm:text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+            Confirm New Password
+          </label>
+          <div class="relative">
+            <input
+              id="confirm-password-input"
+              data-testid="confirm-password-input"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
+              [value]="confirmPassword()"
+              (input)="onConfirmPasswordInput($any($event.target).value)"
+              (blur)="confirmPasswordTouched.set(true)"
+              autocomplete="new-password"
+              placeholder="Re-enter new password"
+              class="w-full pl-3.5 pr-11 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1976d2] dark:focus:ring-[#88AFD6]"
+            />
+            <button
+              type="button"
+              data-testid="toggle-confirm-password-visibility"
+              (click)="toggleConfirmPasswordVisibility()"
+              [attr.aria-label]="showConfirmPassword() ? 'Hide confirmation password' : 'Show confirmation password'"
+              [attr.aria-pressed]="showConfirmPassword()"
+              class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-slate-700 dark:text-[#98A6B6] dark:hover:text-[#EDF0F4] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] rounded-r-xl"
+            >
+              <svg *ngIf="!showConfirmPassword()" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <svg *ngIf="showConfirmPassword()" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+          <p
+            *ngIf="showConfirmMismatch()"
+            data-testid="confirm-password-mismatch"
+            class="text-xs font-medium text-rose-600 dark:text-rose-400"
+          >
+            New password and confirmation do not match.
+          </p>
+          <p
+            *ngIf="passwordsMatch()"
+            data-testid="confirm-password-match"
+            class="text-xs font-medium text-emerald-700 dark:text-emerald-400"
+          >
+            Passwords match.
+          </p>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="pt-3 border-t border-slate-100 dark:border-[#354150] flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs text-slate-500 dark:text-[#98A6B6]">
+            Requires backend password verification and update API before submission is enabled.
+          </span>
+          <div class="flex items-center gap-3">
+            <button
+              type="button"
+              data-testid="cancel-password-change-btn"
+              (click)="cancelPasswordChange()"
+              class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-[#354150] text-slate-700 dark:text-[#EDF0F4] hover:bg-slate-50 dark:hover:bg-[#232D39] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              data-testid="submit-password-change-btn"
+              [disabled]="!canSubmitPasswordChange()"
+              [attr.title]="!isPasswordBackendAvailable ? 'Disabled until backend password endpoint is available' : null"
+              class="px-4 py-2 rounded-xl text-sm font-bold bg-[#1976d2] text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
+            >
+              Change Password
+            </button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 </div>

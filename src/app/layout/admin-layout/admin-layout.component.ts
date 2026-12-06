@@ -7,12 +7,13 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../header/header.component';
 import { ToastContainerComponent } from '../../shared/components/toast-container.component';
 import { ThemeSettingsService } from '../../core/services/theme-settings.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-admin-layout',
@@ -25,14 +26,22 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   readonly isSidebarOpen = signal<boolean>(false);
   private router = inject(Router);
   private themeService = inject(ThemeSettingsService);
+  private auth = inject(AuthService);
+
+  @HostListener('document:pointerdown')
+  @HostListener('document:keydown')
+  @HostListener('window:wheel')
+  @HostListener('document:touchstart')
+  onUserActivity(): void { this.auth.recordActivity(); }
   private navSub?: Subscription;
 
   ngOnInit(): void {
     // Automatically close sidebar drawer when a navigation link is selected
     this.navSub = this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd))
-      .subscribe(() => {
-        if (this.isSidebarOpen()) {
+      .pipe(filter((event) => event instanceof NavigationStart || event instanceof NavigationEnd))
+      .subscribe(event => {
+        if (event instanceof NavigationStart && event.navigationTrigger === 'popstate') this.auth.recordActivity();
+        if (event instanceof NavigationEnd && this.isSidebarOpen()) {
           this.closeSidebar();
         }
       });

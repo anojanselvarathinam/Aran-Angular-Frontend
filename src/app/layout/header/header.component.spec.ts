@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { HeaderComponent, ADMIN_WORKSPACES } from './header.component';
 import { AdminNotificationService } from '../../core/services/admin-notifications.service';
 import { ThemeSettingsService } from '../../core/services/theme-settings.service';
+import { provideHttpClient } from '@angular/common/http';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
@@ -16,6 +17,7 @@ describe('HeaderComponent', () => {
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
       providers: [
+        provideHttpClient(),
         provideRouter([
           { path: 'login', component: HeaderComponent },
           { path: 'admin-preview', component: HeaderComponent },
@@ -220,8 +222,8 @@ describe('HeaderComponent', () => {
 
       const menu = fixture.nativeElement.querySelector('[data-testid="admin-profile-menu"]');
       expect(menu).not.toBeNull();
-      expect(menu.textContent).toContain('Demo Account · Full Access');
-      expect(menu.textContent).toContain('admin@olympus.local');
+      expect(menu.textContent).toContain('Admin account');
+      expect(menu.textContent).toContain('Signed in');
     });
 
     it('should provide options for Account Settings, Appearance, and Demo Sign Out', () => {

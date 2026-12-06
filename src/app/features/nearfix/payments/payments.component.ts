@@ -23,38 +23,11 @@ export interface PaymentBooking {
   styleUrl: './payments.component.css',
 })
 export class PaymentsComponent {
-  readonly bookings: PaymentBooking[] = [
-    {
-      id: 'NF-6840',
-      serviceName: 'Electrical Wiring & Installation',
-      customerName: 'Priyantha Silva',
-      providerName: 'Suneth Jayasinghe (SP-1092)',
-      jobStatus: 'Completed',
-      customerPaid: true,
-      paymentStatusLabel: 'Paid',
-      completionDate: 'Today, 04:30 PM',
-      laborAmount: 15000,
-      materialsAmount: 5000,
-      totalAmount: 20000,
-    },
-    {
-      id: 'NF-7210',
-      serviceName: 'Plumbing Repair',
-      customerName: 'Kasun Fernando',
-      providerName: 'Nimal Perera (SP-2031)',
-      jobStatus: 'In Progress',
-      customerPaid: false,
-      paymentStatusLabel: 'Payment pending',
-      completionDate: undefined,
-      laborAmount: 15000,
-      materialsAmount: 5000,
-      totalAmount: 20000,
-    },
-  ];
+  readonly bookings: PaymentBooking[] = [];
 
-  readonly selectedBookingId = signal<string>('NF-6840');
+  readonly selectedBookingId = signal<string>('');
 
-  readonly selectedBooking = computed(() => {
+  readonly selectedBooking = computed<PaymentBooking | undefined>(() => {
     const id = this.selectedBookingId();
     return this.bookings.find((b) => b.id === id) || this.bookings[0];
   });

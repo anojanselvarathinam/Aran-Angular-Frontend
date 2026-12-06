@@ -15,7 +15,7 @@
               Service Providers
             </h1>
             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
-              Demo Data
+              Database data
             </span>
           </div>
           <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#B5C0CD] mt-0.5">
@@ -37,7 +37,7 @@
         <div>
           <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Providers</span>
           <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight">
-            {{ totalProvidersCount() }}
+            {{ totalRegisteredProviders() }}
           </span>
         </div>
       </div>
@@ -52,7 +52,7 @@
         <div>
           <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Verification Queue</span>
           <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight">
-            {{ queueCount() }}
+            {{ loadState() === 'ready' ? queueCount() : '—' }}
           </span>
         </div>
       </div>
@@ -67,7 +67,7 @@
         <div>
           <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Verified</span>
           <span class="block text-2xl font-black text-emerald-700 dark:text-[#96C1A8] tracking-tight">
-            {{ verifiedCount() }}
+            {{ totalVerifiedProviders() }}
           </span>
         </div>
       </div>
@@ -82,7 +82,7 @@
         <div>
           <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Re-Verification</span>
           <span class="block text-2xl font-black text-amber-700 dark:text-[#E5B567] tracking-tight">
-            {{ reVerificationCount() }}
+            —
           </span>
         </div>
       </div>
@@ -104,7 +104,7 @@
               'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 'all'
             }"
           >
-            All ({{ totalProvidersCount() }})
+            All ({{ loadState() === 'ready' ? totalProvidersCount() : '—' }})
           </button>
 
           <button
@@ -118,7 +118,7 @@
               'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 'queue'
             }"
           >
-            Verification Queue ({{ queueCount() }})
+            Verification Queue ({{ loadState() === 'ready' ? queueCount() : '—' }})
           </button>
 
           <button
@@ -132,7 +132,7 @@
               'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 'verified'
             }"
           >
-            Verified Providers ({{ verifiedCount() }})
+            Verified Providers (—)
           </button>
 
           <button
@@ -146,7 +146,7 @@
               'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 're-verification'
             }"
           >
-            Re-Verification ({{ reVerificationCount() }})
+            Re-Verification (—)
           </button>
         </nav>
 
@@ -213,7 +213,7 @@
         <!-- Matching Count Indicator -->
         <div class="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B5C5] pt-0.5">
           <div>
-            Showing <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ visibleRangeStart() }}–{{ visibleRangeEnd() }}</span> of <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ sortedProviders().length }}</span> providers
+            Showing <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ loadState() === 'ready' ? visibleRangeStart() + '–' + visibleRangeEnd() : '—' }}</span> of <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ loadState() === 'ready' ? sortedProviders().length : '—' }}</span> applications
             @if (sortedProviders().length !== totalProvidersCount()) {
               <span>(filtered from {{ totalProvidersCount() }})</span>
             }
@@ -340,10 +340,10 @@
                       </svg>
                     </div>
                     <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
-                      {{ hasActiveFilters() ? 'No providers match the selected criteria' : 'No providers in this queue' }}
+                      {{ loadState() === 'loading' ? 'Loading applications' : loadState() === 'error' ? 'Provider applications unavailable' : activeTabFilter() === 'verified' || activeTabFilter() === 're-verification' ? 'Provider records unavailable' : hasActiveFilters() ? 'No providers match the selected criteria' : 'No providers in this queue' }}
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
-                      {{ hasActiveFilters() ? 'No service providers match your active search or filter criteria. Try adjusting your query or clearing filters.' : 'There are currently no service providers listed in this tab.' }}
+                      {{ loadState() === 'loading' ? 'Please wait.' : loadState() === 'error' ? 'Unable to load provider applications.' : activeTabFilter() === 'verified' || activeTabFilter() === 're-verification' ? 'This view is not connected to provider records.' : hasActiveFilters() ? 'No service providers match your active search or filter criteria. Try adjusting your query or clearing filters.' : 'There are currently no service providers listed in this tab.' }}
                     </p>
                     @if (hasActiveFilters()) {
                       <button
@@ -505,7 +505,9 @@
               <div class="p-4 rounded-xl border border-sky-100/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] flex flex-col justify-between space-y-3">
                 <!-- Visual Mock Document / Icon Thumbnail -->
                 <div class="w-full h-20 rounded-lg bg-sky-50/80 dark:bg-[#1C242F] border border-sky-100 dark:border-[#354150] flex flex-col items-center justify-center p-2 text-center">
-                  @if (check.id === 'nic-front' || check.id === 'nic-back') {
+                  @if ((check.id === 'nic-front' && frontUrl()) || (check.id === 'nic-back' && backUrl())) {
+                    <a [href]="check.id === 'nic-front' ? frontUrl() : backUrl()" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Open ' + check.name + ' at full size'" class="w-full h-full"><img [src]="check.id === 'nic-front' ? frontUrl() : backUrl()" [alt]="check.name" class="w-full h-full object-contain" /></a>
+                  } @else if (check.id === 'nic-front' || check.id === 'nic-back') {
                     <svg class="w-6 h-6 text-sky-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
                     </svg>
@@ -539,10 +541,10 @@
                     } @else {
                       <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                     }
-                    <span>{{ check.status }}</span>
+                    <span>{{ check.id === 'nic-front' || check.id === 'nic-back' ? (identity()?.status ?? 'Unavailable') : check.status }}</span>
                   </span>
                   <p class="text-[15px] text-slate-500 dark:text-[#B5C0CD] mt-0.5 leading-relaxed">
-                    {{ check.details }}
+                    {{ check.id === 'nic-front' || check.id === 'nic-back' ? identityMessage() : check.details }}
                   </p>
                 </div>
               </div>
@@ -565,8 +567,8 @@
                 <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.declaredArea }}</span>
               </div>
               <div class="py-1">
-                <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Availability:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.availability }}</span>
+                <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Account Status:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ accountStatuses()[provider.id] || '—' }}</span>
               </div>
             </div>
 
@@ -575,31 +577,35 @@
               <div class="flex gap-2">
                 <button
                   type="button"
-                  disabled
-                  aria-disabled="true"
-                  title="Approvals are disabled in this demo preview"
-                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[15px] font-bold bg-emerald-600 text-white opacity-60 cursor-not-allowed shadow-xs focus:outline-none"
+                  [disabled]="busy() || !frontUrl() || !backUrl() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')"
+                  [attr.aria-disabled]="busy() || !frontUrl() || !backUrl() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')"
+                  (click)="approve(provider)"
+                  [class.opacity-60]="busy() || !frontUrl() || !backUrl() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')"
+                  [class.cursor-not-allowed]="busy() || !frontUrl() || !backUrl() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[15px] font-bold bg-emerald-600 text-white shadow-xs focus:outline-none"
                 >
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  <span>Approve</span>
+                  <span>{{ identity()?.status === 'Approved' ? 'Approve Role' : 'Approve Identity' }}</span>
                 </button>
 
-                <button
-                  type="button"
-                  disabled
-                  aria-disabled="true"
-                  title="Requesting document updates is disabled in this preview"
-                  class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl text-[15px] font-bold border border-sky-300 dark:border-[#354150] text-sky-700 dark:text-[#88AFD6] bg-white dark:bg-[#1C242F] opacity-60 cursor-not-allowed shadow-xs focus:outline-none"
-                >
+                <button type="button" [disabled]="busy() || !reviewReason().trim() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')" (click)="review(provider, 'identity/correction')"
+                  class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl text-[15px] font-bold border border-sky-300 dark:border-[#354150] text-sky-700 dark:text-[#88AFD6] bg-white dark:bg-[#1C242F] shadow-xs focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
                   Request Update
                 </button>
               </div>
 
+              <label for="review-reason" class="block text-[15px] font-medium text-slate-500 dark:text-[#B5C0CD]">Reason for rejection or update</label>
+              <textarea id="review-reason" maxlength="1000" [value]="reviewReason()" (input)="reviewReason.set($any($event.target).value)" class="w-full rounded-xl border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] p-2 text-[15px] text-[#0a192f] dark:text-[#EDF0F4]"></textarea>
+              <div class="flex gap-2">
+                <button type="button" [disabled]="busy() || !reviewReason().trim() || identity()?.status !== 'Submitted'" (click)="review(provider, 'identity/reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Identity</button>
+                <button type="button" [disabled]="busy() || !reviewReason().trim()" (click)="review(provider, 'reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Application</button>
+              </div>
+
               <!-- Explanatory note -->
               <p class="text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium leading-relaxed">
-                Approval and status change actions are disabled in this demo preview. No persistent changes or real verification records are modified.
+                {{ identityMessage() }}
               </p>
             </div>
           </div>

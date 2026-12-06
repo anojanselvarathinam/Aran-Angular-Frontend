@@ -1,4 +1,4 @@
-<div class="space-y-6 relative w-full min-w-0 pb-6">
+﻿<div class="space-y-6 relative w-full min-w-0 pb-6">
 
   <!-- Header Title Area -->
   <header class="relative z-10">
@@ -6,21 +6,15 @@
       <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4]">
         Dashboard Overview
       </h1>
-      <span
-        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
-        Demo Data
-      </span>
-      <span
-        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-[#232D39] text-slate-600 dark:text-[#A8B5C5] border border-slate-200 dark:border-[#354150]">
-        Simulated Preview
-      </span>
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">Live Data</span>
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-[#232D39] text-slate-600 dark:text-[#A8B5C5] border border-slate-200 dark:border-[#354150]">Partial</span>
     </div>
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mt-1">
       <p class="text-sm font-medium text-slate-600 dark:text-[#A8B5C5]">
         ARAN – RescueLink LK & NearFix Administration
       </p>
       <p class="text-xs text-slate-400 dark:text-slate-500">
-        Unified Operational Preview · Data for Demonstration Only
+        {{ loading ? 'Loading...' : (nearFixError ? 'Data: -' : 'Dashboard data') }}
       </p>
     </div>
   </header>
@@ -199,7 +193,7 @@
                 Recent Activity
               </h2>
               <p class="text-xs text-slate-500 dark:text-[#A8B5C5]">
-                Recent simulated distress receipts, job updates, and administrative events
+                No activity feed
               </p>
             </div>
           </div>
@@ -271,6 +265,8 @@
               </span>
             </a>
           </li>
+          } @empty {
+            <li class="py-4 text-xs text-slate-500 dark:text-[#A8B5C5]">No recent activity data is available.</li>
           }
         </ul>
       </div>
@@ -312,7 +308,7 @@
           <!-- Stat 1: SOS Received -->
           <a routerLink="/admin-preview/rescuelink/sos-monitoring"
             class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
-            aria-label="SOS Received: 312 reports. View SOS Monitoring.">
+            aria-label="SOS Received: {{ kpis[1].value }} reports. View SOS Monitoring.">
             <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -320,14 +316,14 @@
               </svg>
             </div>
             <span class="block text-[11px] font-bold text-slate-600 dark:text-[#A8B5C5] truncate">SOS Received</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">312</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">{{ kpis[1].value }}</span>
             <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Server Logged</span>
           </a>
 
           <!-- Stat 2: Relief Requests -->
           <a routerLink="/admin-preview/rescuelink/relief-requests"
             class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
-            aria-label="Relief Requests: 186 requests. View Relief Requests.">
+            aria-label="Relief Requests: unavailable. View Relief Requests.">
             <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -335,14 +331,14 @@
               </svg>
             </div>
             <span class="block text-[11px] font-bold text-slate-600 dark:text-[#A8B5C5] truncate">Relief Requests</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">186</span>
-            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">5 Districts</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">-</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">-</span>
           </a>
 
           <!-- Stat 3: Active Alerts -->
           <a routerLink="/admin-preview/rescuelink/disaster-alerts"
             class="group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
-            aria-label="Active Alerts: 24 bulletins. View Disaster Alerts.">
+            aria-label="Active Alerts: -. View Disaster Alerts.">
             <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -350,14 +346,14 @@
               </svg>
             </div>
             <span class="block text-[11px] font-bold text-amber-900/80 dark:text-[#D8B77A] truncate">Active Alerts</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">24</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">-</span>
             <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Flood / Rain</span>
           </a>
 
           <!-- Stat 4: Available Volunteers -->
           <a routerLink="/admin-preview/rescuelink/donors-volunteers"
             class="group bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-emerald-300 dark:hover:border-[#96C1A8]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
-            aria-label="Available Volunteers: 346 volunteers. View Donors and Volunteers.">
+            aria-label="Available Volunteers: unavailable. View Donors and Volunteers.">
             <div class="flex justify-center text-emerald-600 dark:text-[#96C1A8] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -365,7 +361,7 @@
               </svg>
             </div>
             <span class="block text-[11px] font-bold text-emerald-900/80 dark:text-[#96C1A8] truncate">Available Volunteers</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">346</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">-</span>
             <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Distribution</span>
           </a>
         </div>
@@ -374,19 +370,19 @@
         <div class="mt-5 p-4 rounded-xl bg-slate-50/70 dark:bg-[#232D39]/60 border border-slate-100 dark:border-[#354150]">
           <div class="flex items-center justify-between text-xs mb-2">
             <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">Relief Request Status Breakdown</span>
-            <span class="text-slate-500 dark:text-[#A8B5C5]">186 Requests Total</span>
+            <span class="text-slate-500 dark:text-[#A8B5C5]">-</span>
           </div>
 
           <!-- Stacked Status Bar -->
           <div class="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex"
-            role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"
-            aria-label="Relief request fulfillment distribution: 60.2% fulfilled, 29.0% in coordination, 10.8% pending intake.">
+            role="img" aria-label="Relief request status distribution unavailable.">
             @for (segment of reliefStatusSegments; track segment.label) {
             <div [class]="segment.colorClass + ' h-full transition-all'"
               [style.width.%]="segment.percentage"
               [attr.title]="segment.label + ': ' + segment.count + ' (' + segment.percentage + '%)'">
             </div>
             }
+            @empty { <span class="text-[10px] text-slate-500 px-1">-</span> }
           </div>
 
           <!-- Chart Legend -->
@@ -398,6 +394,7 @@
               <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ segment.count }} ({{ segment.percentage }}%)</span>
             </div>
             }
+            @empty { <span class="text-xs text-slate-500 dark:text-[#A8B5C5]">-</span> }
           </div>
 
           <p class="text-[11px] text-slate-500 dark:text-[#A8B5C5] mt-2.5 pt-2 border-t border-slate-200/60 dark:border-[#354150]">
@@ -440,7 +437,7 @@
           <!-- Stat 1: Total Bookings -->
           <a routerLink="/admin-preview/nearfix/bookings"
             class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
-            aria-label="Total Bookings: 1,286 bookings. View Bookings.">
+            aria-label="Total Bookings: {{ kpis[2].value }} bookings. View Bookings.">
             <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -448,14 +445,14 @@
               </svg>
             </div>
             <span class="block text-[11px] font-bold text-slate-600 dark:text-[#A8B5C5] truncate">Total Bookings</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">1,286</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">{{ kpis[2].value }}</span>
             <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">All Statuses</span>
           </a>
 
           <!-- Stat 2: Providers -->
           <a routerLink="/admin-preview/nearfix/providers"
             class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
-            aria-label="Providers: 68 verified providers. View Service Providers.">
+            aria-label="Providers: {{ metric(providerCount, nearFixError) }}. View Service Providers.">
             <div class="flex justify-center text-sky-600 dark:text-[#88AFD6] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -463,14 +460,14 @@
               </svg>
             </div>
             <span class="block text-[11px] font-bold text-slate-600 dark:text-[#A8B5C5] truncate">Providers</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">68</span>
-            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Active & Verified</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">{{ metric(providerCount, nearFixError) }}</span>
+            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">All statuses</span>
           </a>
 
           <!-- Stat 3: In Progress -->
           <a routerLink="/admin-preview/nearfix/bookings"
             class="group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
-            aria-label="In Progress: 362 ongoing jobs. View Bookings.">
+            aria-label="In Progress jobs: {{ metric(inProgressJobs, nearFixError) }}. View Bookings.">
             <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -478,21 +475,21 @@
               </svg>
             </div>
             <span class="block text-[11px] font-bold text-amber-900/80 dark:text-[#D8B77A] truncate">In Progress</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">362</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">{{ metric(inProgressJobs, nearFixError) }}</span>
             <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Ongoing Work</span>
           </a>
 
           <!-- Stat 4: Completed -->
           <a routerLink="/admin-preview/nearfix/bookings"
             class="group bg-emerald-50/70 dark:bg-[#232D39] border border-emerald-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-emerald-300 dark:hover:border-[#96C1A8]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
-            aria-label="Completed: 776 completed jobs. View Bookings.">
+            aria-label="Completed jobs: {{ metric(completedJobs, nearFixError) }}. View Bookings.">
             <div class="flex justify-center text-emerald-600 dark:text-[#96C1A8] mb-1">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
             <span class="block text-[11px] font-bold text-emerald-900/80 dark:text-[#96C1A8] truncate">Completed</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">776</span>
+            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5">{{ metric(completedJobs, nearFixError) }}</span>
             <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Sign-off Logged</span>
           </a>
         </div>
@@ -501,13 +498,13 @@
         <div class="mt-5 p-4 rounded-xl bg-slate-50/70 dark:bg-[#232D39]/60 border border-slate-100 dark:border-[#354150]">
           <div class="flex items-center justify-between text-xs mb-2">
             <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">Booking Status Distribution</span>
-            <span class="text-slate-500 dark:text-[#A8B5C5]">1,286 Bookings Total</span>
+            <span class="text-slate-500 dark:text-[#A8B5C5]">{{ metric(totalBookings, nearFixError) }} Bookings Total</span>
           </div>
 
           <!-- Stacked Status Bar -->
           <div class="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex"
-            role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"
-            aria-label="NearFix booking status breakdown: 60.3% completed, 28.2% in progress, 11.5% pending or cancelled.">
+            role="progressbar" [attr.aria-valuenow]="bookingProgressValue" aria-valuemin="0" aria-valuemax="100"
+            aria-label="NearFix booking status breakdown: Booking status percentages are based on current NearFix booking records.">
             @for (segment of bookingStatusSegments; track segment.label) {
             <div [class]="segment.colorClass + ' h-full transition-all'"
               [style.width.%]="segment.percentage"
@@ -553,7 +550,15 @@
       </svg>
     </div>
     <span>
-      This overview shows combined platform status. Open module pages for detailed queues and records.
+      Unread notifications: {{ notificationCountDisplay() }}. Unsupported metrics are marked -.
     </span>
   </div>
 </div>
+
+
+
+
+
+
+
+

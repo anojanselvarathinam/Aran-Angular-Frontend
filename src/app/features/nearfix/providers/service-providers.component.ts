@@ -1,5 +1,8 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, signal, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { EMPTY, expand, reduce, timeout, forkJoin, catchError, of, Subscription, tap } from 'rxjs';
+import { API_BASE } from '../../../core/config/api.config';
 
 export type ProviderTabFilter = 'all' | 'queue' | 'verified' | 're-verification';
 
@@ -17,174 +20,18 @@ export interface ServiceProvider {
   declaredArea: string;
   availability: string;
   submittedOn: string;
-  status: 'Under Review' | 'Documents Pending' | 'Verified' | 'Re-Verification';
+  status: string;
   tabGroup: 'queue' | 'verified' | 're-verification';
   evidenceChecks: EvidenceCheck[];
+  applicationId: string;
+  experience: number | null;
+  description: string | null;
 }
 
-function createDefaultEvidence(status: ServiceProvider['status']): EvidenceCheck[] {
-  if (status === 'Verified') {
-    return [
-      { id: 'nic-front', name: 'NIC (Front)', status: 'Complete', details: 'Front ID photo verified' },
-      { id: 'nic-back', name: 'NIC (Back)', status: 'Complete', details: 'Back barcode & issue date verified' },
-      { id: 'service-cert', name: 'Service Certificate', status: 'Complete', details: 'NVQ Level 4 certificate validated' },
-      { id: 'work-sample', name: 'Work Sample', status: 'Complete', details: 'Installation portfolio approved' },
-    ];
-  } else if (status === 'Documents Pending') {
-    return [
-      { id: 'nic-front', name: 'NIC (Front)', status: 'Complete', details: 'Front ID photo submitted' },
-      { id: 'nic-back', name: 'NIC (Back)', status: 'Action Needed', details: 'Reverse side missing or unreadable' },
-      { id: 'service-cert', name: 'Service Certificate', status: 'Complete', details: 'Trade qualification submitted' },
-      { id: 'work-sample', name: 'Work Sample', status: 'Action Needed', details: 'Clear job photograph required' },
-    ];
-  } else if (status === 'Re-Verification') {
-    return [
-      { id: 'nic-front', name: 'NIC (Front)', status: 'Complete', details: 'Identity on file' },
-      { id: 'nic-back', name: 'NIC (Back)', status: 'Complete', details: 'Identity on file' },
-      { id: 'service-cert', name: 'Service Certificate', status: 'Action Needed', details: 'Annual trade license renewal due' },
-      { id: 'work-sample', name: 'Work Sample', status: 'Complete', details: 'Previous job history on file' },
-    ];
-  } else {
-    // Under Review
-    return [
-      { id: 'nic-front', name: 'NIC (Front)', status: 'Complete', details: 'Document uploaded' },
-      { id: 'nic-back', name: 'NIC (Back)', status: 'Complete', details: 'Document uploaded' },
-      { id: 'service-cert', name: 'Service Certificate', status: 'Under Review', details: 'Credential validation pending' },
-      { id: 'work-sample', name: 'Work Sample', status: 'Complete', details: 'Work photograph submitted' },
-    ];
-  }
-}
-
-function generateDemoProviders(): ServiceProvider[] {
-  const primaryProviders: ServiceProvider[] = [
-    // Queue items (12 in total)
-    {
-      id: 'SP-2031',
-      name: 'Nimal Perera',
-      category: 'Plumbing',
-      declaredArea: 'Colombo District (Colombo 01-15)',
-      availability: 'Mon - Sat (8:00 AM - 6:00 PM)',
-      submittedOn: 'Today, 09:40 AM',
-      status: 'Under Review',
-      tabGroup: 'queue',
-      evidenceChecks: createDefaultEvidence('Under Review'),
-    },
-    {
-      id: 'SP-2032',
-      name: 'Kavinda Silva',
-      category: 'Electrical',
-      declaredArea: 'Dehiwala-Mount Lavinia & Moratuwa',
-      availability: 'Mon - Fri (9:00 AM - 5:00 PM)',
-      submittedOn: 'Today, 09:15 AM',
-      status: 'Documents Pending',
-      tabGroup: 'queue',
-      evidenceChecks: createDefaultEvidence('Documents Pending'),
-    },
-    {
-      id: 'SP-2033',
-      name: 'Sahan Fernando',
-      category: 'AC Servicing',
-      declaredArea: 'Kotte & Battaramulla Zone',
-      availability: '24/7 Emergency Response',
-      submittedOn: 'Yesterday, 05:20 PM',
-      status: 'Under Review',
-      tabGroup: 'queue',
-      evidenceChecks: createDefaultEvidence('Under Review'),
-    },
-    {
-      id: 'SP-2034',
-      name: 'Dinesh Bandara',
-      category: 'Carpentry',
-      declaredArea: 'Kaduwela & Malabe Suburbs',
-      availability: 'Mon - Sat (7:30 AM - 5:00 PM)',
-      submittedOn: 'Yesterday, 02:10 PM',
-      status: 'Under Review',
-      tabGroup: 'queue',
-      evidenceChecks: createDefaultEvidence('Under Review'),
-    },
-    {
-      id: 'SP-2035',
-      name: 'Ruwan Jayawardena',
-      category: 'Locksmith',
-      declaredArea: 'Colombo North & Kelaniya',
-      availability: 'Daily (7:00 AM - 9:00 PM)',
-      submittedOn: '2 days ago',
-      status: 'Documents Pending',
-      tabGroup: 'queue',
-      evidenceChecks: createDefaultEvidence('Documents Pending'),
-    },
-    {
-      id: 'SP-2036',
-      name: 'Pradeep Kumara',
-      category: 'Vehicle Repair',
-      declaredArea: 'Maharagama & Nugegoda',
-      availability: 'Mon - Sat (8:30 AM - 6:00 PM)',
-      submittedOn: '3 days ago',
-      status: 'Under Review',
-      tabGroup: 'queue',
-      evidenceChecks: createDefaultEvidence('Under Review'),
-    },
-  ];
-
-  // Fill remainder of Verification Queue to match 12
-  const queueTrades = ['Plumbing', 'Electrical', 'AC Servicing', 'Carpentry', 'Locksmith', 'Vehicle Repair'];
-  const queueNames = ['Sunil Fonseka', 'Mahesh Rathnayake', 'Anura Dissanayake', 'Chathura Mendis', 'Roshan Wickrama', 'Chaminda Peiris'];
-  for (let i = 0; i < 6; i++) {
-    primaryProviders.push({
-      id: `SP-20${37 + i}`,
-      name: queueNames[i],
-      category: queueTrades[i % queueTrades.length],
-      declaredArea: 'Western Province Area',
-      availability: 'Weekdays (8:00 AM - 6:00 PM)',
-      submittedOn: `${4 + i} days ago`,
-      status: i % 2 === 0 ? 'Under Review' : 'Documents Pending',
-      tabGroup: 'queue',
-      evidenceChecks: createDefaultEvidence(i % 2 === 0 ? 'Under Review' : 'Documents Pending'),
-    });
-  }
-
-  // Add 49 Verified Providers (matching reference verified count)
-  const verifiedNames = [
-    'Suneth Jayasinghe', 'Kasun Alwis', 'Lakshan Gunasekara', 'Tharaka Senanayake',
-    'Nuwan Abeyratne', 'Gayan Rajapaksha', 'Buddhika Samaranayake', 'Asanka Wijesinghe',
-  ];
-  for (let i = 0; i < 49; i++) {
-    const trade = queueTrades[i % queueTrades.length];
-    const name = verifiedNames[i % verifiedNames.length] + (i >= 8 ? ` (${i + 1})` : '');
-    primaryProviders.push({
-      id: `SP-10${(i + 1).toString().padStart(2, '0')}`,
-      name,
-      category: trade,
-      declaredArea: 'Colombo & Greater Suburbs',
-      availability: 'Mon - Sat (8:00 AM - 6:00 PM)',
-      submittedOn: 'Verified',
-      status: 'Verified',
-      tabGroup: 'verified',
-      evidenceChecks: createDefaultEvidence('Verified'),
-    });
-  }
-
-  // Add 7 Re-Verification Providers (matching reference re-verification count)
-  const reVerifyNames = [
-    'Rohan Gunawardena', 'Malith Perera', 'Isuru Dananjaya', 'Suranga Liyanage',
-    'Janaka Ekanayake', 'Nalaka Wickramasinghe', 'Sujith Chamara'
-  ];
-  for (let i = 0; i < 7; i++) {
-    primaryProviders.push({
-      id: `SP-30${(i + 1).toString().padStart(2, '0')}`,
-      name: reVerifyNames[i],
-      category: queueTrades[i % queueTrades.length],
-      declaredArea: 'Gampaha & Colombo North',
-      availability: 'Mon - Sun (8:00 AM - 7:00 PM)',
-      submittedOn: 'Renewal Pending',
-      status: 'Re-Verification',
-      tabGroup: 're-verification',
-      evidenceChecks: createDefaultEvidence('Re-Verification'),
-    });
-  }
-
-  return primaryProviders;
-}
+interface ProviderApplication { applicationId: string; userId: string; roleCode: string; scope: string; status: string; createdAt: string; specialization: string | null; experienceYears: number | null; serviceArea: string | null; professionalDescription: string | null; }
+interface Page { items: ProviderApplication[]; page: number; pageSize: number; totalCount: number; }
+interface Identity { applicationId: string; status: string; frontUploaded: boolean; backUploaded: boolean; }
+interface AccountPage { items: {userId: string; accountStatus: string}[]; page: number; pageSize: number; totalCount: number; }
 
 @Component({
   selector: 'app-service-providers',
@@ -193,8 +40,136 @@ function generateDemoProviders(): ServiceProvider[] {
   templateUrl: './service-providers.component.html',
   styleUrl: './service-providers.component.css',
 })
-export class ServiceProvidersComponent {
-  readonly providers = signal<ServiceProvider[]>(generateDemoProviders());
+export class ServiceProvidersComponent implements OnInit, OnDestroy {
+  private readonly http = inject(HttpClient);
+  private detailRequest?: Subscription;
+  private documentRequest?: Subscription;
+  readonly loadState = signal<'loading' | 'error' | 'ready'>('loading');
+  readonly totalRegisteredProviders = signal<number | string>('—');
+  readonly totalVerifiedProviders = signal<number | string>('—');
+  readonly identity = signal<Identity | null>(null);
+  readonly identityMessage = signal('');
+  readonly frontUrl = signal<string | null>(null);
+  readonly backUrl = signal<string | null>(null);
+  readonly busy = signal(false);
+  readonly reviewReason = signal('');
+  readonly accountStatuses = signal<Record<string, string>>({});
+  readonly providers = signal<ServiceProvider[]>([]);
+
+  ngOnInit(): void { this.loadProviders(); }
+  ngOnDestroy(): void { this.detailRequest?.unsubscribe(); this.documentRequest?.unsubscribe(); this.clearDocuments(); }
+
+  private loadProviders(): void {
+    this.loadState.set('loading');
+    const accountPage = (n: number) => this.http.get<AccountPage>(`${API_BASE}/admin/accounts`, {params: {page: String(n), pageSize: '100'}}).pipe(timeout({first: 12000}));
+    accountPage(1).pipe(
+      expand(p => p.page * p.pageSize < p.totalCount && p.items.length ? accountPage(p.page + 1) : EMPTY),
+      reduce((items, p) => [...items, ...p.items], [] as AccountPage['items']),
+      catchError(() => of([] as AccountPage['items'])),
+    ).subscribe(items => this.accountStatuses.set(Object.fromEntries(items.map(item => [item.userId, item.accountStatus]))));
+    this.http.get<{totalProviders: number; verifiedProviders: number}>(`${API_BASE}/admin/nearfix/dashboard/summary`).pipe(timeout({first: 12000}), catchError(() => of(null))).subscribe(result => {
+      this.totalRegisteredProviders.set(result && Number.isFinite(result.totalProviders) ? result.totalProviders : '—');
+      this.totalVerifiedProviders.set(result && Number.isFinite(result.verifiedProviders) ? result.verifiedProviders : '—');
+    });
+    let expectedTotal: number | null = null;
+    const page = (n: number) => this.http.get<Page>(`${API_BASE}/admin/role-applications`, {params: {roleCode: 'service_provider', status: 'Pending', page: String(n), pageSize: '100'}}).pipe(timeout({first: 12000}), tap(p => {
+      if (!Array.isArray(p?.items) || p.page !== n || !Number.isInteger(p.pageSize) || p.pageSize < 1 || !Number.isInteger(p.totalCount) || p.totalCount < 0 || (expectedTotal !== null && p.totalCount !== expectedTotal) || (!p.items.length && (n - 1) * p.pageSize < p.totalCount)) throw new Error('Invalid application page');
+      expectedTotal = p.totalCount;
+    }));
+    page(1).pipe(
+      expand(p => p.page * p.pageSize < p.totalCount && p.items.length ? page(p.page + 1) : EMPTY),
+      reduce((items, p) => [...items, ...p.items], [] as ProviderApplication[]),
+    ).subscribe({
+      next: applications => {
+        if (applications.length !== expectedTotal) { this.loadState.set('error'); return; }
+        this.providers.set(applications.filter(a => a.scope === 'nearfix' && a.status === 'Pending').map(a => ({
+          id: a.userId, applicationId: a.applicationId, name: '—', category: a.specialization ?? '—', declaredArea: a.serviceArea ?? '—',
+          availability: '—', submittedOn: a.createdAt, status: a.status, tabGroup: 'queue' as const,
+          experience: a.experienceYears, description: a.professionalDescription, evidenceChecks: [
+            {id: 'nic-front', name: 'NIC (Front)', status: 'Under Review', details: 'See identity status below.'},
+            {id: 'nic-back', name: 'NIC (Back)', status: 'Under Review', details: 'See identity status below.'},
+            {id: 'service-cert', name: 'Experience', status: 'Under Review', details: a.experienceYears == null ? 'Unavailable' : `${a.experienceYears} years`},
+            {id: 'work-sample', name: 'Professional description', status: 'Under Review', details: a.professionalDescription ?? 'Unavailable'},
+          ],
+        })));
+        this.loadState.set('ready');
+      },
+      error: () => this.loadState.set('error'),
+    });
+  }
+
+  private clearDocuments(): void {
+    for (const url of [this.frontUrl(), this.backUrl()]) if (url) URL.revokeObjectURL(url);
+    this.frontUrl.set(null); this.backUrl.set(null);
+  }
+
+  private loadIdentity(provider: ServiceProvider): void {
+    this.detailRequest?.unsubscribe(); this.documentRequest?.unsubscribe(); this.clearDocuments(); this.identity.set(null); this.reviewReason.set(''); this.identityMessage.set('Loading identity status…');
+    this.detailRequest = this.http.get<Identity>(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity`).pipe(timeout({first: 12000})).subscribe({
+      next: identity => {
+        if (identity.applicationId !== provider.applicationId) { this.identityMessage.set('Identity response does not match this application.'); return; }
+        this.identity.set(identity); this.identityMessage.set(`Identity: ${identity.status}`);
+        if (identity.status !== 'Submitted' && identity.status !== 'Approved') return;
+        const document = (side: string, exists: boolean) => exists ? this.http.get(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity/${side}`, {responseType: 'blob'}).pipe(timeout({first: 12000}), catchError(() => of(null))) : of(null);
+        this.documentRequest = forkJoin({front: document('front', identity.frontUploaded), back: document('back', identity.backUploaded)}).subscribe(({front, back}) => {
+          if (front) this.frontUrl.set(URL.createObjectURL(front));
+          if (back) this.backUrl.set(URL.createObjectURL(back));
+          if (!front || !back) this.identityMessage.set(`Identity: ${identity.status}. Documents unavailable.`);
+        });
+      },
+      error: error => this.identityMessage.set(error.status === 404 ? 'No identity submission found.' : 'Identity status unavailable.'),
+    });
+  }
+
+  approve(provider: ServiceProvider): void {
+    const identity = this.identity();
+    if (this.busy() || !identity || !this.frontUrl() || !this.backUrl() || provider.status !== 'Pending') return;
+    const identityStep = identity.status === 'Submitted';
+    if (!identityStep && identity.status !== 'Approved') return;
+    this.busy.set(true);
+    const path = identityStep ? 'identity/approve' : 'approve';
+    this.http.patch<Identity | ProviderApplication>(`${API_BASE}/admin/role-applications/${provider.applicationId}/${path}`, {}).pipe(timeout({first: 12000})).subscribe({
+      next: result => {
+        this.busy.set(false);
+        if (identityStep) {
+          const updated = result as Identity;
+          if (updated.applicationId === provider.applicationId && updated.status === 'Approved') { this.identity.set(updated); this.identityMessage.set('Identity approved. Review the application before approving the role.'); }
+          else this.identityMessage.set('Identity approval could not be confirmed.');
+        } else {
+          const updated = result as ProviderApplication;
+          if (updated.applicationId === provider.applicationId && updated.status === 'Approved') { this.backToList(); this.loadProviders(); }
+          else this.identityMessage.set('Application approval could not be confirmed.');
+        }
+      },
+      error: () => { this.identityMessage.set('Approval could not be confirmed. Reload this page before retrying.'); },
+    });
+  }
+
+  review(provider: ServiceProvider, action: 'identity/reject' | 'identity/correction' | 'reject'): void {
+    const reason = this.reviewReason().trim();
+    const identity = this.identity();
+    if (this.busy() || provider.status !== 'Pending' || !reason || reason.length > 1000) return;
+    if (action === 'identity/reject' && identity?.status !== 'Submitted') return;
+    if (action === 'identity/correction' && identity?.status !== 'Submitted' && identity?.status !== 'Approved') return;
+    this.busy.set(true);
+    this.http.patch<Identity | ProviderApplication>(`${API_BASE}/admin/role-applications/${provider.applicationId}/${action}`, {reviewNotes: reason}).pipe(timeout({first: 12000})).subscribe({
+      next: result => {
+        this.busy.set(false);
+        if (action === 'reject') {
+          const updated = result as ProviderApplication;
+          if (updated.applicationId === provider.applicationId && updated.status === 'Rejected') { this.backToList(); this.loadProviders(); }
+          else this.identityMessage.set('Application rejection could not be confirmed.');
+        } else {
+          const updated = result as Identity;
+          const expected = action === 'identity/reject' ? 'Rejected' : 'CorrectionRequired';
+          if (updated.applicationId === provider.applicationId && updated.status === expected) {
+            this.documentRequest?.unsubscribe(); this.identity.set(updated); this.reviewReason.set(''); this.clearDocuments(); this.identityMessage.set(`Identity: ${updated.status}`);
+          } else this.identityMessage.set('Identity review could not be confirmed.');
+        }
+      },
+      error: () => this.identityMessage.set('Review could not be confirmed. Reload this page before retrying.'),
+    });
+  }
 
   // Full-Page Detail View State
   readonly isDetailView = signal<boolean>(false);
@@ -215,7 +190,7 @@ export class ServiceProvidersComponent {
   readonly currentPage = signal<number>(1);
 
   // Selected provider for evidence review
-  readonly selectedProviderId = signal<string>('SP-2031');
+  readonly selectedProviderId = signal<string>('');
 
   // Derived KPI Counts
   readonly totalProvidersCount = computed(() => this.providers().length);
@@ -264,9 +239,8 @@ export class ServiceProvidersComponent {
 
       // Numeric comparison for IDs e.g. SP-2031 vs SP-1001
       if (col === 'id') {
-        const numA = parseInt(valA.replace(/\D/g, ''), 10) || 0;
-        const numB = parseInt(valB.replace(/\D/g, ''), 10) || 0;
-        return dir === 'asc' ? numA - numB : numB - numA;
+        const cmp = valA.localeCompare(valB);
+        return dir === 'asc' ? cmp : -cmp;
       }
 
       const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
@@ -386,6 +360,8 @@ export class ServiceProvidersComponent {
     }
     this.selectedProviderId.set(id);
     this.isDetailView.set(true);
+    const provider = this.providers().find(p => p.id === id);
+    if (provider) this.loadIdentity(provider);
 
 
     setTimeout(() => {
@@ -397,6 +373,8 @@ export class ServiceProvidersComponent {
   }
 
   backToList(): void {
+    if (this.busy()) return;
+    this.detailRequest?.unsubscribe(); this.documentRequest?.unsubscribe(); this.clearDocuments(); this.identity.set(null);
     this.isDetailView.set(false);
     if (typeof window !== 'undefined') {
       setTimeout(() => {
@@ -410,20 +388,24 @@ export class ServiceProvidersComponent {
   }
 
   selectPrevious(): void {
-    const list = this.filteredProviders();
+    if (this.busy()) return;
+    const list = this.sortedProviders();
     const currentId = this.selectedProviderId();
     const idx = list.findIndex(p => p.id === currentId);
     if (idx > 0) {
       this.selectedProviderId.set(list[idx - 1].id);
+      this.loadIdentity(list[idx - 1]);
     }
   }
 
   selectNext(): void {
-    const list = this.filteredProviders();
+    if (this.busy()) return;
+    const list = this.sortedProviders();
     const currentId = this.selectedProviderId();
     const idx = list.findIndex(p => p.id === currentId);
     if (idx >= 0 && idx < list.length - 1) {
       this.selectedProviderId.set(list[idx + 1].id);
+      this.loadIdentity(list[idx + 1]);
     }
   }
 

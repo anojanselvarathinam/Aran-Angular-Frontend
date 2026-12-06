@@ -1,7 +1,5 @@
-import { isDevMode } from '@angular/core';
-import { CanMatchFn, Routes } from '@angular/router';
-
-export const devModeCanMatch: CanMatchFn = () => isDevMode();
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -18,7 +16,8 @@ export const routes: Routes = [
   },
   {
     path: 'admin-preview',
-    canMatch: [devModeCanMatch],
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
     loadComponent: () =>
       import('./layout/admin-layout/admin-layout.component').then(
         (m) => m.AdminLayoutComponent

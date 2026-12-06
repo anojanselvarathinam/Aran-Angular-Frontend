@@ -1,6 +1,12 @@
-import { Component } from '@angular/core';
+﻿import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef } from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
+import { catchError, finalize, timeout } from 'rxjs/operators';
+import { API_BASE } from '../../core/config/api.config';
+import { AdminNotificationService } from '../../core/services/admin-notifications.service';
 
 export interface KpiCard {
   label: string;
@@ -12,7 +18,6 @@ export interface KpiCard {
   route: string;
   ariaLabel: string;
 }
-
 export interface AdminAction {
   title: string;
   description: string;
@@ -21,7 +26,6 @@ export interface AdminAction {
   icon: 'alert-triangle' | 'user' | 'chat' | 'box';
   route: string;
 }
-
 export interface ActivityItem {
   id: string;
   title: string;
@@ -31,7 +35,6 @@ export interface ActivityItem {
   icon: 'bell' | 'relief' | 'box' | 'tool' | 'chat' | 'user';
   route: string;
 }
-
 export interface StatusSegment {
   label: string;
   count: number;
@@ -40,6 +43,19 @@ export interface StatusSegment {
   darkColorClass: string;
 }
 
+interface NearFixSummary {
+  totalCustomers: number;
+  totalProviders: number;
+  bookingsByStatus: Record<string, number>;
+  jobsByStatus: Record<string, number>;
+  complaintsByStatus: Record<string, number>;
+}
+interface SharedDashboardSummary { totalUsers: number; }
+interface PageResponse { totalCount: number; }
+
+const unavailable = '-';
+const loadingMark = '...';
+
 @Component({
   selector: 'app-dashboard-overview',
   standalone: true,
@@ -47,195 +63,132 @@ export interface StatusSegment {
   templateUrl: './dashboard-overview.component.html',
   styleUrl: './dashboard-overview.component.css',
 })
-export class DashboardOverviewComponent {
-  // Four primary KPI summary metrics
-  readonly kpis: KpiCard[] = [
-    {
-      label: 'Total Users',
-      value: '24,860',
-      trend: '+6.8%',
-      trendType: 'neutral',
-      period: 'vs last 7 days (simulated)',
-      icon: 'users',
-      route: '/admin-preview/administration/users-approvals',
-      ariaLabel: 'Total Users: 24,860. View User Accounts & Approvals.',
-    },
-    {
-      label: 'SOS Received',
-      value: '312',
-      trend: '+12.6%',
-      trendType: 'attention',
-      period: 'vs last 7 days (simulated)',
-      icon: 'bell-alert',
-      route: '/admin-preview/rescuelink/sos-monitoring',
-      ariaLabel: 'SOS Received: 312 emergency distress reports. View SOS Monitoring.',
-    },
-    {
-      label: 'Service Bookings',
-      value: '1,286',
-      trend: '+4.9%',
-      trendType: 'info',
-      period: 'vs last 7 days (simulated)',
-      icon: 'calendar',
-      route: '/admin-preview/nearfix/bookings',
-      ariaLabel: 'Service Bookings: 1,286 commercial bookings. View Service Bookings.',
-    },
-    {
-      label: 'Pending Approvals',
-      value: '56',
-      trend: '+3.7%',
-      trendType: 'attention',
-      period: 'vs last 7 days (simulated)',
-      icon: 'clipboard-check',
-      route: '/admin-preview/administration/users-approvals',
-      ariaLabel: 'Pending Approvals: 56 accounts and credentials awaiting review. View User Approvals.',
-    },
+export class DashboardOverviewComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly notificationService = inject(AdminNotificationService);
+  private pendingRequests = 0;
+  loading = true;
+  nearFixError = false;
+  approvalsError = false;
+  usersError = false;
+  totalBookings: number | null = null;
+  providerCount: number | null = null;
+  inProgressJobs: number | null = null;
+  completedJobs: number | null = null;
+  pendingApprovals: number | null = null;
+  unresolvedComplaints: number | null = null;
+
+  kpis: KpiCard[] = [
+    { label: 'Total Users', value: loadingMark, trend: '—', trendType: 'neutral', period: 'Loading account data', icon: 'users', route: '/admin-preview/administration/users-approvals', ariaLabel: 'Total Users loading.' },
+    { label: 'SOS Received', value: unavailable, trend: '—', trendType: 'attention', period: 'SOS endpoint unavailable', icon: 'bell-alert', route: '/admin-preview/rescuelink/sos-monitoring', ariaLabel: 'SOS count unavailable.' },
+    { label: 'Service Bookings', value: loadingMark, trend: '—', trendType: 'info', period: 'Loading database data', icon: 'calendar', route: '/admin-preview/nearfix/bookings', ariaLabel: 'Service bookings loading.' },
+    { label: 'Pending Approvals', value: loadingMark, trend: '—', trendType: 'attention', period: 'Loading database data', icon: 'clipboard-check', route: '/admin-preview/administration/users-approvals', ariaLabel: 'Pending approvals loading.' },
   ];
 
-  // Requires Attention — high priority operational backlog
-  readonly priorityActions: AdminAction[] = [
-    {
-      title: 'SOS forwarding failed (server/contact issue)',
-      description: 'Emergency reports with partner relay or contact issues requiring immediate manual verification',
-      count: '3 items',
-      severity: 'high',
-      icon: 'alert-triangle',
-      route: '/admin-preview/rescuelink/sos-monitoring',
-    },
-    {
-      title: 'User approvals pending (providers / general users)',
-      description: '18 high-priority service provider and disaster coordinator role change requests awaiting review',
-      count: '18 items',
-      severity: 'medium',
-      icon: 'user',
-      route: '/admin-preview/administration/users-approvals',
-    },
-    {
-      title: 'Complaints to resolve',
-      description: '7 customer workmanship and billing disputes awaiting administrative investigation',
-      count: '7 items',
-      severity: 'medium',
-      icon: 'chat',
-      route: '/admin-preview/administration/complaints-disputes',
-    },
-    {
-      title: 'Supply shortage alerts (shelters)',
-      description: '2 temporary relief shelters with emergency food ration and water inventory below minimum threshold',
-      count: '2 items',
-      severity: 'info',
-      icon: 'box',
-      route: '/admin-preview/rescuelink/shelters-inventory',
-    },
+  priorityActions: AdminAction[] = [
+    { title: 'SOS forwarding failed (server/contact issue)', description: 'SOS forwarding status is unavailable from the current backend API.', count: unavailable, severity: 'high', icon: 'alert-triangle', route: '/admin-preview/rescuelink/sos-monitoring' },
+    { title: 'User approvals pending (providers / general users)', description: 'Pending role applications reported by the shared admin API.', count: unavailable, severity: 'medium', icon: 'user', route: '/admin-preview/administration/users-approvals' },
+    { title: 'Complaints to resolve', description: 'NearFix complaints in Pending or UnderReview status.', count: unavailable, severity: 'medium', icon: 'chat', route: '/admin-preview/administration/complaints-disputes' },
+    { title: 'Supply shortage alerts (shelters)', description: 'Shelter inventory summary is not connected to this dashboard.', count: unavailable, severity: 'info', icon: 'box', route: '/admin-preview/rescuelink/shelters-inventory' },
   ];
 
-  // NearFix Commercial Booking Status Distribution (Total 1,286)
-  readonly bookingStatusSegments: StatusSegment[] = [
-    {
-      label: 'Completed',
-      count: 776,
-      percentage: 60.3,
-      colorClass: 'bg-emerald-500',
-      darkColorClass: 'dark:bg-emerald-500',
-    },
-    {
-      label: 'In Progress',
-      count: 362,
-      percentage: 28.2,
-      colorClass: 'bg-sky-500',
-      darkColorClass: 'dark:bg-sky-500',
-    },
-    {
-      label: 'Pending / Cancelled',
-      count: 148,
-      percentage: 11.5,
-      colorClass: 'bg-slate-400',
-      darkColorClass: 'dark:bg-slate-500',
-    },
-  ];
+  bookingStatusSegments: StatusSegment[] = [];
+  readonly reliefStatusSegments: StatusSegment[] = [];
+  readonly recentActivities: ActivityItem[] = [];
 
-  // RescueLink LK Relief Request Status Distribution (Total 186)
-  readonly reliefStatusSegments: StatusSegment[] = [
-    {
-      label: 'Fulfilled',
-      count: 112,
-      percentage: 60.2,
-      colorClass: 'bg-emerald-500',
-      darkColorClass: 'dark:bg-emerald-500',
-    },
-    {
-      label: 'In Coordination',
-      count: 54,
-      percentage: 29.0,
-      colorClass: 'bg-amber-500',
-      darkColorClass: 'dark:bg-amber-500',
-    },
-    {
-      label: 'Pending Intake',
-      count: 20,
-      percentage: 10.8,
-      colorClass: 'bg-sky-500',
-      darkColorClass: 'dark:bg-sky-500',
-    },
-  ];
+  ngOnInit(): void {
+    this.pendingRequests = 3;
+    this.load(this.http.get<SharedDashboardSummary>(`${API_BASE}/admin/dashboard/summary`), users => {
+      this.usersError = !users || !Number.isFinite(users.totalUsers);
+      if (!this.usersError && users) this.kpis[0] = { ...this.kpis[0], value: String(users.totalUsers), period: 'Registered non-admin accounts', ariaLabel: `Total Users: ${users.totalUsers}.` };
+      else this.kpis[0] = { ...this.kpis[0], value: unavailable, period: 'User count unavailable' };
+    });
+    this.load(this.http.get<NearFixSummary>(`${API_BASE}/admin/nearfix/dashboard/summary`), summary => {
+      this.nearFixError = !this.isNearFixSummary(summary);
+      if (!this.nearFixError && summary) this.applyNearFix(summary);
+      else this.kpis[2] = { ...this.kpis[2], value: unavailable, period: 'NearFix summary unavailable' };
+    });
+    this.load(this.http.get<PageResponse>(`${API_BASE}/admin/role-applications`, {
+      params: { status: 'Pending', page: '1', pageSize: '1' },
+    }), approvals => {
+      this.approvalsError = !approvals || !Number.isFinite(approvals.totalCount);
+      if (!this.approvalsError && approvals) {
+        this.pendingApprovals = approvals.totalCount;
+        this.kpis[3] = { ...this.kpis[3], value: String(approvals.totalCount), period: 'Current pending role applications', ariaLabel: `Pending Approvals: ${approvals.totalCount}.` };
+        this.priorityActions[1] = { ...this.priorityActions[1], count: `${approvals.totalCount} items` };
+      } else this.kpis[3] = { ...this.kpis[3], value: unavailable, period: 'Approval count unavailable' };
+    });
+  }
 
-  // Recent simulated activity with direct record links
-  readonly recentActivities: ActivityItem[] = [
-    {
-      id: 'SOS-1045',
-      title: 'SOS received (ID: SOS-1045)',
-      module: 'RescueLink LK',
-      subtitle: 'Colombo 05 · Server acknowledged flash flood report; queued for human triage',
-      time: 'Today, 10:24 AM',
-      icon: 'bell',
-      route: '/admin-preview/rescuelink/sos-monitoring',
-    },
-    {
-      id: 'RR-1001',
-      title: 'Relief request approved (REQ-0821)',
-      module: 'RescueLink LK',
-      subtitle: 'Food packs & drinking water – Intake approved for Colombo North Relief Point',
-      time: 'Today, 09:40 AM',
-      icon: 'relief',
-      route: '/admin-preview/rescuelink/relief-requests',
-    },
-    {
-      id: 'DON-0344',
-      title: 'Donation offer added (DON-0344)',
-      module: 'RescueLink LK',
-      subtitle: '50 dry ration food packs pledged for Kelani basin temporary shelter',
-      time: 'Today, 09:10 AM',
-      icon: 'box',
-      route: '/admin-preview/rescuelink/donors-volunteers',
-    },
-    {
-      id: 'NF-7210',
-      title: 'Service booking completed (NF-9921)',
-      module: 'NearFix',
-      subtitle: 'AC & electrical diagnostics completed – Eligible labor LKR 28,000 recorded',
-      time: 'Yesterday, 06:35 PM',
-      icon: 'tool',
-      route: '/admin-preview/nearfix/bookings',
-    },
-    {
-      id: 'CMP-0187',
-      title: 'Complaint submitted (CMP-0187)',
-      module: 'NearFix',
-      subtitle: 'Service delay allegation filed by customer – Initial review assigned',
-      time: 'Yesterday, 04:12 PM',
-      icon: 'chat',
-      route: '/admin-preview/administration/complaints-disputes',
-    },
-    {
-      id: 'ACC-1021',
-      title: 'User role elevation requested (ACC-1021)',
-      module: 'Platform',
-      subtitle: 'Volunteer account requesting Disaster Relief Coordinator role for field intake',
-      time: 'Yesterday, 02:45 PM',
-      icon: 'user',
-      route: '/admin-preview/administration/users-approvals',
-    },
-  ];
+  private load<T>(request: Observable<T>, apply: (value: T | null) => void): void {
+    request.pipe(
+      timeout({ first: 12000 }),
+      catchError(() => of(null)),
+      finalize(() => {
+        this.pendingRequests--;
+        this.loading = this.pendingRequests > 0;
+        this.changeDetector.markForCheck();
+      }),
+    ).subscribe(apply);
+  }
+
+  metric(value: number | null, failed: boolean): string {
+    if (value !== null) return String(value);
+    return failed || !this.loading ? '-' : '...';
+  }
+
+  get bookingProgressValue(): number {
+    return this.bookingStatusSegments.reduce((total, segment) => total + segment.percentage, 0);
+  }
+
+  notificationCountDisplay(): string {
+    const state = this.notificationService.unreadCountState();
+    if (state === 'loading') return loadingMark;
+    if (state === 'error') return unavailable;
+    return String(this.notificationService.unreadCount());
+  }
+
+  private isNearFixSummary(summary: NearFixSummary | null): summary is NearFixSummary {
+    return !!summary && Number.isFinite(summary.totalProviders)
+      && this.isCountMap(summary.bookingsByStatus)
+      && this.isCountMap(summary.jobsByStatus)
+      && this.isCountMap(summary.complaintsByStatus);
+  }
+
+  private isCountMap(value: unknown): value is Record<string, number> {
+    return !!value && typeof value === 'object' && !Array.isArray(value)
+      && Object.values(value).every((count) => Number.isFinite(count));
+  }
+
+  private applyNearFix(summary: NearFixSummary): void {
+    const bookings = summary.bookingsByStatus ?? {};
+    const jobs = summary.jobsByStatus ?? {};
+    const total = Object.values(bookings).reduce((sum, count) => sum + count, 0);
+    this.totalBookings = total;
+    this.providerCount = summary.totalProviders;
+    this.inProgressJobs = Number.isFinite(jobs['InProgress']) ? jobs['InProgress'] : null;
+    this.completedJobs = Number.isFinite(jobs['Completed']) ? jobs['Completed'] : null;
+    const pendingComplaints = summary.complaintsByStatus['Pending'];
+    const reviewedComplaints = summary.complaintsByStatus['UnderReview'];
+    this.unresolvedComplaints = Number.isFinite(pendingComplaints) && Number.isFinite(reviewedComplaints)
+      ? pendingComplaints + reviewedComplaints
+      : null;
+    this.kpis[2] = { ...this.kpis[2], value: String(total), period: 'All recorded NearFix bookings', ariaLabel: `Service Bookings: ${total}.` };
+    this.priorityActions[2] = { ...this.priorityActions[2], count: this.unresolvedComplaints === null ? unavailable : `${this.unresolvedComplaints} items` };
+    const colors: Record<string, [string, string]> = {
+      Pending: ['bg-amber-500', 'dark:bg-amber-500'], Accepted: ['bg-sky-500', 'dark:bg-sky-500'],
+      Rejected: ['bg-rose-500', 'dark:bg-rose-500'], Cancelled: ['bg-slate-400', 'dark:bg-slate-500'],
+      Expired: ['bg-slate-500', 'dark:bg-slate-400'], Terminated: ['bg-orange-500', 'dark:bg-orange-500'],
+    };
+    this.bookingStatusSegments = Object.entries(bookings).map(([label, count], index) => ({
+      label, count, percentage: total ? Math.round(count / total * 1000) / 10 : 0,
+      colorClass: colors[label]?.[0] ?? (index % 2 ? 'bg-sky-500' : 'bg-slate-400'),
+      darkColorClass: colors[label]?.[1] ?? 'dark:bg-slate-500',
+    }));
+  }
 }
 
 export { DashboardOverviewComponent as DashboardOverview };
 export { DashboardOverviewComponent as DashboardComponent };
+

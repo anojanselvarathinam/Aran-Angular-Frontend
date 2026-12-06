@@ -33,105 +33,7 @@ export const DEMO_REFERENCE_TIME = new Date('2026-11-20T12:00:00Z');
 export class DisasterAlertsComponent {
   readonly referenceTime = DEMO_REFERENCE_TIME;
 
-  // Master synthetic alert fixtures
-  readonly allAlerts = signal<DisasterAlert[]>([
-    {
-      id: 'DA-1001',
-      title: 'Flood Warning – Kelani River Lower Basin',
-      category: 'Flood',
-      district: 'Colombo',
-      severity: 'Warning',
-      source: 'Public Hydrological Bulletin (Sample)',
-      verificationState: 'Verified source',
-      publishedAt: '2026-11-20T08:30:00Z',
-      publishedDisplay: 'Today, 08:30 AM',
-      expiresAt: '2026-11-20T18:00:00Z',
-      expiresDisplay: 'Today, 06:00 PM',
-      summary: 'Elevated water level observed in low-lying riverside compounds. Surface runoff draining slowly.',
-      guidanceNotes:
-        'Residents in flood-prone riverbank areas advised to monitor water markers and keep essential items elevated. (Simulated guidance · Demo only)',
-    },
-    {
-      id: 'DA-1002',
-      title: 'Heavy Rain Advisory – Southern Coastal Belt',
-      category: 'Heavy Rain',
-      district: 'Galle',
-      severity: 'Advisory',
-      source: 'Regional Weather Aggregator (Sample)',
-      verificationState: 'Verified source',
-      publishedAt: '2026-11-20T09:15:00Z',
-      publishedDisplay: 'Today, 09:15 AM',
-      expiresAt: '2026-11-21T09:00:00Z',
-      expiresDisplay: 'Tomorrow, 09:00 AM',
-      summary: 'Intermittent thundershowers forecast across coastal stretches with localized waterlogging on minor access roads.',
-      guidanceNotes:
-        'Exercise normal precautions during road travel. Avoid parking under large trees. (Simulated advisory · Demo only)',
-    },
-    {
-      id: 'DA-1003',
-      title: 'Unverified Slope Soil Movement – Peradeniya Sector',
-      category: 'Landslide',
-      district: 'Kandy',
-      severity: 'Watch',
-      source: 'Community Observer Submission (Demo)',
-      verificationState: 'Unverified source',
-      publishedAt: '2026-11-20T10:00:00Z',
-      publishedDisplay: 'Today, 10:00 AM',
-      expiresAt: '2026-11-20T16:00:00Z',
-      expiresDisplay: 'Today, 04:00 PM',
-      summary: 'Preliminary crowd report of minor soil slippage on road cutting. Pending multi-source ground verification.',
-      guidanceNotes:
-        'Draft record under review. Marked not for publication until multi-source verification completes. (Simulated · Demo only)',
-    },
-    {
-      id: 'DA-1004',
-      title: 'High Wind & Gust Advisory – Southern Inland',
-      category: 'Strong Wind',
-      district: 'Matara',
-      severity: 'Advisory',
-      source: 'Public Meteorological Bulletin (Sample)',
-      verificationState: 'Verified source',
-      publishedAt: '2026-11-19T14:00:00Z',
-      publishedDisplay: 'Yesterday, 02:00 PM',
-      expiresAt: '2026-11-20T08:00:00Z',
-      expiresDisplay: 'Today, 08:00 AM',
-      summary: 'Validity period elapsed. Gusty wind conditions have subsided to standard seasonal levels.',
-      guidanceNotes:
-        'Historical advisory archived. Expiry confirmed by time lapse. (Simulated record · Demo only)',
-    },
-    {
-      id: 'DA-1005',
-      title: 'River Basin Drainage Precaution – Kalu Ganga Reach',
-      category: 'Flood',
-      district: 'Ratnapura',
-      severity: 'Warning',
-      source: 'River Basin Sensor Aggregate (Sample)',
-      verificationState: 'Verified source',
-      publishedAt: '2026-11-20T07:00:00Z',
-      publishedDisplay: 'Today, 07:00 AM',
-      expiresAt: '2026-11-20T20:00:00Z',
-      expiresDisplay: 'Today, 08:00 PM',
-      summary: 'Upper catchment inflow causing moderate rise in mid-stream levels. Flood retention marsh functioning normally.',
-      guidanceNotes:
-        'Lowland agricultural zones near riverbanks may experience slow drainage backflow. (Simulated guidance · Demo only)',
-    },
-    {
-      id: 'DA-1006',
-      title: 'Uncorroborated Coastal Surge Claim – Kalutara Coast',
-      category: 'Coastal Surge',
-      district: 'Kalutara',
-      severity: 'Watch',
-      source: 'Uncorroborated Social Submission (Demo)',
-      verificationState: 'Unverified source',
-      publishedAt: '2026-11-19T18:00:00Z',
-      publishedDisplay: 'Yesterday, 06:00 PM',
-      expiresAt: '2026-11-19T23:59:00Z',
-      expiresDisplay: 'Yesterday, 11:59 PM',
-      summary: 'Unverified social media claim of unusual tidal action. Inspection of tide gauge showed normal sea levels.',
-      guidanceNotes:
-        'Archived discarded draft. Unverified submission past validity window. (Simulated · Demo only)',
-    },
-  ]);
+  readonly allAlerts = signal<DisasterAlert[]>([]);
 
   // Helper to determine if an alert is currently active relative to the fixed reference time
   isAlertActive(alert: DisasterAlert): boolean {
@@ -237,7 +139,7 @@ export class DisasterAlertsComponent {
   // Alias for backward compatibility with existing tests
   readonly isDetailDialogOpen = computed(() => this.isDetailView());
 
-  readonly selectedAlertId = signal<string>('DA-1001');
+  readonly selectedAlertId = signal<string>('');
 
   private lastTriggerElement: HTMLElement | null = null;
   private savedScrollPosition = 0;

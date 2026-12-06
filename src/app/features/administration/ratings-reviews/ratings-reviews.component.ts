@@ -28,70 +28,26 @@ export interface ReviewItem {
 export class RatingsReviewsComponent {
   readonly activeTab = signal<RatingTab>('nearfix');
 
-  // --- NearFix Platform Ratings (Synthetic provider service reviews) ---
   readonly nearfixRawDistribution = [
-    { stars: 5, count: 72 },
-    { stars: 4, count: 38 },
-    { stars: 3, count: 12 },
-    { stars: 2, count: 4 },
-    { stars: 1, count: 2 },
-  ];
-
-  readonly nearfixReviews: ReviewItem[] = [
-    {
-      id: 'nf-rev-1',
-      authorName: 'Dilshan M.',
-      rating: 5,
-      date: 'Today',
-      comment: 'Quick and professional service. Highly recommend!',
-      appBadge: 'Plumbing Repair',
-    },
-    {
-      id: 'nf-rev-2',
-      authorName: 'Tharushi K.',
-      rating: 4,
-      date: 'Yesterday',
-      comment: 'Good work and on time.',
-      appBadge: 'Electrical Service',
-    },
-  ];
-
-  // --- RescueLink LK App Ratings (Synthetic mobile app usability & alert clarity reviews) ---
-  // Note: Disaster triage, SOS urgency, aid eligibility, and rescue outcomes are NEVER rated.
-  readonly rescuelinkRawDistribution = [
-    { stars: 5, count: 48 },
-    { stars: 4, count: 12 },
-    { stars: 3, count: 3 },
-    { stars: 2, count: 1 },
+    { stars: 5, count: 0 },
+    { stars: 4, count: 0 },
+    { stars: 3, count: 0 },
+    { stars: 2, count: 0 },
     { stars: 1, count: 0 },
   ];
 
-  readonly rescuelinkReviews: ReviewItem[] = [
-    {
-      id: 'rl-rev-1',
-      authorName: 'Kavinda P.',
-      rating: 5,
-      date: '2 days ago',
-      comment: 'Disaster alert push notifications were clear, and the offline evacuation map loaded quickly without mobile data.',
-      appBadge: 'Disaster Alert Clarity',
-    },
-    {
-      id: 'rl-rev-2',
-      authorName: 'Nirosha S.',
-      rating: 4,
-      date: 'Last week',
-      comment: 'Clean user interface and high-contrast text made checking neighborhood flood advisory zones simple and fast.',
-      appBadge: 'UI Navigation & Accessibility',
-    },
-    {
-      id: 'rl-rev-3',
-      authorName: 'Mohamed A.',
-      rating: 5,
-      date: '3 weeks ago',
-      comment: 'Bilingual Sinhala and Tamil emergency notices were easy to read and shelter capacity indicators updated smoothly.',
-      appBadge: 'Bilingual Notice Clarity',
-    },
+  readonly nearfixReviews: ReviewItem[] = [];
+
+  // Note: Disaster triage, SOS urgency, aid eligibility, and rescue outcomes are NEVER rated.
+  readonly rescuelinkRawDistribution = [
+    { stars: 5, count: 0 },
+    { stars: 4, count: 0 },
+    { stars: 3, count: 0 },
+    { stars: 2, count: 0 },
+    { stars: 1, count: 0 },
   ];
+
+  readonly rescuelinkReviews: ReviewItem[] = [];
 
   selectTab(tab: RatingTab): void {
     this.activeTab.set(tab);
@@ -107,11 +63,13 @@ export class RatingsReviewsComponent {
   }
 
   get nearfixAverageRating(): number {
-    return Number((this.nearfixTotalPoints / this.nearfixTotalReviews).toFixed(2));
+    const total = this.nearfixTotalReviews;
+    return total === 0 ? 0 : Number((this.nearfixTotalPoints / total).toFixed(2));
   }
 
   get nearfixFormattedAverage(): string {
-    return (this.nearfixTotalPoints / this.nearfixTotalReviews).toFixed(1);
+    const total = this.nearfixTotalReviews;
+    return total === 0 ? '0.0' : (this.nearfixTotalPoints / total).toFixed(1);
   }
 
   get nearfixDistribution(): RatingDistribution[] {
@@ -119,7 +77,7 @@ export class RatingsReviewsComponent {
     return this.nearfixRawDistribution.map((item) => ({
       stars: item.stars,
       count: item.count,
-      percentage: Number(((item.count / total) * 100).toFixed(1)),
+      percentage: total === 0 ? 0 : Number(((item.count / total) * 100).toFixed(1)),
     }));
   }
 
@@ -133,11 +91,13 @@ export class RatingsReviewsComponent {
   }
 
   get rescuelinkAverageRating(): number {
-    return Number((this.rescuelinkTotalPoints / this.rescuelinkTotalReviews).toFixed(2));
+    const total = this.rescuelinkTotalReviews;
+    return total === 0 ? 0 : Number((this.rescuelinkTotalPoints / total).toFixed(2));
   }
 
   get rescuelinkFormattedAverage(): string {
-    return (this.rescuelinkTotalPoints / this.rescuelinkTotalReviews).toFixed(1);
+    const total = this.rescuelinkTotalReviews;
+    return total === 0 ? '0.0' : (this.rescuelinkTotalPoints / total).toFixed(1);
   }
 
   get rescuelinkDistribution(): RatingDistribution[] {
@@ -145,7 +105,7 @@ export class RatingsReviewsComponent {
     return this.rescuelinkRawDistribution.map((item) => ({
       stars: item.stars,
       count: item.count,
-      percentage: Number(((item.count / total) * 100).toFixed(1)),
+      percentage: total === 0 ? 0 : Number(((item.count / total) * 100).toFixed(1)),
     }));
   }
 }

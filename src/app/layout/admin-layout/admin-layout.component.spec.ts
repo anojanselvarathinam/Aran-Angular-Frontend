@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AdminLayoutComponent } from './admin-layout.component';
 import { ToastService } from '../../core/services/toast.service';
+import { provideHttpClient } from '@angular/common/http';
 
 describe('AdminLayoutComponent', () => {
   let component: AdminLayoutComponent;
@@ -12,6 +13,7 @@ describe('AdminLayoutComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AdminLayoutComponent],
       providers: [
+        provideHttpClient(),
         provideRouter([
           { path: 'admin-preview/nearfix/providers', component: AdminLayoutComponent },
           { path: 'admin-preview/rescuelink/relief-requests', component: AdminLayoutComponent },

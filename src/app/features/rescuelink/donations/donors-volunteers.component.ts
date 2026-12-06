@@ -61,144 +61,9 @@ export class DonorsVolunteersComponent {
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
 
-  // Master Synthetic Donation Offers (DON-2041 matches Relief Requests: 40 food packs, Shelter A, pending confirmation)
-  readonly allDonations = signal<DonationOffer[]>([
-    {
-      id: 'DON-2041',
-      donorPseudonym: 'Donor #2041',
-      itemName: 'Dry Ration Food Packs',
-      quantity: 40,
-      unit: 'packs',
-      district: 'Colombo',
-      targetDestination: 'Shelter A - Colombo',
-      status: 'Accepted',
-      receiverConfirmation: 'Pending',
-      offeredAt: 'Today, 09:10 AM',
-      notes: 'Essential food packs for displaced residents at Shelter A. Handover in transit.',
-    },
-    {
-      id: 'DON-2042',
-      donorPseudonym: 'Donor #2042',
-      itemName: 'Thermal Blankets',
-      quantity: 20,
-      unit: 'blankets',
-      district: 'Galle',
-      targetDestination: 'Galle Coastal Shelter',
-      status: 'Pending Review',
-      receiverConfirmation: 'Pending',
-      offeredAt: 'Today, 08:45 AM',
-      notes: 'Offered by local community group. Intake review pending volunteer route availability.',
-    },
-    {
-      id: 'DON-2043',
-      donorPseudonym: 'Donor #2043',
-      itemName: 'First Aid Medicine Packs',
-      quantity: 5,
-      unit: 'packs',
-      district: 'Kandy',
-      targetDestination: 'Peradeniya Community Health Post',
-      status: 'Accepted',
-      receiverConfirmation: 'Confirmed',
-      offeredAt: 'Yesterday, 03:20 PM',
-      notes: 'All 5 medicine packs delivered and physical receipt confirmed by health post representative.',
-    },
-    {
-      id: 'DON-2044',
-      donorPseudonym: 'Donor #2044',
-      itemName: 'Drinking Water (5L)',
-      quantity: 50,
-      unit: 'bottles',
-      district: 'Ratnapura',
-      targetDestination: 'Ratnapura Basin Shelter',
-      status: 'Accepted',
-      receiverConfirmation: 'Pending',
-      offeredAt: 'Yesterday, 11:30 AM',
-      notes: 'Bottled water consignment offered. Delivery coordination underway.',
-    },
-    {
-      id: 'DON-2045',
-      donorPseudonym: 'Donor #2045',
-      itemName: 'Sanitation Kits',
-      quantity: 15,
-      unit: 'kits',
-      district: 'Kalutara',
-      targetDestination: 'Kalutara Evacuation Center',
-      status: 'Closed',
-      receiverConfirmation: 'Pending',
-      offeredAt: 'Yesterday, 09:00 AM',
-      notes: 'Closed: Shelter reached category capacity. Stock redirected to regional intake depot.',
-    },
-  ]);
+  readonly allDonations = signal<DonationOffer[]>([]);
 
-  // Master Synthetic Volunteer Assignments (ASG-3078 linked to DON-2041, Delivered · Receiver confirmation pending)
-  readonly allAssignments = signal<VolunteerAssignment[]>([
-    {
-      id: 'ASG-3078',
-      linkedDonationId: 'DON-2041',
-      itemName: 'Dry Ration Food Packs',
-      totalQuantity: 40,
-      confirmedReceivedQuantity: 0,
-      unit: 'packs',
-      district: 'Colombo',
-      targetDestination: 'Shelter A - Colombo',
-      volunteerTeamPseudonym: 'Volunteer Team #04',
-      currentStage: 'Delivered',
-      receiverConfirmationState: 'Receiver confirmation pending',
-      plannedPickup: 'Today, 02:00 PM',
-      plannedDelivery: 'Today, 04:00 PM',
-      notes:
-        '40 food packs unloaded at shelter intake point. Physical verification by shelter volunteer pending. Excluded from confirmed receipts until confirmed.',
-    },
-    {
-      id: 'ASG-3079',
-      linkedDonationId: 'DON-2044',
-      itemName: 'Drinking Water (5L)',
-      totalQuantity: 50,
-      confirmedReceivedQuantity: 30,
-      unit: 'bottles',
-      district: 'Ratnapura',
-      targetDestination: 'Ratnapura Basin Shelter',
-      volunteerTeamPseudonym: 'Volunteer Team #08',
-      currentStage: 'Picked up',
-      receiverConfirmationState: 'Partial confirmation',
-      plannedPickup: 'Yesterday, 01:00 PM',
-      plannedDelivery: 'Today, 11:00 AM',
-      notes:
-        'Partial receipt verified: 30 of 50 bottles confirmed received on site. Second vehicle scheduled with remaining 20 bottles.',
-    },
-    {
-      id: 'ASG-3080',
-      linkedDonationId: 'DON-2043',
-      itemName: 'First Aid Medicine Packs',
-      totalQuantity: 5,
-      confirmedReceivedQuantity: 5,
-      unit: 'packs',
-      district: 'Kandy',
-      targetDestination: 'Peradeniya Community Health Post',
-      volunteerTeamPseudonym: 'Volunteer Team #02',
-      currentStage: 'Receiver confirmed',
-      receiverConfirmationState: 'Confirmed Received',
-      plannedPickup: 'Yesterday, 02:30 PM',
-      plannedDelivery: 'Yesterday, 04:30 PM',
-      notes: 'Completed and verified. Full consignment confirmed received on site.',
-    },
-    {
-      id: 'ASG-3081',
-      linkedDonationId: 'DON-2042',
-      itemName: 'Thermal Blankets',
-      totalQuantity: 20,
-      confirmedReceivedQuantity: 0,
-      unit: 'blankets',
-      district: 'Galle',
-      targetDestination: 'Galle Coastal Shelter',
-      volunteerTeamPseudonym: 'Volunteer Team #06',
-      currentStage: 'Assigned',
-      receiverConfirmationState: 'Pending',
-      plannedPickup: 'Tomorrow, 09:00 AM',
-      plannedDelivery: 'Tomorrow, 12:00 PM',
-      notes: 'Driver assigned for morning collection from donor depot.',
-    },
-  ]);
+  readonly allAssignments = signal<VolunteerAssignment[]>([]);
 
   // Donation Tab Filters & Sorting
   readonly donationSearch = signal<string>('');
@@ -213,8 +78,8 @@ export class DonorsVolunteersComponent {
   readonly volunteerSortDirection = signal<'asc' | 'desc'>('asc');
 
   // Selected Records for Details Panel
-  readonly selectedDonationId = signal<string>('DON-2041');
-  readonly selectedAssignmentId = signal<string>('ASG-3078');
+  readonly selectedDonationId = signal<string>('');
+  readonly selectedAssignmentId = signal<string>('');
 
   // Derived KPI Counts for Donation Offers
   readonly totalDonationsCount = computed(() => this.allDonations().length);

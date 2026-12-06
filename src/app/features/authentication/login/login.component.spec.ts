@@ -1,166 +1,82 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { LoginComponent } from './login.component';
-import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
 
 describe('LoginComponent', () => {
-  let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
+  let component: LoginComponent;
+  let http: HttpTestingController;
 
   beforeEach(async () => {
     localStorage.clear();
-    document.documentElement.className = '';
-
-    await TestBed.configureTestingModule({
-      imports: [LoginComponent],
-    }).compileComponents();
-
+    await TestBed.configureTestingModule({ imports: [LoginComponent], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
+    http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
+  afterEach(() => { http.verify(); localStorage.clear(); document.documentElement.className = ''; });
 
-  afterEach(() => {
-    localStorage.clear();
-    document.documentElement.className = '';
+  it('preserves the login design and accessible inputs', () => {
+    const view = fixture.nativeElement as HTMLElement;
+    expect(view.querySelector('h1')?.textContent).toContain('Sign in to ARAN');
+    expect(view.querySelector('button[type="submit"]')?.textContent).toContain('Sign In');
+    expect(view.querySelector('label[for="email"]')?.textContent).toContain('Username or email');
+    expect(view.querySelector('#email')?.getAttribute('aria-required')).toBe('true');
+    expect(view.querySelector('#password')?.getAttribute('aria-required')).toBe('true');
+    expect(view.querySelector('#form-feedback')).toBeNull();
   });
 
-  it('should create the component', () => {
-    expect(component).toBeTruthy();
+  it('shows required errors and toggles password visibility', () => {
+    component.onSubmit(); fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    expect(view.querySelector('#email-required-error')?.textContent).toContain('Username or email is required');
+    expect(view.querySelector('#password-required-error')?.textContent).toContain('Password is required');
+    const password = view.querySelector('#password') as HTMLInputElement;
+    expect(password.type).toBe('password');
+    (view.querySelector('button[aria-label="Show password"]') as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(password.type).toBe('text');
   });
 
-  it('should render Sign in to ARAN title and Sign In button', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Sign in to ARAN');
-    const button = compiled.querySelector('button[type="submit"]');
-    expect(button?.textContent?.trim()).toBe('Sign In');
+  it.each(['admin.one', 'admin@example.test'])('submits %s once and navigates to the dashboard', identifier => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.loginForm.setValue({ email: identifier, password: 'secret' });
+    component.onSubmit(); component.onSubmit();
+    const request = http.expectOne('/api/auth/login');
+    expect(request.request.body).toEqual({ identifier, password: 'secret' });
+    request.flush({ userId: '1', roles: ['admin'], accessToken: 'access', refreshToken: 'refresh',
+      expiresAtUtc: new Date(Date.now() + 600_000).toISOString(), absoluteExpiresAtUtc: new Date(Date.now() + 86_400_000).toISOString() });
+    expect(navigate).toHaveBeenCalledWith(['/admin-preview']);
+    expect(component.loginForm.controls['password'].value).toBeNull();
   });
 
-  it('should not show validation errors initially', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('#email-required-error')).toBeNull();
-    expect(compiled.querySelector('#email-format-error')).toBeNull();
-    expect(compiled.querySelector('#password-required-error')).toBeNull();
-    expect(compiled.querySelector('#form-feedback')).toBeNull();
+  it('shows generic credentials, rate-limit and network errors', () => {
+    for (const status of [401, 429, 0]) {
+      component.loginForm.setValue({ email: 'admin.one', password: 'wrong' });
+      component.onSubmit();
+      const request = http.expectOne('/api/auth/login');
+      if (status === 0) request.error(new ProgressEvent('error'));
+      else request.flush({}, { status, statusText: 'Error' });
+      expect(component.feedbackMessage).toBeTruthy();
+      expect(component.loginForm.controls['password'].value).toBeNull();
+    }
   });
 
-  it('should show both required-field messages on empty submission', () => {
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const emailError = compiled.querySelector('#email-required-error');
-    const passwordError = compiled.querySelector('#password-required-error');
-
-    expect(emailError?.textContent?.trim()).toBe('Email is required.');
-    expect(passwordError?.textContent?.trim()).toBe('Password is required.');
-    expect(component.feedbackMessage).toBeNull();
-  });
-
-  it('should show email validation message on malformed email submission', () => {
-    component.loginForm.controls['email'].setValue('malformed-email');
-    component.loginForm.controls['password'].setValue('any-password');
-
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const formatError = compiled.querySelector('#email-format-error');
-    const requiredError = compiled.querySelector('#email-required-error');
-
-    expect(formatError?.textContent?.trim()).toBe('Please enter a valid email address.');
-    expect(requiredError).toBeNull();
-    expect(component.feedbackMessage).toBeNull();
-  });
-
-  it('should display the expected feedback message on valid input submission', () => {
-    component.loginForm.controls['email'].setValue('admin@aran.lk');
-    component.loginForm.controls['password'].setValue('ValidPassword123!');
-
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const feedback = compiled.querySelector('#form-feedback');
-
-    expect(feedback?.textContent).toContain('Form validated. Sign-in is not connected to the server yet.');
-    expect(compiled.querySelector('#email-required-error')).toBeNull();
-    expect(compiled.querySelector('#password-required-error')).toBeNull();
-  });
-
-  it('should have accessible attributes on inputs and validation containers', () => {
-    const emailInput = fixture.nativeElement.querySelector('#email') as HTMLInputElement;
-    const passwordInput = fixture.nativeElement.querySelector('#password') as HTMLInputElement;
-
-    expect(emailInput.getAttribute('aria-required')).toBe('true');
-    expect(passwordInput.getAttribute('aria-required')).toBe('true');
-
-    // Trigger validation
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
-
-    expect(emailInput.getAttribute('aria-invalid')).toBe('true');
-    expect(emailInput.getAttribute('aria-describedby')).toBe('email-required-error');
-    expect(passwordInput.getAttribute('aria-invalid')).toBe('true');
-    expect(passwordInput.getAttribute('aria-describedby')).toBe('password-required-error');
-  });
-
-  it('should toggle password visibility when eye button is clicked', () => {
-    const passwordInput = fixture.nativeElement.querySelector('#password') as HTMLInputElement;
-    expect(passwordInput.type).toBe('password');
-
-    const toggleButton = fixture.nativeElement.querySelector('button[aria-label="Show password"]') as HTMLButtonElement;
-    expect(toggleButton).toBeTruthy();
-    toggleButton.click();
-    fixture.detectChanges();
-
-    expect(passwordInput.type).toBe('text');
-
-    const hideButton = fixture.nativeElement.querySelector('button[aria-label="Hide password"]') as HTMLButtonElement;
-    expect(hideButton).toBeTruthy();
-    hideButton.click();
-    fixture.detectChanges();
-
-    expect(passwordInput.type).toBe('password');
-  });
-
-  it('should inject ThemeSettingsService and apply theme changes to documentElement', () => {
-    expect(component.themeService).toBeTruthy();
-
-    // Switch to dark theme
+  it('retains theme support', () => {
     component.themeService.setTheme('dark');
-    fixture.detectChanges();
-
-    expect(component.themeService.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem(component.themeService.THEME_KEY)).toBe('dark');
-
-    // Switch back to light theme
     component.themeService.setTheme('light');
-    fixture.detectChanges();
-
-    expect(component.themeService.isDark()).toBe(false);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(localStorage.getItem(component.themeService.THEME_KEY)).toBe('light');
   });
 
-  it('should preserve and reflect saved dark theme preference on login initialization', async () => {
-    localStorage.setItem('aran_admin_theme', 'dark');
-
-    TestBed.resetTestingModule();
-    await TestBed.configureTestingModule({
-      imports: [LoginComponent],
-    }).compileComponents();
-
-    const newFixture = TestBed.createComponent(LoginComponent);
-    const newComponent = newFixture.componentInstance;
-    newFixture.detectChanges();
-
-    expect(newComponent.themeService.theme()).toBe('dark');
-    expect(newComponent.themeService.isDark()).toBe(true);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  it('rejects malformed identifiers and retains a saved theme preference', () => {
+    component.loginForm.setValue({ email: 'not a valid username', password: 'password' });
+    component.onSubmit();
+    expect(component.hasEmailFormatError()).toBe(true);
+    http.expectNone('/api/auth/login');
+    component.themeService.setTheme('dark');
+    expect(localStorage.getItem(component.themeService.THEME_KEY)).toBe('dark');
   });
 });

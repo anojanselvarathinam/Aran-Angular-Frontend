@@ -16,6 +16,7 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { AdminNotificationService } from '../../core/services/admin-notifications.service';
 import { ThemeSettingsService } from '../../core/services/theme-settings.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 export interface WorkspaceItem {
   title: string;
@@ -158,6 +159,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   @ViewChild('profileTrigger') profileTriggerElement?: ElementRef<HTMLButtonElement>;
 
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly elementRef = inject(ElementRef);
   private readonly notificationService = inject(AdminNotificationService);
   readonly themeService = inject(ThemeSettingsService);
@@ -374,7 +376,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   signOut(): void {
     this.closeProfileMenu();
-    this.router.navigate(['/login']);
+    this.auth.logout();
   }
 
   // --- Global Keyboard & Outside Click Listeners ---

@@ -1,15 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
-import { devModeCanMatch, routes } from './app.routes';
+import { routes } from './app.routes';
+import { AuthService } from './core/auth/auth.service';
 
 describe('App & Router Integration', () => {
   let router: Router;
+  const auth = { hasSession: vi.fn(() => true), recordActivity: vi.fn(), logout: vi.fn() };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes), { provide: AuthService, useValue: auth }],
     }).compileComponents();
 
     router = TestBed.inject(Router);
@@ -27,9 +29,8 @@ describe('App & Router Integration', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('should allow matching admin-preview route in dev mode', () => {
-    const canMatch = devModeCanMatch({} as any, [], {} as any);
-    expect(canMatch).toBe(true);
+  it('should guard the admin route', () => {
+    expect(routes.find(route => route.path === 'admin-preview')?.canActivate?.length).toBeGreaterThan(0);
   });
 
   it('should redirect root URL to /login', async () => {
@@ -72,23 +73,12 @@ describe('App & Router Integration', () => {
     expect(router.url).toBe('/admin-preview');
   });
 
-  it('should redirect to /login via wildcard when admin-preview canMatch returns false in production', async () => {
-    // Configure router with simulated production guard returning false
-    const prodRoutes = routes.map((r) =>
-      r.path === 'admin-preview' ? { ...r, canMatch: [() => false] } : r
-    );
-
-    TestBed.resetTestingModule();
-    await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideRouter(prodRoutes)],
-    }).compileComponents();
-
-    const prodRouter = TestBed.inject(Router);
-    await prodRouter.navigateByUrl('/admin-preview');
-    expect(prodRouter.url).toBe('/login');
-
-    await prodRouter.navigateByUrl('/admin-preview/nearfix/bookings');
-    expect(prodRouter.url).toBe('/login');
+  it('should redirect unauthenticated admin requests to login', async () => {
+    auth.hasSession.mockReturnValue(false);
+    await router.navigateByUrl('/admin-preview');
+    expect(router.url).toBe('/login');
+    await router.navigateByUrl('/admin-preview/nearfix/bookings');
+    expect(router.url).toBe('/login');
+    auth.hasSession.mockReturnValue(true);
   });
 });

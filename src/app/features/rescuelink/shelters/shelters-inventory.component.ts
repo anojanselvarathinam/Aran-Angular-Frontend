@@ -61,156 +61,18 @@ export class SheltersInventoryComponent {
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
 
-  // Master Synthetic Shelters
-  readonly allShelters = signal<ShelterRecord[]>([
-    {
-      id: 'SHL-001',
-      name: 'Shelter A',
-      district: 'Colombo',
-      shelterType: 'Temporary Evacuation Center',
-      reportedCapacity: 250,
-      reportedOccupancy: 190,
-      source: 'Field Volunteer Lead',
-      verificationState: 'Verified',
-      lastUpdatedAt: '25 mins ago',
-      isStale: false,
-      notes: 'Safe water supply, first aid post, and dry ration distribution operational. Periodic headcount.',
-    },
-    {
-      id: 'SHL-002',
-      name: 'Galle Coastal Shelter',
-      district: 'Galle',
-      shelterType: 'Community Vocational Hall',
-      reportedCapacity: 150,
-      reportedOccupancy: null, // Occupancy unknown - must NEVER be treated as 0 or live vacancies
-      source: 'Community Volunteer Report',
-      verificationState: 'Pending Review',
-      lastUpdatedAt: '1 hour ago',
-      isStale: false,
-      notes: 'Initial intake completed. Exact resident headcount unknown pending arrival of evening relief team.',
-    },
-    {
-      id: 'SHL-003',
-      name: 'Ratnapura Basin Shelter',
-      district: 'Ratnapura',
-      shelterType: 'Multi-purpose Civic Center',
-      reportedCapacity: 300,
-      reportedOccupancy: 210,
-      source: 'District Intake Volunteer',
-      verificationState: 'Verified',
-      lastUpdatedAt: '48 hours ago', // Stale report
-      isStale: true,
-      notes: 'Last headcount recorded prior to regional road washouts. Telemetry link delayed; labeled stale.',
-    },
-    {
-      id: 'SHL-004',
-      name: 'Peradeniya Community Post',
-      district: 'Kandy',
-      shelterType: 'School Gymnasium',
-      reportedCapacity: 100,
-      reportedOccupancy: 45,
-      source: 'Health Post Volunteer',
-      verificationState: 'Verified',
-      lastUpdatedAt: '40 mins ago',
-      isStale: false,
-      notes: 'Co-located with community clinic. Receiving families from surrounding hillside slopes.',
-    },
-    {
-      id: 'SHL-005',
-      name: 'Kalutara Evacuation Center',
-      district: 'Kalutara',
-      shelterType: 'Temple Grounds Hall',
-      reportedCapacity: 80,
-      reportedOccupancy: 60,
-      source: 'Local Volunteer Coordinator',
-      verificationState: 'Pending Review',
-      lastUpdatedAt: '2 hours ago',
-      isStale: false,
-      notes: 'Intake ongoing. Family group registrations currently being compiled.',
-    },
-  ]);
+  readonly allShelters = signal<ShelterRecord[]>([]);
 
-  // Master Synthetic Inventory Items (Keep units separate!)
-  readonly allInventory = signal<InventoryItem[]>([
-    {
-      id: 'INV-101',
-      itemName: 'Dry Ration Food Packs',
-      unit: 'packs',
-      locationName: 'Colombo Central Depot',
-      district: 'Colombo',
-      onHand: 110,
-      reserved: 40,
-      minimumThreshold: 100,
-      notes: 'Standard family emergency packs. 40 packs reserved for scheduled dispatch to Shelter A.',
-    },
-    {
-      id: 'INV-102',
-      itemName: 'Thermal Blankets',
-      unit: 'blankets',
-      locationName: 'Galle Relief Staging Area',
-      district: 'Galle',
-      onHand: 60,
-      reserved: 60, // Zero available example where all on-hand stock is reserved!
-      minimumThreshold: 50,
-      notes: 'All 60 blankets on hand are committed to active assignment ASG-3081. 0 units available.',
-    },
-    {
-      id: 'INV-103',
-      itemName: 'Drinking Water (5L)',
-      unit: 'bottles',
-      locationName: 'Ratnapura Basin Shelter Depot',
-      district: 'Ratnapura',
-      onHand: 90,
-      reserved: 20,
-      minimumThreshold: 40,
-      notes: 'Sealed 5-liter bottled drinking water. 20 bottles reserved for downstream health post.',
-    },
-    {
-      id: 'INV-104',
-      itemName: 'First Aid Medicine Packs',
-      unit: 'packs',
-      locationName: 'Peradeniya Community Store',
-      district: 'Kandy',
-      onHand: 35,
-      reserved: 10,
-      minimumThreshold: 40,
-      notes: 'Basic trauma care and oral hydration packs. 10 reserved for mobile medical team.',
-    },
-    {
-      id: 'INV-105',
-      itemName: 'Sanitation Kits',
-      unit: 'kits',
-      locationName: 'Kalutara Evacuation Depot',
-      district: 'Kalutara',
-      onHand: 50,
-      reserved: 15,
-      minimumThreshold: 30,
-      notes: 'Family hygiene packs. 15 reserved for upcoming flood shelter intake.',
-    },
-  ]);
+  readonly allInventory = signal<InventoryItem[]>([]);
 
-  // Excluded Pending Inbound Handovers (DON-2041 must NOT be counted as received on hand stock)
-  readonly pendingInboundHandovers = signal<PendingInboundHandover[]>([
-    {
-      inboundRef: 'DON-2041',
-      linkedAssignmentId: 'ASG-3078',
-      itemName: 'Dry Ration Food Packs',
-      quantity: 40,
-      unit: 'packs',
-      targetDestination: 'Shelter A - Colombo',
-      district: 'Colombo',
-      status: 'Receiver confirmation pending',
-      exclusionReason:
-        'Donation offer DON-2041 delivered by volunteer team, but physical sign-off by shelter intake is pending. Excluded from on-hand inventory totals until confirmation is logged.',
-    },
-  ]);
+  readonly pendingInboundHandovers = signal<PendingInboundHandover[]>([]);
 
   // Shelters Tab Filters, Sorting & Selection
   readonly shelterSearch = signal<string>('');
   readonly shelterDistrictFilter = signal<string>('all');
   readonly shelterSortColumn = signal<'id' | 'name' | 'district' | 'reportedCapacity' | 'verificationState'>('id');
   readonly shelterSortDirection = signal<'asc' | 'desc'>('asc');
-  readonly selectedShelterId = signal<string>('SHL-001');
+  readonly selectedShelterId = signal<string>('');
 
   // Inventory Tab Filters, Sorting & Selection
   readonly inventorySearch = signal<string>('');
@@ -218,7 +80,7 @@ export class SheltersInventoryComponent {
   readonly inventoryStockFilter = signal<string>('all'); // 'all' | 'available' | 'zero-available' | 'low-stock'
   readonly inventorySortColumn = signal<'id' | 'itemName' | 'locationName' | 'district' | 'onHand' | 'available'>('id');
   readonly inventorySortDirection = signal<'asc' | 'desc'>('asc');
-  readonly selectedInventoryId = signal<string>('INV-101');
+  readonly selectedInventoryId = signal<string>('');
 
   // Derived KPI Counts for Shelters
   readonly totalSheltersCount = computed(() => this.allShelters().length);

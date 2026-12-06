@@ -1,9 +1,12 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, signal, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { EMPTY, expand, forkJoin, of, reduce } from 'rxjs';
+import { catchError, tap, timeout } from 'rxjs/operators';
+import { UsersApprovalsService } from './users-approvals.service';
 
-export type PlatformWorkflow = 'NearFix' | 'RescueLink LK';
-export type AccountStatus = 'Active' | 'Pending Review' | 'Suspended';
-export type ReviewStatus = 'Pending' | 'Under Review' | 'Approved' | 'No Pending Change';
+export type PlatformWorkflow = 'NearFix' | 'RescueLink LK' | '—';
+export type AccountStatus = string;
+export type ReviewStatus = 'Pending' | 'Under Review' | 'Approved' | 'Rejected' | 'Withdrawn' | 'No Pending Change' | '—';
 
 export interface SyntheticReviewHistoryEntry {
   timestamp: string;
@@ -12,7 +15,7 @@ export interface SyntheticReviewHistoryEntry {
 }
 
 export interface UserApprovalAccount {
-  id: string; // Synthetic account ID, e.g. 'ACC-1021' (no PII)
+  id: string;
   workflow: PlatformWorkflow;
   currentRole: string;
   requestedRole: string | null;
@@ -23,6 +26,12 @@ export interface UserApprovalAccount {
   reviewHistory: SyntheticReviewHistoryEntry[];
 }
 
+interface Application { userId: string; roleCode: string; scope: string; reason: string; status: ReviewStatus; createdAt: string; reviewNotes: string | null; reviewedAt: string | null; reviewedBy: string | null; }
+interface ApplicationPage { items: Application[]; page: number; pageSize: number; totalCount: number; }
+interface AssignedRole { roleCode: string; scope: string; }
+interface Account { userId: string; accountStatus: string; roles: AssignedRole[]; }
+interface AccountPage { items: Account[]; page: number; pageSize: number; totalCount: number; }
+
 @Component({
   selector: 'app-users-approvals',
   standalone: true,
@@ -30,7 +39,73 @@ export interface UserApprovalAccount {
   templateUrl: './users-approvals.component.html',
   styleUrl: './users-approvals.component.css',
 })
-export class UsersApprovalsComponent {
+export class UsersApprovalsComponent implements OnInit {
+  private readonly api = inject(UsersApprovalsService);
+  readonly totalAccountsCount = signal<number | string>('...');
+  readonly pendingApprovalsCount = signal<number | string>('...');
+  readonly underReviewCount = signal<string>('—');
+  readonly roleChangeRequestsCount = signal<number | string>('...');
+  readonly directoryState = signal<'loading' | 'error' | 'ready'>('loading');
+
+  ngOnInit(): void {
+    this.api.summary().pipe(
+      timeout({ first: 12000 }), catchError(() => of(null)),
+    ).subscribe(result => this.totalAccountsCount.set(result && Number.isFinite(result.totalUsers) ? result.totalUsers : '—'));
+    this.api.applications<ApplicationPage>(1, 1, 'Pending').pipe(timeout({ first: 12000 }), catchError(() => of(null)))
+      .subscribe(result => this.pendingApprovalsCount.set(result && Number.isFinite(result.totalCount) ? result.totalCount : '—'));
+
+    const page = (number: number) => this.api.applications<ApplicationPage>(number, 100).pipe(
+      timeout({ first: 12000 }),
+      tap(result => {
+        if (!Array.isArray(result?.items) || result.page !== number || !Number.isInteger(result.pageSize) || result.pageSize < 1 || !Number.isInteger(result.totalCount) || result.totalCount < 0) throw new Error('Invalid application page');
+        if (number === 1) this.roleChangeRequestsCount.set(result.totalCount);
+      }),
+    );
+    const applications$ = page(1).pipe(
+      expand(result => result.page * result.pageSize < result.totalCount && result.items.length > 0 ? page(result.page + 1) : EMPTY),
+      reduce((pages, result) => [...pages, result], [] as ApplicationPage[]),
+      catchError(() => { if (this.roleChangeRequestsCount() === '...') this.roleChangeRequestsCount.set('—'); return of(null); }),
+    );
+    const accountPage = (number: number) => this.api.accounts<AccountPage>(number, 100).pipe(
+      timeout({ first: 12000 }),
+      tap(result => {
+        if (!Array.isArray(result?.items) || result.page !== number || !Number.isInteger(result.pageSize) || result.pageSize < 1 || !Number.isInteger(result.totalCount) || result.totalCount < 0) throw new Error('Invalid account page');
+      }),
+    );
+    const accounts$ = accountPage(1).pipe(
+      expand(result => result.page * result.pageSize < result.totalCount && result.items.length > 0 ? accountPage(result.page + 1) : EMPTY),
+      reduce((pages, result) => [...pages, result], [] as AccountPage[]),
+      catchError(() => of(null)),
+    );
+    forkJoin({ applications: applications$, accounts: accounts$ }).subscribe(({ applications: pages, accounts }) => {
+      const validApplications = !!pages?.length && Number.isFinite(pages[0].totalCount) && pages.reduce((n, p) => n + p.items.length, 0) >= pages[0].totalCount;
+      if (!accounts?.length || !Number.isFinite(accounts[0].totalCount) || accounts.reduce((n, p) => n + p.items.length, 0) < accounts[0].totalCount) {
+        this.directoryState.set('error'); return;
+      }
+      const byUser = new Map<string, Application>();
+      for (const application of validApplications ? pages!.flatMap(p => p.items) : []) {
+        const existing = byUser.get(application.userId);
+        if (!existing || (application.status === 'Pending' && existing.status !== 'Pending')) byUser.set(application.userId, application);
+      }
+      this.allAccounts.set(accounts.flatMap(p => p.items).map(account => {
+        const application = byUser.get(account.userId);
+        const scopes = [...new Set(account.roles.map(role => role.scope).filter(scope => scope === 'nearfix' || scope === 'rescuelink'))];
+        const scope = application?.scope ?? (scopes.length === 1 ? scopes[0] : undefined);
+        return {
+          id: account.userId,
+          workflow: scope === 'nearfix' ? 'NearFix' : scope === 'rescuelink' ? 'RescueLink LK' : '—',
+          currentRole: account.roles.map(role => `${role.roleCode} (${role.scope})`).join(', ') || '—',
+          requestedRole: application?.roleCode ?? (validApplications ? null : '—'),
+          accountStatus: account.accountStatus ? account.accountStatus[0].toUpperCase() + account.accountStatus.slice(1) : '—',
+          reviewStatus: application?.status ?? (validApplications ? 'No Pending Change' : '—'),
+          submissionDate: application?.createdAt ?? '—',
+          requestReason: application?.reason ?? '—',
+          reviewHistory: application?.reviewedAt && application.reviewedBy ? [{ timestamp: application.reviewedAt, reviewerId: application.reviewedBy, actionNote: application.reviewNotes || application.status }] : [],
+        };
+      }));
+      this.directoryState.set('ready');
+    });
+  }
   // Full-Page Detail View State
   readonly isDetailView = signal<boolean>(false);
   readonly isDetailDialogOpen = computed(() => this.isDetailView());
@@ -38,116 +113,7 @@ export class UsersApprovalsComponent {
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
 
-  // Master Synthetic User Accounts (No PII, synthetic IDs only)
-  readonly allAccounts = signal<UserApprovalAccount[]>([
-    {
-      id: 'ACC-1021',
-      workflow: 'RescueLink LK',
-      currentRole: 'Volunteer',
-      requestedRole: 'Disaster Relief Coordinator', // Pending elevation differing from current role
-      accountStatus: 'Active',
-      reviewStatus: 'Pending',
-      submissionDate: 'Today, 09:15 AM',
-      requestReason: 'Requesting permission to coordinate field volunteers and shelter intake in Colombo district.',
-      reviewHistory: [
-        {
-          timestamp: 'Today, 09:15 AM',
-          reviewerId: 'SYS-AUTO',
-          actionNote: 'Role elevation request logged. Pending coordinator verification.',
-        },
-      ],
-    },
-    {
-      id: 'ACC-1022',
-      workflow: 'NearFix',
-      currentRole: 'Service Provider',
-      requestedRole: 'Verified Provider',
-      accountStatus: 'Pending Review',
-      reviewStatus: 'Under Review',
-      submissionDate: 'Yesterday, 04:30 PM',
-      requestReason: 'Submitted verification documents for certified electrical repair badge.',
-      reviewHistory: [
-        {
-          timestamp: 'Yesterday, 04:30 PM',
-          reviewerId: 'SYS-AUTO',
-          actionNote: 'Verification documents queued.',
-        },
-        {
-          timestamp: 'Today, 08:00 AM',
-          reviewerId: 'ADM-04',
-          actionNote: 'Preliminary check logged; credentials routed to Service Providers verification pipeline.',
-        },
-      ],
-    },
-    {
-      id: 'ACC-1023',
-      workflow: 'RescueLink LK',
-      currentRole: 'General User',
-      requestedRole: 'Volunteer',
-      accountStatus: 'Active',
-      reviewStatus: 'Pending',
-      submissionDate: 'Yesterday, 11:20 AM',
-      requestReason: 'Applied to participate in flood relief supplies delivery in Galle district.',
-      reviewHistory: [
-        {
-          timestamp: 'Yesterday, 11:20 AM',
-          reviewerId: 'SYS-AUTO',
-          actionNote: 'Volunteer application submitted.',
-        },
-      ],
-    },
-    {
-      id: 'ACC-1024',
-      workflow: 'NearFix',
-      currentRole: 'Customer',
-      requestedRole: null, // No requested change
-      accountStatus: 'Active',
-      reviewStatus: 'No Pending Change',
-      submissionDate: '3 days ago',
-      requestReason: 'Standard customer account registration for plumbing and home services.',
-      reviewHistory: [
-        {
-          timestamp: '3 days ago',
-          reviewerId: 'ADM-01',
-          actionNote: 'Customer onboarding completed.',
-        },
-      ],
-    },
-    {
-      id: 'ACC-1025',
-      workflow: 'RescueLink LK',
-      currentRole: 'Shelter Manager',
-      requestedRole: null,
-      accountStatus: 'Active',
-      reviewStatus: 'Approved',
-      submissionDate: '1 week ago',
-      requestReason: 'Designated manager for Shelter A - Colombo Community Hall.',
-      reviewHistory: [
-        {
-          timestamp: '1 week ago',
-          reviewerId: 'ADM-07',
-          actionNote: 'Shelter Manager privileges reviewed and confirmed by district authority.',
-        },
-      ],
-    },
-    {
-      id: 'ACC-1026',
-      workflow: 'NearFix',
-      currentRole: 'Service Provider',
-      requestedRole: null,
-      accountStatus: 'Suspended',
-      reviewStatus: 'No Pending Change',
-      submissionDate: '2 weeks ago',
-      requestReason: 'Account placed on administrative hold during complaint investigation.',
-      reviewHistory: [
-        {
-          timestamp: '2 weeks ago',
-          reviewerId: 'ADM-03',
-          actionNote: 'Provider permissions held pending dispute review.',
-        },
-      ],
-    },
-  ]);
+  readonly allAccounts = signal<UserApprovalAccount[]>([]);
 
   // Filters & Search
   readonly searchAccountId = signal<string>('');
@@ -157,19 +123,7 @@ export class UsersApprovalsComponent {
   readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   // Selection
-  readonly selectedAccountId = signal<string>('ACC-1021');
-
-  // Derived KPI Counts
-  readonly totalAccountsCount = computed(() => this.allAccounts().length);
-  readonly pendingApprovalsCount = computed(
-    () => this.allAccounts().filter((a) => a.reviewStatus === 'Pending').length
-  );
-  readonly underReviewCount = computed(
-    () => this.allAccounts().filter((a) => a.reviewStatus === 'Under Review').length
-  );
-  readonly roleChangeRequestsCount = computed(
-    () => this.allAccounts().filter((a) => a.requestedRole !== null && a.requestedRole !== a.currentRole).length
-  );
+  readonly selectedAccountId = signal<string>('');
 
   readonly hasActiveFilters = computed(
     () => !!this.searchAccountId().trim() || this.workflowFilter() !== 'all' || this.reviewStatusFilter() !== 'all'
@@ -212,9 +166,8 @@ export class UsersApprovalsComponent {
 
     return list.sort((a, b) => {
       if (col === 'id') {
-        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
-        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
-        return dir === 'asc' ? numA - numB : numB - numA;
+        const cmp = a.id.localeCompare(b.id);
+        return dir === 'asc' ? cmp : -cmp;
       }
       const valA = a[col] || '';
       const valB = b[col] || '';

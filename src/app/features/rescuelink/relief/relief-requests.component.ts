@@ -48,123 +48,9 @@ export interface CoordinationActivity {
   styleUrl: './relief-requests.component.css',
 })
 export class ReliefRequestsComponent {
-  // Master synthetic dataset of community relief requests
-  readonly allRequests = signal<ReliefRequest[]>([
-    {
-      id: 'RR-1001',
-      category: 'Food & Water',
-      district: 'Colombo',
-      communityLabel: 'Colombo North Relief Point',
-      submissionDate: 'Today, 08:30 AM',
-      status: 'Pending',
-      items: [
-        { name: 'Food Packs', unit: 'packs', requested: 10, confirmedReceived: 0 },
-        { name: 'Drinking Water (5L)', unit: 'bottles', requested: 10, confirmedReceived: 0 },
-      ],
-      notes: 'Initial community intake logged. Awaiting volunteer coordination and donor matching.',
-    },
-    {
-      id: 'RR-1002',
-      category: 'Blankets & Bedding',
-      district: 'Galle',
-      communityLabel: 'Galle Coastal Shelter',
-      submissionDate: 'Today, 07:45 AM',
-      status: 'In Coordination',
-      items: [
-        { name: 'Thermal Blankets', unit: 'blankets', requested: 20, confirmedReceived: 5 },
-      ],
-      notes: 'Partial delivery verified on site. Additional blankets required for emergency night shelter.',
-    },
-    {
-      id: 'RR-1003',
-      category: 'Medical Supplies',
-      district: 'Kandy',
-      communityLabel: 'Peradeniya Community Health Post',
-      submissionDate: 'Yesterday, 04:30 PM',
-      status: 'Fulfilled',
-      items: [
-        { name: 'First Aid Medicine Packs', unit: 'medicine packs', requested: 5, confirmedReceived: 5 },
-      ],
-      notes: 'All 5 medicine packs confirmed received on site by community representative.',
-    },
-    {
-      id: 'RR-1004',
-      category: 'Food & Water',
-      district: 'Colombo',
-      communityLabel: 'Shelter A - Colombo',
-      submissionDate: 'Yesterday, 02:15 PM',
-      status: 'In Coordination',
-      items: [
-        {
-          name: 'Dry Ration Food Packs',
-          unit: 'packs',
-          requested: 100,
-          confirmedReceived: 60,
-          pendingHandover: 40,
-        },
-      ],
-      donorHandovers: [
-        {
-          donorId: 'DON-2041',
-          itemName: 'Dry Ration Food Packs',
-          quantity: 40,
-          unit: 'packs',
-          destination: 'Shelter A - Colombo',
-          status: 'Receiver confirmation pending',
-          reportedAt: 'Yesterday, 06:20 PM',
-        },
-      ],
-      notes:
-        '60 packs confirmed received on site. Donor DON-2041 reported dispatch of 40 additional packs; physical receipt pending community sign-off. Remaining need stays 40 packs until verified.',
-    },
-    {
-      id: 'RR-1005',
-      category: 'Dry Rations',
-      district: 'Kalutara',
-      communityLabel: 'Kalutara Evacuation Center',
-      submissionDate: 'Yesterday, 11:00 AM',
-      status: 'Pending',
-      items: [
-        { name: 'Rice & Lentil Family Packs', unit: 'packs', requested: 50, confirmedReceived: 0 },
-      ],
-      notes: 'Family dry rations requested for 25 displaced households.',
-    },
-    {
-      id: 'RR-1006',
-      category: 'Water & Sanitation',
-      district: 'Ratnapura',
-      communityLabel: 'Ratnapura Basin Shelter',
-      submissionDate: 'Yesterday, 09:15 AM',
-      status: 'In Coordination',
-      items: [
-        { name: 'Drinking Water (5L)', unit: 'bottles', requested: 50, confirmedReceived: 30 },
-        { name: 'Sanitation Kits', unit: 'kits', requested: 25, confirmedReceived: 10 },
-      ],
-      notes: '30 water bottles and 10 kits received. Additional clean water supplies actively needed.',
-    },
-  ]);
+  readonly allRequests = signal<ReliefRequest[]>([]);
 
-  // Simulated activity feed derived from the fixtures
-  readonly simulatedActivities: CoordinationActivity[] = [
-    {
-      id: 'ACT-1',
-      description: 'RR-1003 fulfilled – 5 medicine packs confirmed received.',
-      timestamp: 'Today, 09:40 AM',
-      type: 'fulfilled',
-    },
-    {
-      id: 'ACT-2',
-      description: 'RR-1004 in coordination – matching with available community donations.',
-      timestamp: 'Today, 09:15 AM',
-      type: 'coordination',
-    },
-    {
-      id: 'ACT-3',
-      description: 'Direct donation reported – 40 food packs to Shelter A (confirmation pending).',
-      timestamp: 'Yesterday, 06:20 PM',
-      type: 'handover',
-    },
-  ];
+  readonly simulatedActivities: CoordinationActivity[] = [];
 
   // Derived KPI Counts computed dynamically from fixtures
   readonly totalRequestsCount = computed(() => this.allRequests().length);
@@ -255,7 +141,7 @@ export class ReliefRequestsComponent {
   readonly isDetailView = signal<boolean>(false);
   // Alias for backward compatibility with existing tests
   readonly isDetailDialogOpen = computed(() => this.isDetailView());
-  readonly selectedRequestId = signal<string>('RR-1001');
+  readonly selectedRequestId = signal<string>('');
 
   private lastTriggerElement: HTMLElement | null = null;
   private savedScrollPosition = 0;

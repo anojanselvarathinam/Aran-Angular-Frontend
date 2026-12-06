@@ -39,63 +39,23 @@ export interface TimelineStep {
 })
 export class ServiceBookingDetailComponent {
   readonly booking: BookingSummary = {
-    id: 'NF-7210',
-    customerName: 'Kasun Fernando',
-    providerName: 'Nimal Perera',
-    providerId: 'SP-2031',
-    serviceName: 'Plumbing Repair',
-    bookedOn: 'Today, 10:20 AM',
-    status: 'In Progress',
+    id: '-',
+    customerName: '-',
+    providerName: '-',
+    providerId: '-',
+    serviceName: '-',
+    bookedOn: '-',
+    status: 'Pending',
   };
 
   readonly quote: ItemizedQuote = {
-    items: [
-      {
-        description: 'Labor Charge (Eligible)',
-        amount: 15000,
-      },
-      {
-        description: 'Materials / Parts (Excluded)',
-        amount: 5000,
-      },
-    ],
-    totalPayable: 20000,
+    items: [],
+    totalPayable: 0,
     status: 'Approved',
-    isCustomerApproved: true,
+    isCustomerApproved: false,
   };
 
-  readonly timeline: TimelineStep[] = [
-    {
-      title: 'Booking Requested',
-      timeOrStatus: 'Today, 10:20 AM',
-      state: 'completed',
-    },
-    {
-      title: 'Quote Submitted',
-      timeOrStatus: 'Today, 10:35 AM',
-      state: 'completed',
-    },
-    {
-      title: 'Quote Approved by Customer',
-      timeOrStatus: 'Today, 10:50 AM',
-      state: 'completed',
-    },
-    {
-      title: 'Service In Progress',
-      timeOrStatus: 'Ongoing',
-      state: 'ongoing',
-    },
-    {
-      title: 'Job Completed',
-      timeOrStatus: 'Pending',
-      state: 'pending',
-    },
-    {
-      title: 'Payment Confirmed',
-      timeOrStatus: 'Pending',
-      state: 'pending',
-    },
-  ];
+  readonly timeline: TimelineStep[] = [];
 }
 
 export { ServiceBookingDetailComponent as ServiceBookingComponent };

@@ -18,58 +18,7 @@ export interface ServiceCategory {
   styleUrl: './service-categories.component.css',
 })
 export class ServiceCategoriesComponent {
-  readonly categories = signal<ServiceCategory[]>([
-    {
-      id: 'cat-1',
-      name: 'Plumbing',
-      icon: 'plumbing',
-      providersCount: 12,
-      status: 'Active',
-    },
-    {
-      id: 'cat-2',
-      name: 'Electrical',
-      icon: 'electrical',
-      providersCount: 10,
-      status: 'Active',
-    },
-    {
-      id: 'cat-3',
-      name: 'AC Servicing',
-      icon: 'ac-servicing',
-      providersCount: 8,
-      status: 'Active',
-    },
-    {
-      id: 'cat-4',
-      name: 'Carpentry',
-      icon: 'carpentry',
-      providersCount: 6,
-      status: 'Active',
-    },
-    {
-      id: 'cat-5',
-      name: 'Vehicle Repair',
-      icon: 'vehicle-repair',
-      providersCount: 9,
-      status: 'Active',
-    },
-    {
-      id: 'cat-6',
-      name: 'Locksmith',
-      icon: 'locksmith',
-      providersCount: 5,
-      status: 'Active',
-    },
-    {
-      id: 'cat-7',
-      name: 'Appliance Repair',
-      icon: 'appliance-repair',
-      providersCount: 0,
-      status: 'Active',
-      isZeroProviderDemo: true,
-    },
-  ]);
+  readonly categories = signal<ServiceCategory[]>([]);
 
   // Deletion modal state
   readonly categoryToDelete = signal<ServiceCategory | null>(null);

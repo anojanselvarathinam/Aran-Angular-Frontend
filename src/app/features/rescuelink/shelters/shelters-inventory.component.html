@@ -18,13 +18,13 @@
             *ngIf="activeTab() === 'shelters'"
             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs"
           >
-            Demo data · Not live shelter information
+            {{ isLiveData() ? 'Authoritative shelter records' : 'Demo data · Not live shelter information' }}
           </span>
           <span
             *ngIf="activeTab() === 'inventory'"
             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs"
           >
-            Proposed workflow · Demo data only
+            {{ isLiveData() ? 'Live shelter records · inventory remains proposed' : 'Proposed workflow · Demo data only' }}
           </span>
         </div>
         <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#B5C0CD] mt-0.5">
@@ -81,6 +81,32 @@
 
   <!-- TAB 1: SHELTERS -->
   <ng-container *ngIf="activeTab() === 'shelters'">
+    <div *ngIf="shelterEditorOpen()" class="relative z-10 rounded-2xl border border-sky-100 dark:border-[#354150] bg-white dark:bg-[#1C242F] p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+          {{ editingShelterId() ? 'Edit Shelter Location' : 'Add Shelter Location' }}
+        </h2>
+        <button type="button" (click)="closeShelterEditor()" class="text-sm text-slate-500">Close</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Shelter name" [value]="shelterForm().name" (input)="updateShelterFormField('name', $event)" />
+        <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Address" [value]="shelterForm().address" (input)="updateShelterFormField('address', $event)" />
+        <input type="number" step="0.000001" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Latitude" [value]="shelterForm().latitude" (input)="updateShelterFormField('latitude', $event)" />
+        <input type="number" step="0.000001" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Longitude" [value]="shelterForm().longitude" (input)="updateShelterFormField('longitude', $event)" />
+        <input type="number" min="0" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Capacity" [value]="shelterForm().capacity" (input)="updateShelterFormField('capacity', $event)" />
+        <input type="number" min="0" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Available places" [value]="shelterForm().availablePlaces" (input)="updateShelterFormField('availablePlaces', $event)" />
+        <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Facilities (comma separated)" [value]="shelterForm().facilities" (input)="updateShelterFormField('facilities', $event)" />
+        <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Source attribution" [value]="shelterForm().sourceAttribution" (input)="updateShelterFormField('sourceAttribution', $event)" />
+      </div>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" [checked]="shelterForm().isVerified" (change)="updateShelterFormField('isVerified', $event)" />
+        Publish as verified public shelter
+      </label>
+      <div class="flex items-center justify-end gap-2">
+        <span *ngIf="shelterSaveMessage()" class="text-xs text-slate-600">{{ shelterSaveMessage() }}</span>
+        <button type="button" (click)="saveShelter()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1976d2] text-white">Save Shelter</button>
+      </div>
+    </div>
     @if (!isShelterDetailView()) {
       <!-- 4 KPI Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
@@ -143,6 +169,15 @@
             </span>
           </div>
         </div>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="loadShelters()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-[#354150] text-slate-700 dark:text-[#EDF0F4]">
+          Refresh
+        </button>
+        <button type="button" (click)="openShelterEditor()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1976d2] text-white">
+          Add Shelter
+        </button>
       </div>
 
       <!-- Filter & Search Bar -->
@@ -295,6 +330,13 @@
 
                 <!-- Action Button -->
                 <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    (click)="openShelterEditor(shelter)"
+                    class="mr-2 text-xs font-semibold text-[#1976d2]"
+                  >
+                    Edit
+                  </button>
                   <button
                     type="button"
                     [attr.data-testid]="'view-details-shelter-' + shelter.id"

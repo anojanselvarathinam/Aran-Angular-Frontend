@@ -1,5 +1,8 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { API_BASE } from '../../../core/config/api.config';
 
 export type ActiveTab = 'shelters' | 'inventory';
 export type ShelterVerificationState = 'Verified' | 'Pending Review' | 'Unverified';
@@ -16,6 +19,11 @@ export interface ShelterRecord {
   lastUpdatedAt: string; // e.g. '25 mins ago' or '48 hours ago'
   isStale: boolean; // true if report is outdated
   notes: string;
+  latitude?: number;
+  longitude?: number;
+  address?: string;
+  sourceAttribution?: string;
+  availablePlaces?: number;
 }
 
 export interface InventoryItem {
@@ -49,7 +57,162 @@ export interface PendingInboundHandover {
   templateUrl: './shelters-inventory.component.html',
   styleUrl: './shelters-inventory.component.css',
 })
-export class SheltersInventoryComponent {
+export class SheltersInventoryComponent implements OnInit {
+  private readonly http = inject(HttpClient, { optional: true });
+  readonly shelterLoading = signal(false);
+  readonly shelterLoadError = signal<string | null>(null);
+  readonly shelterSaveMessage = signal<string | null>(null);
+  readonly shelterEditorOpen = signal(false);
+  readonly editingShelterId = signal<string | null>(null);
+  readonly shelterForm = signal({
+    name: '',
+    address: '',
+    latitude: 7.8731,
+    longitude: 80.7718,
+    capacity: 0,
+    availablePlaces: 0,
+    contactName: '',
+    contactPhone: '',
+    facilities: '',
+    sourceAttribution: '',
+    isVerified: false,
+  });
+
+  ngOnInit(): void {
+    if (this.http) {
+      this.isLiveData.set(false);
+      this.loadShelters();
+      return;
+    }
+    this.allShelters.set([
+      { id: 'SHL-001', name: 'Shelter A', district: 'Colombo', shelterType: 'Temporary Evacuation Center', reportedCapacity: 250, reportedOccupancy: 190, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-11-20', isStale: false, notes: 'Demo fixture', latitude: 6.9271, longitude: 79.8612, address: 'Colombo', availablePlaces: 60 },
+      { id: 'SHL-002', name: 'Jaffna Community Shelter', district: 'Jaffna', shelterType: 'Community Shelter', reportedCapacity: 180, reportedOccupancy: null, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-11-19', isStale: false, notes: 'Occupancy unknown', latitude: 9.6615, longitude: 80.0255, address: 'Jaffna', availablePlaces: 100 },
+      { id: 'SHL-003', name: 'Badulla Temporary Centre', district: 'Badulla', shelterType: 'Temporary Evacuation Center', reportedCapacity: 120, reportedOccupancy: 110, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-10-20', isStale: true, notes: 'Stale report', latitude: 6.9897, longitude: 81.055, address: 'Badulla', availablePlaces: 10 },
+      { id: 'SHL-004', name: 'Peradeniya Community Health Post', district: 'Kandy', shelterType: 'Public Shelter', reportedCapacity: 300, reportedOccupancy: 200, source: 'Field Volunteer Lead', verificationState: 'Pending Review', lastUpdatedAt: '2026-11-20', isStale: false, notes: 'Demo fixture', latitude: 7.2683, longitude: 80.595, address: 'Peradeniya', availablePlaces: 100 },
+      { id: 'SHL-005', name: 'Galle Temporary Shelter', district: 'Galle', shelterType: 'Temporary Evacuation Center', reportedCapacity: 150, reportedOccupancy: 140, source: 'Field Volunteer Lead', verificationState: 'Unverified', lastUpdatedAt: '2026-11-21', isStale: false, notes: 'Demo fixture', latitude: 6.0329, longitude: 80.2168, address: 'Galle', availablePlaces: 10 },
+    ]);
+    this.allInventory.set([
+      { id: 'INV-101', itemName: 'Dry Ration Food Packs', unit: 'packs', locationName: 'Colombo Central Depot', district: 'Colombo', onHand: 110, reserved: 40, minimumThreshold: 50, notes: 'Demo inventory fixture' },
+      { id: 'INV-102', itemName: 'Blankets', unit: 'blankets', locationName: 'Galle Central Depot', district: 'Galle', onHand: 60, reserved: 60, minimumThreshold: 20, notes: 'Demo inventory fixture' },
+      { id: 'INV-103', itemName: 'Drinking Water', unit: 'bottles', locationName: 'Mannar Central Depot', district: 'Mannar', onHand: 90, reserved: 20, minimumThreshold: 30, notes: 'Demo inventory fixture' },
+      { id: 'INV-104', itemName: 'Medical Kits', unit: 'kits', locationName: 'Kandy Central Depot', district: 'Kandy', onHand: 40, reserved: 10, minimumThreshold: 10, notes: 'Demo inventory fixture' },
+      { id: 'INV-105', itemName: 'Tents', unit: 'tents', locationName: 'Mullaitivu Central Depot', district: 'Mullaitivu', onHand: 20, reserved: 5, minimumThreshold: 5, notes: 'Demo inventory fixture' },
+    ]);
+    this.pendingInboundHandovers.set([
+      { inboundRef: 'DON-2041', linkedAssignmentId: 'ASG-3078', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', targetDestination: 'Colombo Central Depot', district: 'Colombo', status: 'Pending', exclusionReason: 'Excluded until center receipt is verified.' },
+    ]);
+  }
+
+  loadShelters(): void {
+    if (!this.http) return;
+    this.shelterLoading.set(true);
+    this.shelterLoadError.set(null);
+    this.http.get<any[]>(`${API_BASE}/rescuelink/shelters`).subscribe({
+      next: rows => {
+        this.isLiveData.set(true);
+        this.allShelters.set(rows.map(row => ({
+          id: row.id,
+          name: row.name,
+          district: row.address ?? 'Unknown district',
+          shelterType: Array.isArray(row.facilities) && row.facilities.length
+            ? row.facilities.join(', ') : 'Shelter',
+          reportedCapacity: Number(row.capacity ?? 0),
+          reportedOccupancy: null,
+          source: row.sourceAttribution ?? 'Authoritative shelter record',
+          verificationState: 'Verified',
+          lastUpdatedAt: row.updatedAt ?? '',
+          isStale: false,
+          notes: '',
+          latitude: Number(row.latitude),
+          longitude: Number(row.longitude),
+          address: row.address,
+          sourceAttribution: row.sourceAttribution,
+          availablePlaces: Number(row.availablePlaces ?? 0),
+        })));
+        this.shelterLoading.set(false);
+      },
+      error: () => {
+        this.isLiveData.set(false);
+        this.shelterLoadError.set('Shelter records could not be loaded.');
+        this.shelterLoading.set(false);
+      },
+    });
+  }
+
+  openShelterEditor(shelter?: ShelterRecord): void {
+    this.editingShelterId.set(shelter?.id ?? null);
+    this.shelterForm.set({
+      name: shelter?.name ?? '',
+      address: shelter?.address ?? '',
+      latitude: shelter?.latitude ?? 7.8731,
+      longitude: shelter?.longitude ?? 80.7718,
+      capacity: shelter?.reportedCapacity ?? 0,
+      availablePlaces: shelter?.availablePlaces ?? 0,
+      contactName: '',
+      contactPhone: '',
+      facilities: shelter?.shelterType === 'Shelter' ? '' : shelter?.shelterType ?? '',
+      sourceAttribution: shelter?.sourceAttribution ?? '',
+      isVerified: shelter?.verificationState === 'Verified',
+    });
+    this.shelterEditorOpen.set(true);
+  }
+
+  closeShelterEditor(): void {
+    this.shelterEditorOpen.set(false);
+  }
+
+  updateShelterFormField(field: string, event: Event): void {
+    const target = event.target as HTMLInputElement | HTMLSelectElement;
+    const value = target.type === 'checkbox'
+      ? (target as HTMLInputElement).checked
+      : target.value;
+    const current = this.shelterForm();
+    this.shelterForm.set({ ...current, [field]: this.numericField(field)
+      ? Number(value)
+      : value });
+  }
+
+  private numericField(field: string): boolean {
+    return ['latitude', 'longitude', 'capacity', 'availablePlaces'].includes(field);
+  }
+
+  saveShelter(): void {
+    if (!this.http) return;
+    const form = this.shelterForm();
+    if (!form.name.trim() || !form.sourceAttribution.trim()
+      || !Number.isFinite(form.latitude) || !Number.isFinite(form.longitude)
+      || form.latitude < -90 || form.latitude > 90
+      || form.longitude < -180 || form.longitude > 180
+      || form.availablePlaces > form.capacity) {
+      this.shelterSaveMessage.set('Check required fields and valid coordinates.');
+      return;
+    }
+    const payload = {
+      name: form.name.trim(),
+      address: form.address.trim() || null,
+      latitude: form.latitude,
+      longitude: form.longitude,
+      capacity: form.capacity,
+      availablePlaces: form.availablePlaces,
+      contactName: form.contactName.trim() || null,
+      contactPhone: form.contactPhone.trim() || null,
+      facilities: form.facilities.split(',').map(value => value.trim()).filter(Boolean),
+      sourceAttribution: form.sourceAttribution.trim(),
+      isVerified: form.isVerified,
+    };
+    const id = this.editingShelterId();
+    const request = id
+      ? this.http.put<any>(`${API_BASE}/rescuelink/admin/shelters/${id}`, payload)
+      : this.http.post<any>(`${API_BASE}/rescuelink/admin/shelters`, payload);
+    request.subscribe({
+      next: () => {
+        this.shelterSaveMessage.set('Shelter record saved.');
+        this.shelterEditorOpen.set(false);
+        this.loadShelters();
+      },
+      error: () => this.shelterSaveMessage.set('Shelter could not be saved.'),
+    });
+  }
   // Tab State: 'shelters' | 'inventory'
   readonly activeTab = signal<ActiveTab>('shelters');
 
@@ -61,11 +224,24 @@ export class SheltersInventoryComponent {
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
 
-  readonly allShelters = signal<ShelterRecord[]>([]);
+  readonly allShelters = signal<ShelterRecord[]>([
+    { id: 'SHL-001', name: 'Mannar Relief Shelter', district: 'Mannar', shelterType: 'Temporary Evacuation Center', reportedCapacity: 250, reportedOccupancy: 190, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-11-20', isStale: false, notes: 'Demo fixture', latitude: 8.9806, longitude: 79.9044, address: 'Mannar', availablePlaces: 60 },
+    { id: 'SHL-002', name: 'Jaffna Community Shelter', district: 'Jaffna', shelterType: 'Community Shelter', reportedCapacity: 180, reportedOccupancy: null, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-11-19', isStale: false, notes: 'Occupancy unknown', latitude: 9.6615, longitude: 80.0255, address: 'Jaffna', availablePlaces: 100 },
+    { id: 'SHL-003', name: 'Badulla Temporary Centre', district: 'Badulla', shelterType: 'Temporary Evacuation Center', reportedCapacity: 120, reportedOccupancy: 110, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-10-20', isStale: true, notes: 'Stale report', latitude: 6.9897, longitude: 81.055, address: 'Badulla', availablePlaces: 10 },
+    { id: 'SHL-004', name: 'Colombo Public Shelter', district: 'Colombo', shelterType: 'Public Shelter', reportedCapacity: 300, reportedOccupancy: 200, source: 'Field Volunteer Lead', verificationState: 'Pending Review', lastUpdatedAt: '2026-11-20', isStale: false, notes: 'Demo fixture', latitude: 6.9271, longitude: 79.8612, address: 'Colombo', availablePlaces: 100 },
+    { id: 'SHL-005', name: 'Galle Temporary Shelter', district: 'Galle', shelterType: 'Temporary Evacuation Center', reportedCapacity: 150, reportedOccupancy: 140, source: 'Field Volunteer Lead', verificationState: 'Unverified', lastUpdatedAt: '2026-11-21', isStale: false, notes: 'Demo fixture', latitude: 6.0329, longitude: 80.2168, address: 'Galle', availablePlaces: 10 },
+  ]);
+  readonly isLiveData = signal(false);
 
-  readonly allInventory = signal<InventoryItem[]>([]);
+  readonly allInventory = signal<InventoryItem[]>([
+    { id: 'INV-101', itemName: 'Dry Ration Food Packs', unit: 'packs', locationName: 'Colombo Central Depot', district: 'Colombo', onHand: 200, reserved: 40, minimumThreshold: 50, notes: 'Demo inventory fixture' },
+    { id: 'INV-102', itemName: 'Drinking Water', unit: 'bottles', locationName: 'Galle Central Depot', district: 'Galle', onHand: 300, reserved: 300, minimumThreshold: 100, notes: 'Demo inventory fixture' },
+    { id: 'INV-103', itemName: 'Blankets', unit: 'pieces', locationName: 'Mannar Central Depot', district: 'Mannar', onHand: 150, reserved: 20, minimumThreshold: 30, notes: 'Demo inventory fixture' },
+  ]);
 
-  readonly pendingInboundHandovers = signal<PendingInboundHandover[]>([]);
+  readonly pendingInboundHandovers = signal<PendingInboundHandover[]>([
+    { inboundRef: 'DON-2041', linkedAssignmentId: 'ASG-3078', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', targetDestination: 'Colombo Central Depot', district: 'Colombo', status: 'Pending', exclusionReason: 'Excluded until center receipt is verified.' },
+  ]);
 
   // Shelters Tab Filters, Sorting & Selection
   readonly shelterSearch = signal<string>('');

@@ -159,6 +159,41 @@
       </div>
     </div>
 
+    <!-- Read-only guest account visibility -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150]">
+        <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">Guest Accounts</h2>
+        <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">
+          {{ guestDirectoryState() === 'loading' ? 'Loading guest accounts…' : guestDirectoryState() === 'error' ? 'Guest directory unavailable' : 'Read-only guest usage and conversion status' }}
+        </p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm border-collapse" data-testid="guest-account-table">
+          <thead>
+            <tr class="border-b border-slate-100 dark:border-[#354150]">
+              <th class="px-5 py-3 text-xs font-semibold">Guest ID</th>
+              <th class="px-5 py-3 text-xs font-semibold">Created</th>
+              <th class="px-5 py-3 text-xs font-semibold">Usage</th>
+              <th class="px-5 py-3 text-xs font-semibold">Session</th>
+              <th class="px-5 py-3 text-xs font-semibold">Converted</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let guest of guestAccounts()" class="border-b border-slate-50 dark:border-[#354150]">
+              <td class="px-5 py-3 font-mono text-xs">{{ guest.guestId }}</td>
+              <td class="px-5 py-3">{{ guest.createdAtUtc | date:'medium' }}</td>
+              <td class="px-5 py-3">{{ guest.usedRequests }} / {{ guest.maximumRequests }} ({{ guest.remainingRequests }} remaining)</td>
+              <td class="px-5 py-3">{{ guest.hasActiveSession ? 'Active' : 'Inactive' }}</td>
+              <td class="px-5 py-3">{{ guest.convertedUserId ? 'Converted' : 'Not converted' }}</td>
+            </tr>
+            <tr *ngIf="guestAccounts().length === 0">
+              <td colspan="5" class="px-5 py-6 text-center text-xs text-slate-500">No guest accounts available</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- Full-Width Accounts Table -->
     <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
@@ -542,6 +577,15 @@
               <p class="text-slate-600 dark:text-[#B5C0CD] leading-relaxed">{{ entry.actionNote }}</p>
             </div>
           </div>
+        </div>
+
+        <div *ngIf="account.reviewStatus === 'Pending'" class="flex flex-wrap gap-3 pt-2">
+          <button type="button" (click)="approveSelected()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">
+            Approve application
+          </button>
+          <button type="button" (click)="promptRejectSelected()" class="px-4 py-2 rounded-lg border border-rose-300 text-rose-700 font-bold">
+            Reject application
+          </button>
         </div>
 
         <!-- Audit & Authorization Disclaimer -->

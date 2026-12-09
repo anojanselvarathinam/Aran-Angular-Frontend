@@ -14,9 +14,14 @@
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f]">
             Relief Requests
           </h1>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
-            Proposed workflow · Demo data only
+          <span *ngIf="isLiveData(); else demoReliefBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+            Live backend integration
           </span>
+          <ng-template #demoReliefBadge>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+              Proposed workflow · Demo data only
+            </span>
+          </ng-template>
         </div>
         <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
           Review essential needs and coordinate donated relief. Free, non-commercial community intake.

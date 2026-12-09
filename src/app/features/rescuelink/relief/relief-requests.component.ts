@@ -1,5 +1,7 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { API_BASE } from '../../../core/config/api.config';
 
 export type ReliefStatus = 'Pending' | 'In Coordination' | 'Fulfilled';
 
@@ -47,8 +49,80 @@ export interface CoordinationActivity {
   templateUrl: './relief-requests.component.html',
   styleUrl: './relief-requests.component.css',
 })
-export class ReliefRequestsComponent {
-  readonly allRequests = signal<ReliefRequest[]>([]);
+export class ReliefRequestsComponent implements OnInit {
+  private readonly http = inject(HttpClient, { optional: true });
+  readonly allRequests = signal<ReliefRequest[]>([
+    { id: 'RR-1001', category: 'Drinking Water', district: 'Mannar', communityLabel: 'Community A', submissionDate: '2026-11-20', status: 'Pending', items: [{ name: 'Food Packs', unit: 'packs', requested: 10, confirmedReceived: 0 }, { name: 'Drinking Water (5L)', unit: 'bottles', requested: 10, confirmedReceived: 0 }], notes: 'Demo fixture' },
+    { id: 'RR-1002', category: 'Blankets & Bedding', district: 'Galle', communityLabel: 'Galle Coastal Shelter', submissionDate: '2026-11-21', status: 'In Coordination', items: [{ name: 'Blankets', unit: 'pieces', requested: 50, confirmedReceived: 20 }], notes: 'Demo fixture' },
+    { id: 'RR-1003', category: 'Medical Supplies', district: 'Colombo', communityLabel: 'Community C', submissionDate: '2026-11-22', status: 'Fulfilled', items: [{ name: 'Medical Kits', unit: 'kits', requested: 5, confirmedReceived: 5 }] },
+    { id: 'RR-1004', category: 'Food', district: 'Badulla', communityLabel: 'Community D', submissionDate: '2026-11-23', status: 'In Coordination', items: [{ name: 'Dry Ration Food Packs', unit: 'packs', requested: 100, confirmedReceived: 60, pendingHandover: 40 }], donorHandovers: [{ donorId: 'DON-2041', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', destination: 'Badulla Relief Hub', status: 'Receiver confirmation pending', reportedAt: '2026-11-23' }] },
+    { id: 'RR-1005', category: 'Clothing', district: 'Galle', communityLabel: 'Community E', submissionDate: '2026-11-24', status: 'In Coordination', items: [{ name: 'Blankets', unit: 'pieces', requested: 50, confirmedReceived: 10 }] },
+    { id: 'RR-1006', category: 'Shelter Supplies', district: 'Mullaitivu', communityLabel: 'Community F', submissionDate: '2026-11-25', status: 'Pending', items: [{ name: 'Tents', unit: 'tents', requested: 20, confirmedReceived: 0 }] },
+  ]);
+  readonly isLiveData = signal(false);
+
+  ngOnInit(): void {
+    if (!this.http) {
+      this.allRequests.set([
+        { id: 'RR-1001', category: 'Drinking Water', district: 'Mannar', communityLabel: 'Community A', submissionDate: '2026-11-20', status: 'Pending', items: [{ name: 'Water Bottles', unit: 'bottles', requested: 100, confirmedReceived: 0 }], notes: 'Demo fixture' },
+        { id: 'RR-1002', category: 'Food', district: 'Jaffna', communityLabel: 'Community B', submissionDate: '2026-11-21', status: 'In Coordination', items: [{ name: 'Rice Packs', unit: 'packs', requested: 80, confirmedReceived: 20 }], notes: 'Demo fixture' },
+        { id: 'RR-1003', category: 'Medical Supplies', district: 'Colombo', communityLabel: 'Community C', submissionDate: '2026-11-22', status: 'Fulfilled', items: [{ name: 'Medical Kits', unit: 'kits', requested: 5, confirmedReceived: 5 }] },
+        { id: 'RR-1004', category: 'Food', district: 'Badulla', communityLabel: 'Community D', submissionDate: '2026-11-23', status: 'In Coordination', items: [{ name: 'Dry Ration Food Packs', unit: 'packs', requested: 100, confirmedReceived: 60, pendingHandover: 40 }], donorHandovers: [{ donorId: 'DON-2041', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', destination: 'Badulla Relief Hub', status: 'Receiver confirmation pending', reportedAt: '2026-11-23' }] },
+        { id: 'RR-1005', category: 'Clothing', district: 'Galle', communityLabel: 'Community E', submissionDate: '2026-11-24', status: 'In Coordination', items: [{ name: 'Blankets', unit: 'pieces', requested: 50, confirmedReceived: 10 }] },
+        { id: 'RR-1006', category: 'Shelter Supplies', district: 'Mullaitivu', communityLabel: 'Community F', submissionDate: '2026-11-25', status: 'Pending', items: [{ name: 'Tents', unit: 'tents', requested: 20, confirmedReceived: 0 }] },
+      ]);
+      return;
+    }
+    this.isLiveData.set(false);
+    this.http.get<Array<Record<string, unknown>>>(
+      `${API_BASE}/rescuelink/admin/relief-requests`,
+    ).subscribe({
+      next: rows => {
+        this.isLiveData.set(true);
+        this.allRequests.set((Array.isArray(rows) ? rows : []).map(row => {
+          const status = String(row['status'] ?? 'Submitted');
+          const items = Array.isArray(row['items']) ? row['items'] as Array<Record<string, unknown>> : [];
+          return {
+            id: String(row['id'] ?? ''),
+            category: items[0]?.['category']?.toString() || 'Other',
+            district: String(row['locationDescription'] ?? 'Unknown location'),
+            communityLabel: `Affected people: ${String(row['affectedPersonCount'] ?? 0)}`,
+            submissionDate: String(row['createdAt'] ?? ''),
+            status: status === 'Fulfilled'
+              ? 'Fulfilled'
+              : status === 'Approved' || status === 'PartiallyFulfilled'
+                ? 'In Coordination'
+                : 'Pending',
+            items: items.map(item => ({
+              name: String(item['itemName'] ?? 'Unknown item'),
+              unit: String(item['unit'] ?? ''),
+              requested: Number(item['quantity'] ?? 0),
+              confirmedReceived: 0,
+            })),
+            donorHandovers: [],
+            notes: row['adminNotes']?.toString(),
+          } satisfies ReliefRequest;
+        }));
+      },
+      error: () => this.isLiveData.set(false),
+    });
+  }
+
+  reviewRequest(id: string, adminNotes: string): void {
+    if (!this.http) return;
+    this.http.patch<Record<string, unknown>>(
+      `${API_BASE}/rescuelink/admin/relief-requests/${id}/review`,
+      { adminNotes },
+    ).subscribe({ next: () => this.ngOnInit() });
+  }
+
+  updateRequestStatus(id: string, status: number, note?: string): void {
+    if (!this.http) return;
+    this.http.patch<Record<string, unknown>>(
+      `${API_BASE}/rescuelink/admin/relief-requests/${id}/status`,
+      { status, note: note ?? null },
+    ).subscribe({ next: () => this.ngOnInit() });
+  }
 
   readonly simulatedActivities: CoordinationActivity[] = [];
 

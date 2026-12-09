@@ -1,5 +1,7 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { API_BASE } from '../../../core/config/api.config';
 
 export type AlertVerificationState = 'Verified source' | 'Unverified source';
 export type AlertSeverity = 'Warning' | 'Advisory' | 'Watch';
@@ -30,10 +32,79 @@ export const DEMO_REFERENCE_TIME = new Date('2026-11-20T12:00:00Z');
   templateUrl: './disaster-alerts.component.html',
   styleUrl: './disaster-alerts.component.css',
 })
-export class DisasterAlertsComponent {
+export class DisasterAlertsComponent implements OnInit {
+  private readonly http = inject(HttpClient, { optional: true });
   readonly referenceTime = DEMO_REFERENCE_TIME;
 
-  readonly allAlerts = signal<DisasterAlert[]>([]);
+  readonly allAlerts = signal<DisasterAlert[]>([
+    { id: 'DA-1001', title: 'Flood Advisory', category: 'Flood', district: 'Colombo', severity: 'Warning', source: 'Public Hydrological Bulletin (Sample)', verificationState: 'Verified source', publishedAt: '2026-11-20T09:00:00Z', publishedDisplay: '20 Nov 2026', expiresAt: '2026-11-21T12:00:00Z', expiresDisplay: '21 Nov 2026', summary: 'Flood advisory fixture.', guidanceNotes: 'Follow local safety guidance.' },
+    { id: 'DA-1002', title: 'Landslide Watch', category: 'Landslide', district: 'Galle', severity: 'Watch', source: 'Olympus Demo Source', verificationState: 'Verified source', publishedAt: '2026-11-19T09:00:00Z', publishedDisplay: '19 Nov 2026', expiresAt: '2026-11-21T12:00:00Z', expiresDisplay: '21 Nov 2026', summary: 'Landslide watch fixture.', guidanceNotes: 'Avoid unstable slopes.' },
+    { id: 'DA-1003', title: 'Medical Advisory', category: 'Medical', district: 'Mannar', severity: 'Advisory', source: 'Unverified Demo Source', verificationState: 'Unverified source', publishedAt: '2026-11-18T09:00:00Z', publishedDisplay: '18 Nov 2026', expiresAt: '2026-11-21T12:00:00Z', expiresDisplay: '21 Nov 2026', summary: 'Medical advisory fixture.', guidanceNotes: 'Not for publication.' },
+    { id: 'DA-1004', title: 'Expired Weather Notice', category: 'Weather', district: 'Galle', severity: 'Advisory', source: 'Olympus Demo Source', verificationState: 'Verified source', publishedAt: '2026-11-10T09:00:00Z', publishedDisplay: '10 Nov 2026', expiresAt: '2026-11-11T12:00:00Z', expiresDisplay: '11 Nov 2026', summary: 'Expired fixture.', guidanceNotes: 'Expired.' },
+    { id: 'DA-1005', title: 'Cyclone Watch', category: 'Cyclone', district: 'Mullaitivu', severity: 'Warning', source: 'Olympus Demo Source', verificationState: 'Verified source', publishedAt: '2026-11-20T10:00:00Z', publishedDisplay: '20 Nov 2026', expiresAt: '2026-11-22T12:00:00Z', expiresDisplay: '22 Nov 2026', summary: 'Cyclone watch fixture.', guidanceNotes: 'Prepare emergency supplies.' },
+    { id: 'DA-1006', title: 'Expired Unverified Notice', category: 'General', district: 'Jaffna', severity: 'Advisory', source: 'Unverified Demo Source', verificationState: 'Unverified source', publishedAt: '2026-11-09T09:00:00Z', publishedDisplay: '9 Nov 2026', expiresAt: '2026-11-10T12:00:00Z', expiresDisplay: '10 Nov 2026', summary: 'Expired unverified fixture.', guidanceNotes: 'Not for publication.' },
+  ]);
+  readonly isLiveData = signal(false);
+
+  ngOnInit(): void {
+    if (!this.http) {
+      this.allAlerts.set([
+        { id: 'DA-1001', title: 'Flood Advisory', category: 'Flood', district: 'Colombo', severity: 'Warning', source: 'Public Hydrological Bulletin (Sample)', verificationState: 'Verified source', publishedAt: '2026-11-20T09:00:00Z', publishedDisplay: '20 Nov 2026', expiresAt: '2026-11-21T12:00:00Z', expiresDisplay: '21 Nov 2026', summary: 'Flood advisory fixture.', guidanceNotes: 'Follow local safety guidance.' },
+        { id: 'DA-1002', title: 'Landslide Watch', category: 'Landslide', district: 'Galle', severity: 'Watch', source: 'Olympus Demo Source', verificationState: 'Verified source', publishedAt: '2026-11-19T09:00:00Z', publishedDisplay: '19 Nov 2026', expiresAt: '2026-11-21T12:00:00Z', expiresDisplay: '21 Nov 2026', summary: 'Landslide watch fixture.', guidanceNotes: 'Avoid unstable slopes.' },
+        { id: 'DA-1003', title: 'Medical Advisory', category: 'Medical', district: 'Mannar', severity: 'Advisory', source: 'Unverified Demo Source', verificationState: 'Unverified source', publishedAt: '2026-11-18T09:00:00Z', publishedDisplay: '18 Nov 2026', expiresAt: '2026-11-21T12:00:00Z', expiresDisplay: '21 Nov 2026', summary: 'Medical advisory fixture.', guidanceNotes: 'Not for publication.' },
+        { id: 'DA-1004', title: 'Expired Weather Notice', category: 'Weather', district: 'Galle', severity: 'Advisory', source: 'Olympus Demo Source', verificationState: 'Verified source', publishedAt: '2026-11-10T09:00:00Z', publishedDisplay: '10 Nov 2026', expiresAt: '2026-11-11T12:00:00Z', expiresDisplay: '11 Nov 2026', summary: 'Expired fixture.', guidanceNotes: 'Expired.' },
+        { id: 'DA-1005', title: 'Cyclone Watch', category: 'Cyclone', district: 'Mullaitivu', severity: 'Warning', source: 'Olympus Demo Source', verificationState: 'Verified source', publishedAt: '2026-11-20T10:00:00Z', publishedDisplay: '20 Nov 2026', expiresAt: '2026-11-22T12:00:00Z', expiresDisplay: '22 Nov 2026', summary: 'Cyclone watch fixture.', guidanceNotes: 'Prepare emergency supplies.' },
+        { id: 'DA-1006', title: 'Expired Unverified Notice', category: 'General', district: 'Jaffna', severity: 'Advisory', source: 'Unverified Demo Source', verificationState: 'Unverified source', publishedAt: '2026-11-09T09:00:00Z', publishedDisplay: '9 Nov 2026', expiresAt: '2026-11-10T12:00:00Z', expiresDisplay: '10 Nov 2026', summary: 'Expired unverified fixture.', guidanceNotes: 'Not for publication.' },
+      ]);
+      return;
+    }
+    this.isLiveData.set(false);
+    this.http.get<Array<Record<string, unknown>>>(`${API_BASE}/rescuelink/disasters`)
+      .subscribe({
+        next: rows => this.allAlerts.set((Array.isArray(rows) ? rows : []).map(row => {
+          this.isLiveData.set(true);
+          const expiresAt = row['expiresAt']?.toString() ?? '';
+          return {
+            id: String(row['id'] ?? ''),
+            title: String(row['titleEnglish'] ?? row['title'] ?? 'Disaster update'),
+            category: String(row['category'] ?? 'General'),
+            district: String(row['district'] ?? 'National'),
+            severity: 'Advisory',
+            source: String(row['sourceAttribution'] ?? 'Source not specified'),
+            verificationState: row['verificationStatus'] === 'Verified'
+              ? 'Verified source'
+              : 'Unverified source',
+            publishedAt: String(row['publishedAt'] ?? row['createdAt'] ?? ''),
+            publishedDisplay: String(row['publishedAt'] ?? row['createdAt'] ?? ''),
+            expiresAt,
+            expiresDisplay: expiresAt || 'No expiry',
+            summary: String(row['contentEnglish'] ?? row['summary'] ?? ''),
+            guidanceNotes: String(row['contentEnglish'] ?? ''),
+          } satisfies DisasterAlert;
+        })),
+        error: () => this.isLiveData.set(false),
+      });
+  }
+
+  createAlert(payload: Record<string, unknown>): void {
+    if (!this.http) return;
+    this.http.post<Record<string, unknown>>(`${API_BASE}/rescuelink/admin/disasters`, payload)
+      .subscribe({ next: () => this.ngOnInit() });
+  }
+
+  updateAlert(id: string, payload: Record<string, unknown>): void {
+    if (!this.http) return;
+    this.http.put<Record<string, unknown>>(`${API_BASE}/rescuelink/admin/disasters/${id}`, payload)
+      .subscribe({ next: () => this.ngOnInit() });
+  }
+
+  updateAlertStatus(id: string, verificationStatus: number, publicationStatus: number): void {
+    if (!this.http) return;
+    this.http.patch<Record<string, unknown>>(
+      `${API_BASE}/rescuelink/admin/disasters/${id}/status`,
+      { verificationStatus, publicationStatus },
+    ).subscribe({ next: () => this.ngOnInit() });
+  }
 
   // Helper to determine if an alert is currently active relative to the fixed reference time
   isAlertActive(alert: DisasterAlert): boolean {

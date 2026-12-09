@@ -14,9 +14,14 @@
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f]">
             SOS Monitoring
           </h1>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
-            Demo Data · No live emergency reports
+          <span *ngIf="isLiveData(); else demoSosBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+            Live backend when connected
           </span>
+          <ng-template #demoSosBadge>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+              Demo Data · No live emergency reports
+            </span>
+          </ng-template>
         </div>
         <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
           Inbound incident reports received by the server. Verification & monitoring queue.

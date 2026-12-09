@@ -14,9 +14,14 @@
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4]">
             Disaster Alerts
           </h1>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
-            Demo Data · Not live warnings
+          <span *ngIf="isLiveData(); else demoDisasterBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+            Live published database records
           </span>
+          <ng-template #demoDisasterBadge>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+              Demo Data · Not live warnings
+            </span>
+          </ng-template>
         </div>
         <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#98A6B6] mt-0.5">
           Review sourced disaster updates and safety information. Simulated read-only monitoring.

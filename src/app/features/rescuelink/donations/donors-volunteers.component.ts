@@ -1,6 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
+import { HttpClient } from '@angular/common/http';
+import { API_BASE } from '../../../core/config/api.config';
 
 export type ActiveTab = 'donations' | 'volunteers';
 export type DonationStatus = 'Accepted' | 'Pending Review' | 'Closed';
@@ -45,8 +47,9 @@ export interface VolunteerAssignment {
   templateUrl: './donors-volunteers.component.html',
   styleUrl: './donors-volunteers.component.css',
 })
-export class DonorsVolunteersComponent {
+export class DonorsVolunteersComponent implements OnInit {
   readonly themeService = inject(ThemeSettingsService);
+  private readonly http = inject(HttpClient, { optional: true });
 
   // Tab State: 'donations' | 'volunteers'
   readonly activeTab = signal<ActiveTab>('donations');
@@ -61,9 +64,40 @@ export class DonorsVolunteersComponent {
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
 
-  readonly allDonations = signal<DonationOffer[]>([]);
+  readonly allDonations = signal<DonationOffer[]>([
+    { id: 'DON-2041', donorPseudonym: 'Donor #2041', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', district: 'Colombo', targetDestination: 'Shelter A - Colombo', status: 'Accepted', receiverConfirmation: 'Pending', offeredAt: '2026-11-23', notes: 'Demo fixture' },
+    { id: 'DON-2042', donorPseudonym: 'Donor #2042', itemName: 'Drinking Water', quantity: 100, unit: 'bottles', district: 'Galle', targetDestination: 'Galle Relief Hub', status: 'Pending Review', receiverConfirmation: 'Pending', offeredAt: '2026-11-24', notes: 'Demo fixture' },
+    { id: 'DON-2043', donorPseudonym: 'Donor #2043', itemName: 'First Aid Medicine Packs', quantity: 25, unit: 'packs', district: 'Kandy', targetDestination: 'Peradeniya Community Health Post', status: 'Accepted', receiverConfirmation: 'Confirmed', offeredAt: '2026-11-25', notes: 'Demo fixture' },
+    { id: 'DON-2044', donorPseudonym: 'Donor #2044', itemName: 'Blankets', quantity: 50, unit: 'pieces', district: 'Jaffna', targetDestination: 'Jaffna Relief Hub', status: 'Accepted', receiverConfirmation: 'Pending', offeredAt: '2026-11-26', notes: 'Demo fixture' },
+    { id: 'DON-2045', donorPseudonym: 'Donor #2045', itemName: 'Tents', quantity: 10, unit: 'tents', district: 'Mullaitivu', targetDestination: 'Mullaitivu Relief Hub', status: 'Closed', receiverConfirmation: 'Confirmed', offeredAt: '2026-11-27', notes: 'Demo fixture' },
+  ]);
 
-  readonly allAssignments = signal<VolunteerAssignment[]>([]);
+  readonly allAssignments = signal<VolunteerAssignment[]>([
+    { id: 'ASG-3078', linkedDonationId: 'DON-2041', itemName: 'Dry Ration Food Packs', totalQuantity: 40, confirmedReceivedQuantity: 0, unit: 'packs', district: 'Colombo', targetDestination: 'Shelter A - Colombo', volunteerTeamPseudonym: 'Volunteer Team #04', currentStage: 'Delivered', receiverConfirmationState: 'Receiver confirmation pending', plannedPickup: '2026-11-24', plannedDelivery: '2026-11-24', notes: 'Demo fixture' },
+    { id: 'ASG-3079', linkedDonationId: 'DON-2042', itemName: 'Drinking Water', totalQuantity: 100, confirmedReceivedQuantity: 60, unit: 'bottles', district: 'Galle', targetDestination: 'Galle Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #02', currentStage: 'Delivered', receiverConfirmationState: 'Partial confirmation', plannedPickup: '2026-11-25', plannedDelivery: '2026-11-25', notes: 'Demo fixture' },
+    { id: 'ASG-3080', linkedDonationId: 'DON-2043', itemName: 'First Aid Medicine Packs', totalQuantity: 25, confirmedReceivedQuantity: 25, unit: 'packs', district: 'Kandy', targetDestination: 'Peradeniya Community Health Post', volunteerTeamPseudonym: 'Volunteer Team #06', currentStage: 'Receiver confirmed', receiverConfirmationState: 'Confirmed Received', plannedPickup: '2026-11-26', plannedDelivery: '2026-11-26', notes: 'Demo fixture' },
+    { id: 'ASG-3081', linkedDonationId: 'DON-2044', itemName: 'Blankets', totalQuantity: 50, confirmedReceivedQuantity: 50, unit: 'pieces', district: 'Jaffna', targetDestination: 'Jaffna Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #07', currentStage: 'Assigned', receiverConfirmationState: 'Receiver confirmation pending', plannedPickup: '2026-11-27', plannedDelivery: '2026-11-28', notes: 'Demo fixture' },
+  ]);
+  readonly isLiveData = signal(false);
+
+  ngOnInit(): void {
+    if (!this.http) {
+      this.allDonations.set([
+        { id: 'DON-2041', donorPseudonym: 'Donor #2041', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', district: 'Badulla', targetDestination: 'Badulla Relief Hub', status: 'Accepted', receiverConfirmation: 'Pending', offeredAt: '2026-11-23', notes: 'Demo fixture' },
+        { id: 'DON-2042', donorPseudonym: 'Donor #2042', itemName: 'Drinking Water', quantity: 100, unit: 'bottles', district: 'Colombo', targetDestination: 'Colombo Relief Hub', status: 'Pending Review', receiverConfirmation: 'Pending', offeredAt: '2026-11-24', notes: 'Demo fixture' },
+        { id: 'DON-2043', donorPseudonym: 'Donor #2043', itemName: 'Blankets', quantity: 25, unit: 'pieces', district: 'Galle', targetDestination: 'Galle Relief Hub', status: 'Accepted', receiverConfirmation: 'Confirmed', offeredAt: '2026-11-25', notes: 'Demo fixture' },
+      ]);
+      this.allAssignments.set([
+        { id: 'ASG-3078', linkedDonationId: 'DON-2041', itemName: 'Dry Ration Food Packs', totalQuantity: 40, confirmedReceivedQuantity: 0, unit: 'packs', district: 'Badulla', targetDestination: 'Badulla Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #04', currentStage: 'Delivered', receiverConfirmationState: 'Receiver confirmation pending', plannedPickup: '2026-11-24', plannedDelivery: '2026-11-24', notes: 'Demo fixture' },
+        { id: 'ASG-3079', linkedDonationId: 'DON-2042', itemName: 'Drinking Water', totalQuantity: 100, confirmedReceivedQuantity: 60, unit: 'bottles', district: 'Colombo', targetDestination: 'Colombo Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #02', currentStage: 'Delivered', receiverConfirmationState: 'Partial confirmation', plannedPickup: '2026-11-25', plannedDelivery: '2026-11-25', notes: 'Demo fixture' },
+        { id: 'ASG-3080', linkedDonationId: 'DON-2043', itemName: 'Blankets', totalQuantity: 25, confirmedReceivedQuantity: 25, unit: 'pieces', district: 'Galle', targetDestination: 'Galle Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #06', currentStage: 'Receiver confirmed', receiverConfirmationState: 'Confirmed Received', plannedPickup: '2026-11-26', plannedDelivery: '2026-11-26', notes: 'Demo fixture' },
+      ]);
+      return;
+    }
+    // Donation and delivery controllers remain production-hidden.
+    // Keep labeled demo fixtures visible in unit/UI mode and do not claim live delivery.
+    this.isLiveData.set(false);
+  }
 
   // Donation Tab Filters & Sorting
   readonly donationSearch = signal<string>('');

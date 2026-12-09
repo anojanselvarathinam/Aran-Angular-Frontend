@@ -16,6 +16,7 @@ export interface SyntheticReviewHistoryEntry {
 
 export interface UserApprovalAccount {
   id: string;
+  applicationId?: string;
   workflow: PlatformWorkflow;
   currentRole: string;
   requestedRole: string | null;
@@ -26,11 +27,24 @@ export interface UserApprovalAccount {
   reviewHistory: SyntheticReviewHistoryEntry[];
 }
 
-interface Application { userId: string; roleCode: string; scope: string; reason: string; status: ReviewStatus; createdAt: string; reviewNotes: string | null; reviewedAt: string | null; reviewedBy: string | null; }
+interface Application { applicationId: string; userId: string; roleCode: string; scope: string; reason: string; status: ReviewStatus; createdAt: string; reviewNotes: string | null; reviewedAt: string | null; reviewedBy: string | null; }
 interface ApplicationPage { items: Application[]; page: number; pageSize: number; totalCount: number; }
 interface AssignedRole { roleCode: string; scope: string; }
 interface Account { userId: string; accountStatus: string; roles: AssignedRole[]; }
 interface AccountPage { items: Account[]; page: number; pageSize: number; totalCount: number; }
+interface GuestAccount {
+  guestId: string;
+  createdAtUtc: string;
+  usedRequests: number;
+  maximumRequests: number;
+  remainingRequests: number;
+  agreementVersion: string | null;
+  agreementAcceptedAtUtc: string | null;
+  convertedUserId: string | null;
+  convertedAtUtc: string | null;
+  hasActiveSession: boolean;
+}
+interface GuestAccountPage { items: GuestAccount[]; page: number; pageSize: number; totalCount: number; }
 
 @Component({
   selector: 'app-users-approvals',
@@ -46,11 +60,24 @@ export class UsersApprovalsComponent implements OnInit {
   readonly underReviewCount = signal<string>('—');
   readonly roleChangeRequestsCount = signal<number | string>('...');
   readonly directoryState = signal<'loading' | 'error' | 'ready'>('loading');
+  readonly guestAccounts = signal<GuestAccount[]>([]);
+  readonly guestDirectoryState = signal<'loading' | 'error' | 'ready'>('loading');
 
   ngOnInit(): void {
     this.api.summary().pipe(
       timeout({ first: 12000 }), catchError(() => of(null)),
     ).subscribe(result => this.totalAccountsCount.set(result && Number.isFinite(result.totalUsers) ? result.totalUsers : '—'));
+    this.api.guests<GuestAccountPage>(1, 100).pipe(
+      timeout({ first: 12000 }),
+      catchError(() => of(null)),
+    ).subscribe(result => {
+      if (!result || !Array.isArray(result.items)) {
+        this.guestDirectoryState.set('error');
+        return;
+      }
+      this.guestAccounts.set(result.items);
+      this.guestDirectoryState.set('ready');
+    });
     this.api.applications<ApplicationPage>(1, 1, 'Pending').pipe(timeout({ first: 12000 }), catchError(() => of(null)))
       .subscribe(result => this.pendingApprovalsCount.set(result && Number.isFinite(result.totalCount) ? result.totalCount : '—'));
 
@@ -93,6 +120,7 @@ export class UsersApprovalsComponent implements OnInit {
         const scope = application?.scope ?? (scopes.length === 1 ? scopes[0] : undefined);
         return {
           id: account.userId,
+          applicationId: application?.applicationId,
           workflow: scope === 'nearfix' ? 'NearFix' : scope === 'rescuelink' ? 'RescueLink LK' : '—',
           currentRole: account.roles.map(role => `${role.roleCode} (${role.scope})`).join(', ') || '—',
           requestedRole: application?.roleCode ?? (validApplications ? null : '—'),
@@ -276,6 +304,28 @@ export class UsersApprovalsComponent implements OnInit {
   onReviewStatusFilterChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.reviewStatusFilter.set(target.value);
+  }
+
+  approveSelected(reviewNotes = ''): void {
+    const account = this.selectedAccount();
+    if (!account?.applicationId) return;
+    this.api.approveApplication(account.applicationId, reviewNotes || undefined).subscribe({
+      next: () => this.ngOnInit(),
+    });
+  }
+
+  promptRejectSelected(): void {
+    if (typeof window === 'undefined') return;
+    const reason = window.prompt('Rejection reason');
+    if (reason?.trim()) this.rejectSelected(reason);
+  }
+
+  rejectSelected(reviewNotes: string): void {
+    const account = this.selectedAccount();
+    if (!account?.applicationId || !reviewNotes.trim()) return;
+    this.api.rejectApplication(account.applicationId, reviewNotes.trim()).subscribe({
+      next: () => this.ngOnInit(),
+    });
   }
 
   clearFilters(): void {

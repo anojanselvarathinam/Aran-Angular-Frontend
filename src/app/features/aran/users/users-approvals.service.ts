@@ -14,4 +14,17 @@ export class UsersApprovalsService {
   accounts<T>(page: number, pageSize: number) {
     return this.http.get<T>(`${API_BASE}/admin/accounts`, { params: { page: String(page), pageSize: String(pageSize) } });
   }
+  guests<T>(page: number, pageSize: number) {
+    return this.http.get<T>(`${API_BASE}/admin/guests`, { params: { page: String(page), pageSize: String(pageSize) } });
+  }
+  approveApplication(id: string, reviewNotes?: string) {
+    return this.http.patch(`${API_BASE}/admin/role-applications/${id}/approve`, {
+      reviewNotes: reviewNotes ?? null,
+    });
+  }
+  rejectApplication(id: string, reviewNotes: string) {
+    return this.http.patch(`${API_BASE}/admin/role-applications/${id}/reject`, {
+      reviewNotes,
+    });
+  }
 }

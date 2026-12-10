@@ -17,6 +17,12 @@ export const JOB_STATUSES = [
 export const REVIEW_QUEUE_STATUSES = ['AwaitingConfirmation', 'Disputed'] as const;
 export const NEARFIX_MAX_PAGE_SIZE = 100;
 
+/** Turns a backend enum name such as "AwaitingConfirmation" into "Awaiting confirmation". */
+export function humanizeNearFixEnum(name: string): string {
+  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export interface AdminPage<T> {
   items: T[];
   page: number;
@@ -162,7 +168,7 @@ export class NearFixAdminApi {
     return this.http.get<unknown>(`${this.base}/providers/${providerId}`).pipe(
       map((body) => {
         const detail = record(body);
-        const services = Array.isArray(detail['services']) ? detail['services'].map(record) : [];
+        const services = list(detail['services']).map(record);
         return {
           providerName: optString(record(detail['provider'])['displayName']),
           serviceName: optString(services.find((s) => s['serviceId'] === serviceId)?.['name']),
@@ -185,34 +191,57 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/** A required array; a missing or non-array value is malformed, never an empty list. */
+function list(value: unknown): unknown[] {
+  if (!Array.isArray(value)) throw new Error('Unexpected NearFix admin response.');
+  return value;
+}
+
+function bool(value: unknown): boolean {
+  if (typeof value !== 'boolean') throw new Error('Unexpected NearFix admin response.');
+  return value;
+}
+
+function count(value: unknown, min: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min) throw new Error('Unexpected NearFix admin page.');
+  return value;
+}
+
 function str(value: unknown): string {
   if (typeof value !== 'string' || !value) throw new Error('Unexpected NearFix admin response.');
   return value;
 }
 
+/** Null or absent means not recorded; any other non-string is malformed. */
 function optString(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() ? value : null;
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string') throw new Error('Unexpected NearFix admin response.');
+  return value.trim() ? value : null;
 }
 
+/** Null or absent means not recorded; any other non-number is malformed, never shown as zero. */
 function optNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Unexpected NearFix admin response.');
+  return value;
 }
 
-function parsePage<T>(body: unknown, item: (row: unknown) => T): AdminPage<T> {
+/** AdminPage<T>: every field is required; counts must be consistent with the returned items. */
+export function parsePage<T>(body: unknown, item: (row: unknown) => T): AdminPage<T> {
   const page = record(body);
-  if (!Array.isArray(page['items']) || typeof page['totalCount'] !== 'number' || typeof page['page'] !== 'number')
-    throw new Error('Unexpected NearFix admin page.');
-  return {
-    items: page['items'].map(item),
-    page: page['page'],
-    pageSize: typeof page['pageSize'] === 'number' ? page['pageSize'] : page['items'].length,
-    totalCount: page['totalCount'],
+  const result = {
+    items: list(page['items']).map(item),
+    page: count(page['page'], 1),
+    pageSize: count(page['pageSize'], 1),
+    totalCount: count(page['totalCount'], 0),
   };
+  if (result.items.length > result.pageSize || result.items.length > result.totalCount)
+    throw new Error('Unexpected NearFix admin page.');
+  return result;
 }
 
 function parseList<T>(body: unknown, item: (row: unknown) => T): T[] {
-  if (!Array.isArray(body)) throw new Error('Unexpected NearFix admin list.');
-  return body.map(item);
+  return list(body).map(item);
 }
 
 export function parseBooking(body: unknown): AdminBooking {
@@ -231,7 +260,7 @@ export function parseBooking(body: unknown): AdminBooking {
     cancelledByUserId: optString(r['cancelledByUserId']),
     reason: optString(r['reason']),
     jobId: optString(r['jobId']),
-    transportChargeEligible: r['transportChargeEligible'] === true,
+    transportChargeEligible: bool(r['transportChargeEligible']),
     agreedTransportRateLkrPerKm: optNumber(r['agreedTransportRateLkrPerKm']),
     agreedDistanceKm: optNumber(r['agreedDistanceKm']),
     agreedTransportChargeLkr: optNumber(r['agreedTransportChargeLkr']),
@@ -283,9 +312,10 @@ function parseQueueItem(body: unknown): CompletionReviewQueueItem {
   };
 }
 
-function parseCase(body: unknown): JobCase {
+/** AdminJobCaseResponse: Reviews, Issues and Resolutions are non-null arrays in the backend contract. */
+export function parseCase(body: unknown): JobCase {
   const r = record(body);
-  const arrival = r['arrival'] ? record(r['arrival']) : null;
+  const arrival = r['arrival'] === null || r['arrival'] === undefined ? null : record(r['arrival']);
   return {
     jobStatus: str(r['jobStatus']),
     bookingStatus: str(r['bookingStatus']),
@@ -297,26 +327,23 @@ function parseCase(body: unknown): JobCase {
       decidedAtUtc: optString(arrival['decidedAtUtc']),
       disputeReason: optString(arrival['disputeReason']),
     },
-    reviews: Array.isArray(r['reviews'])
-      ? r['reviews'].map((row) => {
-          const v = record(row);
-          return {
-            reviewId: str(v['reviewId']),
-            source: str(v['source']),
-            status: str(v['status']),
-            customerReason: optString(v['customerReason']),
-            createdAtUtc: str(v['createdAtUtc']),
-            reviewedAtUtc: optString(v['reviewedAtUtc']),
-            adminNote: optString(v['adminNote']),
-          };
-        })
-      : [],
-    issueCount: Array.isArray(r['issues']) ? r['issues'].length : 0,
-    resolutions: Array.isArray(r['resolutions'])
-      ? r['resolutions'].map((row) => {
-          const v = record(row);
-          return { outcome: str(v['outcome']), reason: str(v['reason']), createdAtUtc: str(v['createdAtUtc']) };
-        })
-      : [],
+    reviews: list(r['reviews']).map((row) => {
+      const v = record(row);
+      return {
+        reviewId: str(v['reviewId']),
+        source: str(v['source']),
+        status: str(v['status']),
+        customerReason: optString(v['customerReason']),
+        createdAtUtc: str(v['createdAtUtc']),
+        reviewedAtUtc: optString(v['reviewedAtUtc']),
+        adminNote: optString(v['adminNote']),
+      };
+    }),
+    // Issue text is not displayed, but each entry is checked so a malformed list is never counted.
+    issueCount: list(r['issues']).map((row) => str(record(row)['issueId'])).length,
+    resolutions: list(r['resolutions']).map((row) => {
+      const v = record(row);
+      return { outcome: str(v['outcome']), reason: str(v['reason']), createdAtUtc: str(v['createdAtUtc']) };
+    }),
   };
 }

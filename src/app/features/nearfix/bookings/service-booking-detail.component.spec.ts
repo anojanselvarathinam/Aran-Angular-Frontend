@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { ServiceBookingDetailComponent } from './service-booking-detail.component';
+import { ServiceBookingDetailComponent, localDayStartUtc } from './service-booking-detail.component';
 
 const BASE = '/api/admin/nearfix';
 
@@ -84,7 +84,8 @@ describe('ServiceBookingDetailComponent (live NearFix admin API)', () => {
     from.value = '2026-12-01';
     from.dispatchEvent(new Event('change'));
     const dated = expectGet('bookings');
-    expect(dated.request.params.get('fromUtc')).toBe('2026-12-01T00:00:00Z');
+    // Local midnight (the zone the table displays), not UTC midnight.
+    expect(dated.request.params.get('fromUtc')).toBe(new Date(2026, 11, 1).toISOString());
     dated.flush(page([]));
     fixture.detectChanges();
     expect(byTestId('list-empty')?.textContent).toContain('No records match these filters');
@@ -185,6 +186,68 @@ describe('ServiceBookingDetailComponent (live NearFix admin API)', () => {
     expect(byTestId('history-empty')).not.toBeNull();
   });
 
+  it('sends local-day boundaries with an exclusive end, matching the backend CreatedAtUtc >= from and < to', () => {
+    expectGet('bookings').flush(page([]));
+    const to = byTestId('to-filter') as HTMLInputElement;
+    to.value = '2026-12-31';
+    to.dispatchEvent(new Event('change'));
+    const req = expectGet('bookings');
+    expect(req.request.params.get('toUtc')).toBe(new Date(2027, 0, 1).toISOString());
+    expect(req.request.params.has('fromUtc')).toBe(false);
+    req.flush(page([]));
+    expect(localDayStartUtc('2026-12-11', 0)).toBe(new Date(2026, 11, 11, 0, 0, 0).toISOString());
+    expect(localDayStartUtc('2026-12-11', 1)).toBe(new Date(2026, 11, 12, 0, 0, 0).toISOString());
+  });
+
+  it('does not query the server while the date range is inverted', () => {
+    expectGet('bookings').flush(page([]));
+    component.fromDate.set('2026-12-10');
+    const to = byTestId('to-filter') as HTMLInputElement;
+    to.value = '2026-12-01';
+    to.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    http.expectNone((r) => r.url === `${BASE}/bookings`);
+    expect(byTestId('date-range-error')).not.toBeNull();
+  });
+
+  it('shows job history and completion case failures independently of the loaded job', () => {
+    expectGet('bookings').flush(page([]));
+    component.openBooking('b1');
+    expectGet('bookings/b1').flush(booking('b1', { jobId: 'j1' }));
+    expectGet('bookings/b1/history').flush([]);
+    expectGet('customers/cust-1').flush({ displayName: 'Nimal' });
+    expectGet('providers/prov-1').flush({ provider: { displayName: 'P' }, services: [] });
+    expectGet('jobs/j1').flush(job('j1'));
+    expectGet('jobs/j1/history').flush({}, { status: 500, statusText: 'Server Error' });
+    // Malformed case: reviews missing must not be shown as "no reviews".
+    expectGet('jobs/completion-review/j1/case').flush({ jobStatus: 'Completed', bookingStatus: 'Accepted', issues: [], resolutions: [] });
+    fixture.detectChanges();
+    expect(byTestId('state-job')?.textContent).toContain('Completed');
+    expect(byTestId('job-history-error')).not.toBeNull();
+    expect(byTestId('job-history-empty')).toBeNull();
+    expect(byTestId('case-error')?.textContent).toContain('unknown');
+    expect(byTestId('case-reviews-empty')).toBeNull();
+    expect(byTestId('case-counts')).toBeNull();
+  });
+
+  it('shows confirmed empty job history and an empty completion case as recorded absence', () => {
+    expectGet('bookings').flush(page([]));
+    component.openBooking('b1');
+    expectGet('bookings/b1').flush(booking('b1', { jobId: 'j1' }));
+    expectGet('bookings/b1/history').flush([]);
+    expectGet('customers/cust-1').flush({ displayName: 'Nimal' });
+    expectGet('providers/prov-1').flush({ provider: { displayName: 'P' }, services: [] });
+    expectGet('jobs/j1').flush(job('j1'));
+    expectGet('jobs/j1/history').flush([]);
+    expectGet('jobs/completion-review/j1/case').flush({
+      jobStatus: 'Completed', bookingStatus: 'Accepted', workCompletedAtUtc: null, completionResponseDueAtUtc: null,
+      arrival: null, reviews: [], issues: [], resolutions: [],
+    });
+    fixture.detectChanges();
+    expect(byTestId('job-history-empty')).not.toBeNull();
+    expect(byTestId('case-reviews-empty')).not.toBeNull();
+    expect(byTestId('case-counts')?.textContent).toContain('Reported issues: 0 · Dispute resolutions: 0');
+  });
   it('shows a not-found error for a missing booking', () => {
     expectGet('bookings').flush(page([]));
     component.openBooking('missing');

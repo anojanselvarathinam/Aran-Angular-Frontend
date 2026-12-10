@@ -331,31 +331,37 @@
             <div><dt class="text-slate-500 dark:text-[#98A6B6]">Completion review</dt><dd class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">{{ j.completionReviewStatus ? label(j.completionReviewStatus) : 'None' }}</dd></div>
             <div><dt class="text-slate-500 dark:text-[#98A6B6]">Labour charge (job)</dt><dd class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">{{ money(j.labourChargeLkr) ?? 'Not recorded' }}</dd></div>
           </dl>
-          @if (jobCase(); as c) {
-            @if (c.reviews.length > 0) {
-              <div data-testid="completion-reviews" class="text-sm space-y-1">
-                <h3 class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">Completion reviews</h3>
-                @for (r of c.reviews; track r.reviewId) {
-                  <p class="text-slate-600 dark:text-[#B5C0CD]">{{ label(r.source) }} · {{ label(r.status) }} · opened {{ r.createdAtUtc | date: 'medium' }}@if (r.customerReason) { · Customer reason: {{ r.customerReason }} }@if (r.adminNote) { · Admin note: {{ r.adminNote }} }</p>
+          <div class="text-sm space-y-1" data-testid="completion-case">
+            <h3 class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">Completion reviews</h3>
+            @if (jobCaseError()) {
+              <p role="alert" data-testid="case-error" class="text-rose-700 dark:text-rose-400">{{ jobCaseError() }} Reviews, issues and resolutions are unknown.</p>
+            } @else if (jobCase(); as c) {
+              @for (r of c.reviews; track r.reviewId) {
+                <p class="text-slate-600 dark:text-[#B5C0CD]">{{ label(r.source) }} · {{ label(r.status) }} · opened {{ r.createdAtUtc | date: 'medium' }}@if (r.customerReason) { · Customer reason: {{ r.customerReason }} }@if (r.adminNote) { · Admin note: {{ r.adminNote }} }</p>
+              } @empty {
+                <p data-testid="case-reviews-empty" class="text-slate-500 dark:text-[#98A6B6]">No completion reviews are recorded for this job.</p>
+              }
+              <p data-testid="case-counts" class="text-slate-600 dark:text-[#B5C0CD]">Reported issues: {{ c.issueCount }} · Dispute resolutions: {{ c.resolutions.length }}</p>
+            } @else {
+              <p role="status" class="text-slate-500 dark:text-[#98A6B6]">Loading completion case…</p>
+            }
+          </div>
+          <div class="text-sm" data-testid="job-history">
+            <h3 class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">Job status history</h3>
+            @if (jobHistoryError()) {
+              <p role="alert" data-testid="job-history-error" class="text-rose-700 dark:text-rose-400">{{ jobHistoryError() }}</p>
+            } @else if (jobHistory(); as jh) {
+              <ul class="mt-1 space-y-0.5 text-slate-600 dark:text-[#B5C0CD]">
+                @for (h of jh; track $index) {
+                  <li>{{ h.previousStatus ? label(h.previousStatus) + ' → ' : '' }}{{ label(h.newStatus) }} · {{ h.createdAtUtc | date: 'medium' }}</li>
+                } @empty {
+                  <li data-testid="job-history-empty" class="text-slate-500 dark:text-[#98A6B6]">No job status changes are recorded.</li>
                 }
-              </div>
+              </ul>
+            } @else {
+              <p role="status" class="text-slate-500 dark:text-[#98A6B6]">Loading job history…</p>
             }
-            @if (c.resolutions.length > 0 || c.issueCount > 0) {
-              <p class="text-sm text-slate-600 dark:text-[#B5C0CD]">Reported issues: {{ c.issueCount }} · Dispute resolutions: {{ c.resolutions.length }}</p>
-            }
-          }
-          @if (jobHistory(); as jh) {
-            @if (jh.length > 0) {
-              <div class="text-sm" data-testid="job-history">
-                <h3 class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">Job status history</h3>
-                <ul class="mt-1 space-y-0.5 text-slate-600 dark:text-[#B5C0CD]">
-                  @for (h of jh; track $index) {
-                    <li>{{ h.previousStatus ? label(h.previousStatus) + ' → ' : '' }}{{ label(h.newStatus) }} · {{ h.createdAtUtc | date: 'medium' }}</li>
-                  }
-                </ul>
-              </div>
-            }
-          }
+          </div>
         } @else {
           <p role="status" class="text-sm text-slate-500 dark:text-[#98A6B6]">Loading job…</p>
         }

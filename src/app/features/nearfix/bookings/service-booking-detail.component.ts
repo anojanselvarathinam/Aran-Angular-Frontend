@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
-import { humanizeEnum } from '../../rescuelink/rescuelink-admin-api.service';
 import {
+  humanizeNearFixEnum,
   AdminBooking,
   AdminJob,
   AdminPage,
@@ -97,7 +97,7 @@ export class ServiceBookingDetailComponent implements OnInit {
   readonly bookingTypes = BOOKING_TYPES;
   readonly jobStatuses = JOB_STATUSES;
   readonly reviewStatuses = REVIEW_QUEUE_STATUSES;
-  readonly label = (value: string | null | undefined): string => (value ? humanizeEnum(value) : NOT_RECORDED);
+  readonly label = (value: string | null | undefined): string => (value ? humanizeNearFixEnum(value) : NOT_RECORDED);
 
   readonly tab = signal<BookingsTab>('bookings');
   readonly bookingType = signal<string>('');
@@ -109,8 +109,8 @@ export class ServiceBookingDetailComponent implements OnInit {
       this.api.bookings(page, PAGE_SIZE, {
         status: this.bookings.status() || null,
         type: this.bookingType() || null,
-        fromUtc: this.fromDate() ? `${this.fromDate()}T00:00:00Z` : null,
-        toUtc: this.toDate() ? nextDayUtc(this.toDate()) : null,
+        fromUtc: this.fromDate() ? localDayStartUtc(this.fromDate(), 0) : null,
+        toUtc: this.toDate() ? localDayStartUtc(this.toDate(), 1) : null,
       }),
     'bookings'
   );
@@ -131,7 +131,9 @@ export class ServiceBookingDetailComponent implements OnInit {
   readonly historyError = signal<string | null>(null);
   readonly job = signal<AdminJob | null>(null);
   readonly jobHistory = signal<StatusHistoryEntry[] | null>(null);
+  readonly jobHistoryError = signal<string | null>(null);
   readonly jobCase = signal<JobCase | null>(null);
+  readonly jobCaseError = signal<string | null>(null);
   readonly jobError = signal<string | null>(null);
   readonly customerName = signal<string | null>(null);
   readonly providerName = signal<string | null>(null);
@@ -196,7 +198,9 @@ export class ServiceBookingDetailComponent implements OnInit {
     this.historyError.set(null);
     this.job.set(null);
     this.jobHistory.set(null);
+    this.jobHistoryError.set(null);
     this.jobCase.set(null);
+    this.jobCaseError.set(null);
     this.jobError.set(null);
     this.customerName.set(null);
     this.providerName.set(null);
@@ -240,11 +244,11 @@ export class ServiceBookingDetailComponent implements OnInit {
     });
     this.api.jobHistory(jobId).subscribe({
       next: (history) => current() && this.jobHistory.set(history),
-      error: () => undefined,
+      error: (error: unknown) => current() && this.jobHistoryError.set(describeAdminHttpError(error, 'load the job history')),
     });
     this.api.jobCase(jobId).subscribe({
       next: (jobCase) => current() && this.jobCase.set(jobCase),
-      error: () => undefined,
+      error: (error: unknown) => current() && this.jobCaseError.set(describeAdminHttpError(error, 'load the completion case')),
     });
   }
 
@@ -274,10 +278,13 @@ export class ServiceBookingDetailComponent implements OnInit {
   }
 }
 
-function nextDayUtc(date: string): string {
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next.toISOString();
+/**
+ * Start of a calendar day in the browser's local timezone (the zone the table displays), as a UTC instant.
+ * The backend filters CreatedAtUtc >= fromUtc and < toUtc, so the "to" day passes the next day's start.
+ */
+export function localDayStartUtc(date: string, addDays: 0 | 1): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day + addDays).toISOString();
 }
 
 export { ServiceBookingDetailComponent as ServiceBookingComponent };

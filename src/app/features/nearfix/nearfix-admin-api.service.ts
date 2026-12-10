@@ -115,6 +115,100 @@ export interface BookingFilter {
   toUtc?: string | null;
 }
 
+/** Filters accepted by GET payments and commissions (AdminQuery). */
+export interface PaymentFilter {
+  status?: string | null;
+  method?: string | null;
+  isSimulated?: 'true' | 'false' | null;
+  jobId?: string | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
+}
+
+/** Payment statuses and methods the backend accepts as filters; anything else is rejected with 400. */
+export const PAYMENT_STATUSES = ['Paid', 'Pending', 'AwaitingCashConfirmation', 'Failed'] as const;
+export const PAYMENT_METHODS = ['Cash', 'Card'] as const;
+
+/** AdminPayment. Amounts are non-null decimals in the backend, so a 0 here is a recorded zero. */
+export interface AdminPayment {
+  paymentId: string;
+  jobId: string;
+  providerId: string;
+  customerUserId: string;
+  method: string;
+  status: string;
+  isSimulated: boolean;
+  labourLkr: number;
+  transportLkr: number;
+  totalLkr: number;
+  /** Set by the backend only when the payment becomes Paid. */
+  commissionLkr: number;
+  previousCommissionDeductedLkr: number;
+  netCardEarningsLkr: number;
+  commissionVersionId: string;
+  createdAtUtc: string;
+  paidAtUtc: string | null;
+}
+
+/** AdminCommission: one row per Paid payment. */
+export interface AdminCommission {
+  paymentId: string;
+  jobId: string;
+  providerId: string;
+  rateVersionId: string;
+  paidAtUtc: string;
+  calculatedLkr: number;
+  dueLkr: number;
+  collectedLkr: number;
+  realOutstandingLkr: number;
+  simulatedDeductedLkr: number;
+}
+
+export interface AdminFinance {
+  realPaidLabourLkr: number;
+  realPaidTransportLkr: number;
+  realCommissionCalculatedLkr: number;
+  realCommissionCollectedLkr: number;
+  realOutstandingCommissionLkr: number;
+  simulatedCardPaymentsLkr: number;
+  simulatedCommissionDeductionsLkr: number;
+  simulatedProviderEarningsLkr: number;
+}
+
+export interface ProviderFinance {
+  providerId: string;
+  finance: AdminFinance;
+  realNetEarningsLkr: number;
+  paidCashReceipts: number;
+  paidSimulatedCards: number;
+}
+
+export interface CommissionRates {
+  firstRatePercent: number;
+  secondRatePercent: number;
+  remainingRatePercent: number;
+  versionId: string;
+  effectiveAtUtc: string;
+}
+
+/** Approved progressive model: 10% of the first LKR 10,000, 15% of the next 40,000, 20% above 50,000. */
+export const APPROVED_COMMISSION = { firstLimit: 10000, secondLimit: 50000, rates: [10, 15, 20] } as const;
+
+/** Commission under the approved model, rounded to cents half away from zero (as the backend rounds). */
+export function approvedCommissionLkr(labourLkr: number): number {
+  const { firstLimit, secondLimit, rates } = APPROVED_COMMISSION;
+  const cents =
+    Math.min(labourLkr, firstLimit) * rates[0] +
+    Math.min(Math.max(labourLkr - firstLimit, 0), secondLimit - firstLimit) * rates[1] +
+    Math.max(labourLkr - secondLimit, 0) * rates[2];
+  return Math.round(cents + Number.EPSILON) / 100;
+}
+
+export function ratesMatchApproved(rates: CommissionRates): boolean {
+  const [a, b, c] = APPROVED_COMMISSION.rates;
+  return rates.firstRatePercent === a && rates.secondRatePercent === b && rates.remainingRatePercent === c;
+}
+
 @Injectable({ providedIn: 'root' })
 export class NearFixAdminApi {
   private readonly http = inject(HttpClient);
@@ -158,6 +252,29 @@ export class NearFixAdminApi {
     return this.http.get<unknown>(`${this.base}/jobs/completion-review/${jobId}/case`).pipe(map(parseCase));
   }
 
+  payments(page: number, pageSize: number, filter: PaymentFilter = {}): Observable<AdminPage<AdminPayment>> {
+    return this.http
+      .get<unknown>(`${this.base}/payments`, { params: pageParams(page, pageSize, filter) })
+      .pipe(map((body) => parsePage(body, parsePayment)));
+  }
+
+  /** Commission rows exist only for Paid payments; the status filter is not offered. */
+  commissions(page: number, pageSize: number, filter: PaymentFilter = {}): Observable<AdminPage<AdminCommission>> {
+    return this.http
+      .get<unknown>(`${this.base}/commissions`, { params: pageParams(page, pageSize, { ...filter, status: null }) })
+      .pipe(map((body) => parsePage(body, parseCommission)));
+  }
+
+  outstanding(page: number, pageSize: number): Observable<AdminPage<ProviderFinance>> {
+    return this.http
+      .get<unknown>(`${this.base}/commissions/outstanding`, { params: pageParams(page, pageSize, {}) })
+      .pipe(map((body) => parsePage(body, parseProviderFinance)));
+  }
+
+  commissionRates(): Observable<CommissionRates> {
+    return this.http.get<unknown>(`${this.base}/settings/commission`).pipe(map(parseRates));
+  }
+
   /** Display name only; the customer's login identifier is never mapped. */
   customerName(userId: string): Observable<string | null> {
     return this.http.get<unknown>(`${this.base}/customers/${userId}`).pipe(map((body) => optString(record(body)['displayName'])));
@@ -178,7 +295,7 @@ export class NearFixAdminApi {
   }
 }
 
-function pageParams(page: number, pageSize: number, filter: BookingFilter): HttpParams {
+function pageParams(page: number, pageSize: number, filter: BookingFilter | PaymentFilter): HttpParams {
   let params = new HttpParams().set('page', page).set('pageSize', Math.min(pageSize, NEARFIX_MAX_PAGE_SIZE));
   for (const [key, value] of Object.entries(filter)) {
     if (value) params = params.set(key, value);
@@ -217,6 +334,12 @@ function optString(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== 'string') throw new Error('Unexpected NearFix admin response.');
   return value.trim() ? value : null;
+}
+
+/** A required amount or count: absent, null or non-numeric is malformed, so a 0 is always a recorded zero. */
+function num(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Unexpected NearFix admin response.');
+  return value;
 }
 
 /** Null or absent means not recorded; any other non-number is malformed, never shown as zero. */
@@ -345,5 +468,79 @@ export function parseCase(body: unknown): JobCase {
       const v = record(row);
       return { outcome: str(v['outcome']), reason: str(v['reason']), createdAtUtc: str(v['createdAtUtc']) };
     }),
+  };
+}
+
+export function parsePayment(body: unknown): AdminPayment {
+  const r = record(body);
+  return {
+    paymentId: str(r['paymentId']),
+    jobId: str(r['jobId']),
+    providerId: str(r['providerId']),
+    customerUserId: str(r['customerUserId']),
+    method: str(r['method']),
+    status: str(r['status']),
+    isSimulated: bool(r['isSimulated']),
+    labourLkr: num(r['labourLkr']),
+    transportLkr: num(r['transportLkr']),
+    totalLkr: num(r['totalLkr']),
+    commissionLkr: num(r['commissionLkr']),
+    previousCommissionDeductedLkr: num(r['previousCommissionDeductedLkr']),
+    netCardEarningsLkr: num(r['netCardEarningsLkr']),
+    commissionVersionId: str(r['commissionVersionId']),
+    createdAtUtc: str(r['createdAtUtc']),
+    paidAtUtc: optString(r['paidAtUtc']),
+  };
+}
+
+export function parseCommission(body: unknown): AdminCommission {
+  const r = record(body);
+  return {
+    paymentId: str(r['paymentId']),
+    jobId: str(r['jobId']),
+    providerId: str(r['providerId']),
+    rateVersionId: str(r['rateVersionId']),
+    paidAtUtc: str(r['paidAtUtc']),
+    calculatedLkr: num(r['calculatedLkr']),
+    dueLkr: num(r['dueLkr']),
+    collectedLkr: num(r['collectedLkr']),
+    realOutstandingLkr: num(r['realOutstandingLkr']),
+    simulatedDeductedLkr: num(r['simulatedDeductedLkr']),
+  };
+}
+
+function parseFinance(body: unknown): AdminFinance {
+  const r = record(body);
+  return {
+    realPaidLabourLkr: num(r['realPaidLabourLkr']),
+    realPaidTransportLkr: num(r['realPaidTransportLkr']),
+    realCommissionCalculatedLkr: num(r['realCommissionCalculatedLkr']),
+    realCommissionCollectedLkr: num(r['realCommissionCollectedLkr']),
+    realOutstandingCommissionLkr: num(r['realOutstandingCommissionLkr']),
+    simulatedCardPaymentsLkr: num(r['simulatedCardPaymentsLkr']),
+    simulatedCommissionDeductionsLkr: num(r['simulatedCommissionDeductionsLkr']),
+    simulatedProviderEarningsLkr: num(r['simulatedProviderEarningsLkr']),
+  };
+}
+
+export function parseProviderFinance(body: unknown): ProviderFinance {
+  const r = record(body);
+  return {
+    providerId: str(r['providerId']),
+    finance: parseFinance(r['finance']),
+    realNetEarningsLkr: num(r['realNetEarningsLkr']),
+    paidCashReceipts: count(r['paidCashReceipts'], 0),
+    paidSimulatedCards: count(r['paidSimulatedCards'], 0),
+  };
+}
+
+export function parseRates(body: unknown): CommissionRates {
+  const r = record(body);
+  return {
+    firstRatePercent: num(r['firstRatePercent']),
+    secondRatePercent: num(r['secondRatePercent']),
+    remainingRatePercent: num(r['remainingRatePercent']),
+    versionId: str(r['versionId']),
+    effectiveAtUtc: str(r['effectiveAtUtc']),
   };
 }

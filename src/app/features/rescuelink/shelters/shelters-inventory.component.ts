@@ -99,7 +99,7 @@ export class SheltersInventoryComponent implements OnInit {
       { id: 'INV-105', itemName: 'Tents', unit: 'tents', locationName: 'Mullaitivu Central Depot', district: 'Mullaitivu', onHand: 20, reserved: 5, minimumThreshold: 5, notes: 'Demo inventory fixture' },
     ]);
     this.pendingInboundHandovers.set([
-      { inboundRef: 'DON-2041', linkedAssignmentId: 'ASG-3078', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', targetDestination: 'Colombo Central Depot', district: 'Colombo', status: 'Pending', exclusionReason: 'Excluded until center receipt is verified.' },
+      { inboundRef: 'DON-2041', linkedAssignmentId: 'ASG-3078', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', targetDestination: 'Colombo Central Depot', district: 'Colombo', status: 'Pending', exclusionReason: 'Excluded from on-hand inventory totals until confirmation is logged' },
     ]);
   }
 
@@ -225,22 +225,24 @@ export class SheltersInventoryComponent implements OnInit {
   private lastTriggerElement: HTMLElement | null = null;
 
   readonly allShelters = signal<ShelterRecord[]>([
-    { id: 'SHL-001', name: 'Mannar Relief Shelter', district: 'Mannar', shelterType: 'Temporary Evacuation Center', reportedCapacity: 250, reportedOccupancy: 190, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-11-20', isStale: false, notes: 'Demo fixture', latitude: 8.9806, longitude: 79.9044, address: 'Mannar', availablePlaces: 60 },
+    { id: 'SHL-001', name: 'Shelter A', district: 'Colombo', shelterType: 'Temporary Evacuation Center', reportedCapacity: 250, reportedOccupancy: 190, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-11-20', isStale: false, notes: 'Demo fixture', latitude: 6.9271, longitude: 79.8612, address: 'Colombo', availablePlaces: 60 },
     { id: 'SHL-002', name: 'Jaffna Community Shelter', district: 'Jaffna', shelterType: 'Community Shelter', reportedCapacity: 180, reportedOccupancy: null, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-11-19', isStale: false, notes: 'Occupancy unknown', latitude: 9.6615, longitude: 80.0255, address: 'Jaffna', availablePlaces: 100 },
     { id: 'SHL-003', name: 'Badulla Temporary Centre', district: 'Badulla', shelterType: 'Temporary Evacuation Center', reportedCapacity: 120, reportedOccupancy: 110, source: 'Field Volunteer Lead', verificationState: 'Verified', lastUpdatedAt: '2026-10-20', isStale: true, notes: 'Stale report', latitude: 6.9897, longitude: 81.055, address: 'Badulla', availablePlaces: 10 },
-    { id: 'SHL-004', name: 'Colombo Public Shelter', district: 'Colombo', shelterType: 'Public Shelter', reportedCapacity: 300, reportedOccupancy: 200, source: 'Field Volunteer Lead', verificationState: 'Pending Review', lastUpdatedAt: '2026-11-20', isStale: false, notes: 'Demo fixture', latitude: 6.9271, longitude: 79.8612, address: 'Colombo', availablePlaces: 100 },
+    { id: 'SHL-004', name: 'Peradeniya Community Health Post', district: 'Kandy', shelterType: 'Public Shelter', reportedCapacity: 300, reportedOccupancy: 200, source: 'Field Volunteer Lead', verificationState: 'Pending Review', lastUpdatedAt: '2026-11-20', isStale: false, notes: 'Demo fixture', latitude: 7.2683, longitude: 80.595, address: 'Peradeniya', availablePlaces: 100 },
     { id: 'SHL-005', name: 'Galle Temporary Shelter', district: 'Galle', shelterType: 'Temporary Evacuation Center', reportedCapacity: 150, reportedOccupancy: 140, source: 'Field Volunteer Lead', verificationState: 'Unverified', lastUpdatedAt: '2026-11-21', isStale: false, notes: 'Demo fixture', latitude: 6.0329, longitude: 80.2168, address: 'Galle', availablePlaces: 10 },
   ]);
   readonly isLiveData = signal(false);
 
   readonly allInventory = signal<InventoryItem[]>([
-    { id: 'INV-101', itemName: 'Dry Ration Food Packs', unit: 'packs', locationName: 'Colombo Central Depot', district: 'Colombo', onHand: 200, reserved: 40, minimumThreshold: 50, notes: 'Demo inventory fixture' },
-    { id: 'INV-102', itemName: 'Drinking Water', unit: 'bottles', locationName: 'Galle Central Depot', district: 'Galle', onHand: 300, reserved: 300, minimumThreshold: 100, notes: 'Demo inventory fixture' },
-    { id: 'INV-103', itemName: 'Blankets', unit: 'pieces', locationName: 'Mannar Central Depot', district: 'Mannar', onHand: 150, reserved: 20, minimumThreshold: 30, notes: 'Demo inventory fixture' },
+    { id: 'INV-101', itemName: 'Dry Ration Food Packs', unit: 'packs', locationName: 'Colombo Central Depot', district: 'Colombo', onHand: 110, reserved: 40, minimumThreshold: 50, notes: 'Demo inventory fixture' },
+    { id: 'INV-102', itemName: 'Blankets', unit: 'blankets', locationName: 'Galle Central Depot', district: 'Galle', onHand: 60, reserved: 60, minimumThreshold: 20, notes: 'Demo inventory fixture' },
+    { id: 'INV-103', itemName: 'Drinking Water', unit: 'bottles', locationName: 'Mannar Central Depot', district: 'Mannar', onHand: 90, reserved: 20, minimumThreshold: 30, notes: 'Demo inventory fixture' },
+    { id: 'INV-104', itemName: 'Medical Kits', unit: 'kits', locationName: 'Kandy Central Depot', district: 'Kandy', onHand: 40, reserved: 10, minimumThreshold: 10, notes: 'Demo inventory fixture' },
+    { id: 'INV-105', itemName: 'Tents', unit: 'tents', locationName: 'Mullaitivu Central Depot', district: 'Mullaitivu', onHand: 20, reserved: 5, minimumThreshold: 5, notes: 'Demo inventory fixture' },
   ]);
 
   readonly pendingInboundHandovers = signal<PendingInboundHandover[]>([
-    { inboundRef: 'DON-2041', linkedAssignmentId: 'ASG-3078', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', targetDestination: 'Colombo Central Depot', district: 'Colombo', status: 'Pending', exclusionReason: 'Excluded until center receipt is verified.' },
+    { inboundRef: 'DON-2041', linkedAssignmentId: 'ASG-3078', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', targetDestination: 'Colombo Central Depot', district: 'Colombo', status: 'Pending', exclusionReason: 'Excluded from on-hand inventory totals until confirmation is logged' },
   ]);
 
   // Shelters Tab Filters, Sorting & Selection

@@ -1,222 +1,230 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ComplaintsDisputesComponent } from './complaints-disputes.component';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { ComplaintsDisputesComponent } from './complaints-disputes.component';
+import { parseComplaint } from '../nearfix-admin-api.service';
 
-describe('ComplaintsDisputesComponent', () => {
-  let component: ComplaintsDisputesComponent;
+const BASE = '/api/admin/nearfix';
+
+// Shape of ComplaintAdminDetail as serialised by AdminNearFixComplaintsController.
+function complaint(id: string, extra: Record<string, unknown> = {}, outer: Record<string, unknown> = {}) {
+  return {
+    complaint: {
+      complaintId: id, complainantRole: 'Customer', category: 'PaymentIssue', description: 'Provider asked for extra cash.',
+      jobId: 'job-1', relatedJobIssueId: null, relatedRatingId: null, status: 'Pending', finalResponse: null,
+      createdAtUtc: '2026-12-10T08:00:00Z', updatedAtUtc: '2026-12-10T08:00:00Z', ...extra,
+    },
+    complainantUserId: 'secret-user-id',
+    history: [{ actorUserId: 'cust-actor', previousStatus: null, newStatus: 'Pending', adminReason: null, userResponse: null, createdAtUtc: '2026-12-10T08:00:00Z' }],
+    relatedJobStatus: 'Completed', relatedJobIssueCategory: null, relatedRatingModerationStatus: null,
+    ...outer,
+  };
+}
+
+const page = (items: unknown[], totalCount = items.length) => ({ items, page: 1, pageSize: 25, totalCount });
+const summary = (counts: Record<string, number>) => ({ complaintsByStatus: counts });
+const job = { jobId: 'job-1', bookingId: 'bk-1', customerUserId: 'c', providerId: 'p', status: 'Completed', createdAtUtc: '2026-12-09T00:00:00Z', paymentStatus: 'Paid' };
+const booking = {
+  bookingId: 'bk-1', customerUserId: 'c', providerId: 'p', serviceId: 's', categoryId: 'k', status: 'Accepted', bookingType: 'Advance',
+  createdAtUtc: '2026-12-09T00:00:00Z', preferredAtUtc: '2026-12-09T00:00:00Z', transportChargeEligible: false,
+};
+
+describe('ComplaintsDisputesComponent (live NearFix complaint API)', () => {
   let fixture: ComponentFixture<ComplaintsDisputesComponent>;
+  let component: ComplaintsDisputesComponent;
+  let http: HttpTestingController;
+
+  const text = (): string => fixture.nativeElement.textContent as string;
+  const byTestId = (id: string): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+  const expectGet = (path: string): TestRequest => http.expectOne((r) => r.method === 'GET' && r.url === `${BASE}/${path}`);
+  const start = (items: unknown[] = [complaint('cmp-1')], counts = { Pending: 1, UnderReview: 0, Resolved: 0, Rejected: 0 }) => {
+    expectGet('complaints').flush(page(items));
+    expectGet('dashboard/summary').flush(summary(counts));
+    fixture.detectChanges();
+  };
+  const openDetail = (body: unknown) => {
+    component.openDetails('cmp-1');
+    expectGet('complaints/cmp-1').flush(body as object);
+    expectGet('jobs/job-1').flush(job);
+    expectGet('bookings/bk-1').flush(booking);
+    fixture.detectChanges();
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ComplaintsDisputesComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ComplaintsDisputesComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    // The embedded cancellation-request tab keeps its own live request.
+    http.expectOne((r) => r.url === `${BASE}/cancellation-requests`).flush(page([]));
   });
 
-  it('should create the component', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => http.verify());
+
+  it('keeps the cancellation-request tab and shows a live badge with no demo records', () => {
+    expect(fixture.nativeElement.querySelector('app-cancellation-requests')).not.toBeNull();
+    start();
+    expect(byTestId('live-badge')?.textContent).toContain('Live data');
+    expect(text()).not.toContain('CMP-1041');
+    expect(text()).not.toContain('Demo data');
   });
 
-  it('should display the "Demo data · Read-only preview" badge', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Demo data · Read-only preview');
+  it('shows server KPI counts, not counts derived from the current page', () => {
+    start([complaint('cmp-1')], { Pending: 4, UnderReview: 2, Resolved: 7, Rejected: 1 });
+    expect(byTestId('kpi-total-complaints')?.textContent).toContain('14');
+    expect(byTestId('kpi-open-complaints')?.textContent).toContain('4');
+    expect(byTestId('kpi-under-review')?.textContent).toContain('2');
+    expect(byTestId('kpi-resolved')?.textContent).toContain('7');
+    expect(byTestId('kpi-rejected')?.textContent).toContain('1');
   });
 
-  it('should derive 4 KPI summary counts from synthetic records', () => {
-    const totalCount = component.totalComplaintsCount();
-    const openCount = component.openCount();
-    const underReviewCount = component.underReviewCount();
-    const resolvedCount = component.resolvedCount();
-
-    expect(totalCount).toBe(6);
-    expect(openCount).toBe(2);
-    expect(underReviewCount).toBe(2);
-    expect(resolvedCount).toBe(2);
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const totalEl = compiled.querySelector('[data-testid="kpi-total-complaints"]');
-    const openEl = compiled.querySelector('[data-testid="kpi-open-complaints"]');
-    const underReviewEl = compiled.querySelector('[data-testid="kpi-under-review"]');
-    const resolvedEl = compiled.querySelector('[data-testid="kpi-resolved"]');
-
-    expect(totalEl?.textContent?.trim()).toBe('6');
-    expect(openEl?.textContent?.trim()).toBe('2');
-    expect(underReviewEl?.textContent?.trim()).toBe('2');
-    expect(resolvedEl?.textContent?.trim()).toBe('2');
+  it('shows N/A rather than zero when counts fail to load', () => {
+    expectGet('complaints').flush(page([]));
+    expectGet('dashboard/summary').flush({}, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    expect(byTestId('counts-error')).not.toBeNull();
+    expect(byTestId('kpi-total-complaints')?.textContent).toContain('N/A');
   });
 
-  it('should filter complaints by Complaint ID and Booking ID search input', () => {
-    // Search by Complaint ID
-    component.searchQuery.set('CMP-1043');
+  it('sends status, category and complainant-role filters to the server', () => {
+    start();
+    component.complaints.filter('UnderReview');
+    expect(expectGet('complaints').request.params.get('status')).toBe('UnderReview');
+    const category = byTestId('issuetype-filter') as HTMLSelectElement;
+    category.value = 'FraudReport';
+    category.dispatchEvent(new Event('change'));
+    const role = byTestId('role-filter') as HTMLSelectElement;
+    role.value = 'Provider';
+    role.dispatchEvent(new Event('change'));
+    http.expectOne((r) => r.url === `${BASE}/complaints` && r.params.get('category') === 'FraudReport' && !r.params.has('complainantRole')).flush(page([]));
+    const req = expectGet('complaints');
+    expect(req.request.params.get('complainantRole')).toBe('Provider');
+    expect(req.request.params.get('status')).toBe('UnderReview');
+    req.flush(page([]));
     fixture.detectChanges();
-    expect(component.filteredComplaints().length).toBe(1);
-    expect(component.filteredComplaints()[0].id).toBe('CMP-1043');
-
-    // Search by NearFix Booking ID
-    component.searchQuery.set('NF-7210');
-    fixture.detectChanges();
-    expect(component.filteredComplaints().length).toBe(1);
-    expect(component.filteredComplaints()[0].bookingId).toBe('NF-7210');
-
-    // Clear search
-    component.searchQuery.set('');
-    fixture.detectChanges();
-    expect(component.filteredComplaints().length).toBe(6);
+    expect(byTestId('empty-state')?.textContent).toContain('No complaints match these filters');
   });
 
-  it('should filter complaints by status', () => {
-    component.statusFilter.set('Open');
+  it('shows an error with no complaints when the list request is rejected', () => {
+    expectGet('complaints').flush({}, { status: 403, statusText: 'Forbidden' });
+    expectGet('dashboard/summary').flush(summary({ Pending: 0, UnderReview: 0, Resolved: 0, Rejected: 0 }));
     fixture.detectChanges();
-    expect(component.filteredComplaints().length).toBe(2);
-    expect(component.filteredComplaints().every((c) => c.status === 'Open')).toBe(true);
-
-    component.statusFilter.set('Under Review');
-    fixture.detectChanges();
-    expect(component.filteredComplaints().length).toBe(2);
-    expect(component.filteredComplaints().every((c) => c.status === 'Under Review')).toBe(true);
-
-    component.statusFilter.set('Resolved');
-    fixture.detectChanges();
-    expect(component.filteredComplaints().length).toBe(2);
-    expect(component.filteredComplaints().every((c) => c.status === 'Resolved')).toBe(true);
+    expect(byTestId('list-error')?.textContent).toContain('not authorized');
+    expect(byTestId('complaints-table')).toBeNull();
   });
 
-  it('should filter complaints by issue category', () => {
-    component.issueTypeFilter.set('Workmanship Quality');
-    fixture.detectChanges();
-    expect(component.filteredComplaints().length).toBe(2);
-    expect(component.filteredComplaints().every((c) => c.issueType === 'Workmanship Quality')).toBe(true);
-
-    component.issueTypeFilter.set('Billing Discrepancy');
-    fixture.detectChanges();
-    expect(component.filteredComplaints().length).toBe(2);
-    expect(component.filteredComplaints().every((c) => c.issueType === 'Billing Discrepancy')).toBe(true);
+  it('treats a complaint without its history array as malformed', () => {
+    start();
+    expect(() => parseComplaint({ ...complaint('x'), history: undefined })).toThrow();
+    expect(() => parseComplaint({ ...complaint('x'), complaint: undefined })).toThrow();
   });
 
-  it('should reset filters when clearFilters() is called', () => {
-    component.searchQuery.set('CMP-999');
-    component.statusFilter.set('Open');
-    component.issueTypeFilter.set('Property Damage');
-    fixture.detectChanges();
-
-    expect(component.filteredComplaints().length).toBe(0);
-
-    component.clearFilters();
-    fixture.detectChanges();
-
-    expect(component.searchQuery()).toBe('');
-    expect(component.statusFilter()).toBe('all');
-    expect(component.issueTypeFilter()).toBe('all');
-    expect(component.filteredComplaints().length).toBe(6);
+  it('distinguishes the allegation from the administrator finding and keeps statuses separate', () => {
+    start();
+    openDetail(complaint('cmp-1'));
+    expect(byTestId('allegation-section')?.textContent).toContain('Customer Allegation (Unverified Claim)');
+    expect(byTestId('allegation-section')?.textContent).toContain('Provider asked for extra cash.');
+    expect(byTestId('finding-pending')).not.toBeNull();
+    expect(byTestId('status-complaint')?.textContent).toContain('Pending');
+    expect(byTestId('status-booking')?.textContent).toContain('Accepted');
+    expect(byTestId('status-job')?.textContent).toContain('Completed');
+    expect(byTestId('status-payment')?.textContent).toContain('Paid');
+    expect(text()).not.toContain('secret-user-id');
+    expect(text()).not.toContain('cust-actor');
   });
 
-  it('should render empty state when no complaints match search/filter', () => {
-    component.searchQuery.set('NONEXISTENT-ID-XYZ');
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const emptyState = compiled.querySelector('[data-testid="empty-state"]');
-    expect(emptyState).not.toBeNull();
-    expect(emptyState?.textContent).toContain('No complaints found');
-  });
-
-  it('should link every complaint to a NearFix commercial booking', () => {
-    const all = component.allComplaints();
-    expect(all.length).toBeGreaterThan(0);
-    all.forEach((record) => {
-      expect(record.bookingId).toMatch(/^NF-\d+$/);
+  it('shows a recorded decision as the finding, separate from the response sent to the complainant', () => {
+    start();
+    const resolved = complaint('cmp-1', { status: 'Resolved', finalResponse: 'We have warned the provider.' }, {
+      history: [
+        { actorUserId: 'a', previousStatus: null, newStatus: 'Pending', adminReason: null, userResponse: null, createdAtUtc: '2026-12-10T08:00:00Z' },
+        { actorUserId: 'a', previousStatus: 'Pending', newStatus: 'UnderReview', adminReason: null, userResponse: null, createdAtUtc: '2026-12-10T09:00:00Z' },
+        { actorUserId: 'a', previousStatus: 'UnderReview', newStatus: 'Resolved', adminReason: 'Receipt confirms overcharge.', userResponse: 'We have warned the provider.', createdAtUtc: '2026-12-10T10:00:00Z' },
+      ],
     });
+    openDetail(resolved);
+    expect(byTestId('finding-reason')?.textContent).toContain('Receipt confirms overcharge.');
+    expect(byTestId('finding-response')?.textContent).toContain('We have warned the provider.');
+    expect(byTestId('actions-closed')).not.toBeNull();
+    expect(byTestId('resolve-btn')).toBeNull();
   });
 
-  it('should update selected complaint and details panel when selecting a complaint', () => {
-    component.selectComplaint('CMP-1042');
+  it('shows unavailable linked statuses when the job cannot be loaded, and none without a job', () => {
+    start();
+    component.openDetails('cmp-1');
+    expectGet('complaints/cmp-1').flush(complaint('cmp-1'));
+    expectGet('jobs/job-1').flush({}, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
+    expect(byTestId('status-payment')?.textContent).toContain('Unavailable');
+    expect(byTestId('status-booking')?.textContent).toContain('Unavailable');
 
-    expect(component.selectedComplaintId()).toBe('CMP-1042');
-    expect(component.selectedComplaint()?.id).toBe('CMP-1042');
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const bookingEl = compiled.querySelector('[data-testid="detail-booking-id"]');
-    expect(bookingEl?.textContent?.trim()).toBe('NF-7211');
+    component.openDetails('cmp-1');
+    expectGet('complaints/cmp-1').flush(complaint('cmp-1', { jobId: null }, { relatedJobStatus: null }));
+    fixture.detectChanges();
+    expect(byTestId('status-job')?.textContent).toContain('No linked job');
+    expect(byTestId('status-payment')?.textContent).toContain('No linked job');
   });
 
-  it('should clearly distinguish customer allegation from administrative/technical finding', () => {
-    component.selectComplaint('CMP-1041');
+  it('starts a review only after confirmation and refreshes the list and counts', () => {
+    start();
+    openDetail(complaint('cmp-1'));
+    (byTestId('start-review-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const allegationSec = compiled.querySelector('[data-testid="allegation-section"]');
-    const findingSec = compiled.querySelector('[data-testid="finding-section"]');
-
-    expect(allegationSec).not.toBeNull();
-    expect(allegationSec?.textContent).toContain('Customer Allegation');
-    expect(allegationSec?.textContent).toContain('water leakage recurred');
-
-    expect(findingSec).not.toBeNull();
-    expect(findingSec?.textContent).toContain('Technical & Administrative Finding');
-    expect(findingSec?.textContent).toContain('Awaiting on-site field re-inspection report');
-
-    // Test a record with null verified finding (allegation only)
-    component.selectComplaint('CMP-1042');
+    http.expectNone((r) => r.method === 'PATCH');
+    expect(byTestId('confirm-panel')?.textContent).toContain('notified');
+    (byTestId('confirm-action-btn') as HTMLButtonElement).click();
+    const patch = http.expectOne((r) => r.method === 'PATCH' && r.url === `${BASE}/complaints/cmp-1/start-review`);
+    patch.flush(complaint('cmp-1', { status: 'UnderReview' }));
+    expectGet('complaints').flush(page([complaint('cmp-1', { status: 'UnderReview' })]));
+    expectGet('dashboard/summary').flush(summary({ Pending: 0, UnderReview: 1, Resolved: 0, Rejected: 0 }));
     fixture.detectChanges();
-
-    expect(findingSec?.textContent).toContain('Pending administrative review');
+    expect(byTestId('action-message')?.textContent).toContain('Under review');
+    expect(byTestId('resolve-btn')).not.toBeNull();
   });
 
-  it('should separate complaint status, job status, and payment status', () => {
-    component.selectComplaint('CMP-1042');
+  it('validates decision text before sending and trims it in the request', () => {
+    start();
+    openDetail(complaint('cmp-1', { status: 'UnderReview' }));
+    (byTestId('reject-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
-
-    const record = component.selectedComplaint()!;
-    expect(record.status).toBe('Open');
-    expect(record.jobStatus).toBe('Completed');
-    expect(record.paymentStatus).toBe('Payment Held');
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Status Breakdown (Operational & Financial Separation)');
+    const confirm = byTestId('confirm-action-btn') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    component.reason.set('  ok ');
+    component.userResponse.set('Not supported by evidence.');
+    fixture.detectChanges();
+    expect(confirm.disabled).toBe(true); // "ok" is under 3 characters after trimming
+    component.reason.set('  No evidence of overcharge.  ');
+    fixture.detectChanges();
+    expect(confirm.disabled).toBe(false);
+    confirm.click();
+    const patch = http.expectOne((r) => r.method === 'PATCH' && r.url === `${BASE}/complaints/cmp-1/reject`);
+    expect(patch.request.body).toEqual({ reason: 'No evidence of overcharge.', userResponse: 'Not supported by evidence.' });
+    patch.flush({ detail: 'Invalid complaint status transition.' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(byTestId('action-error')?.textContent).toContain('Invalid complaint status transition.');
+    expect(byTestId('confirm-panel')).not.toBeNull();
   });
 
-  it('should display synthetic review history audit trail with demo reviewer IDs', () => {
-    component.selectComplaint('CMP-1041');
+  it('cancelling a pending action sends nothing', () => {
+    start();
+    openDetail(complaint('cmp-1', { status: 'UnderReview' }));
+    (byTestId('resolve-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('SYS-AUTO');
-    expect(compiled.textContent).toContain('ADM-02');
+    (byTestId('cancel-action-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(byTestId('confirm-panel')).toBeNull();
+    http.expectNone((r) => r.method === 'PATCH');
   });
 
-  it('should keep dispute action buttons disabled in read-only preview mode', () => {
-    component.selectComplaint('CMP-1041');
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    const disabledButtons = Array.from(compiled.querySelectorAll('[data-testid="details-panel"] button[disabled]'));
-    expect(disabledButtons.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('should contain full responsive width utility classes on root container', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const rootDiv = compiled.firstElementChild as HTMLElement;
-    expect(rootDiv.classList.contains('w-full')).toBe(true);
-    expect(rootDiv.classList.contains('min-w-0')).toBe(true);
-  });
-
-  it('should open details only via View Details button and not when clicking a table row', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const firstRow = compiled.querySelector('tbody tr') as HTMLTableRowElement;
-    expect(firstRow).not.toBeNull();
-    firstRow.click();
-    fixture.detectChanges();
-    expect(component.isDetailView()).toBe(false);
-
-    const viewBtn = compiled.querySelector('[data-testid^="view-details-"]') as HTMLButtonElement;
-    expect(viewBtn).not.toBeNull();
-    viewBtn.click();
-    fixture.detectChanges();
-    expect(component.isDetailView()).toBe(true);
+  it('keeps the page root full-width without max-width constraints', () => {
+    start();
+    const root = fixture.nativeElement.firstElementChild as HTMLElement;
+    expect(root.classList.contains('w-full')).toBe(true);
+    expect(root.classList.contains('min-w-0')).toBe(true);
+    expect(root.className).not.toMatch(/max-w-/);
   });
 });

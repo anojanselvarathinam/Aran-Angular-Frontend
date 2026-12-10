@@ -191,6 +191,55 @@ export interface CommissionRates {
   effectiveAtUtc: string;
 }
 
+/** Complaint statuses, categories and complainant roles the backend accepts as filters. */
+export const COMPLAINT_STATUSES = ['Pending', 'UnderReview', 'Resolved', 'Rejected'] as const;
+export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
+export const COMPLAINT_CATEGORIES = [
+  'PaymentIssue', 'CommissionIssue', 'UserBehaviour', 'FraudReport', 'TechnicalIssue', 'AccountIssue', 'WorkStartExpiry', 'Other',
+] as const;
+export const COMPLAINANT_ROLES = ['Customer', 'Provider'] as const;
+/** Backend limits for decision text (trimmed). */
+export const COMPLAINT_TEXT_MIN = 3;
+export const COMPLAINT_TEXT_MAX = 2000;
+
+export interface ComplaintFilter {
+  status?: string | null;
+  category?: string | null;
+  complainantRole?: string | null;
+}
+
+export interface ComplaintHistoryEntry {
+  previousStatus: string | null;
+  newStatus: string;
+  /** Internal administrator reason; never shown to the complainant. */
+  adminReason: string | null;
+  /** Response sent to the complainant. */
+  userResponse: string | null;
+  createdAtUtc: string;
+}
+
+/**
+ * ComplaintAdminDetail. The complainant's user id and history actor ids are deliberately not mapped.
+ * The description is the complainant's own allegation, not a finding.
+ */
+export interface AdminComplaint {
+  complaintId: string;
+  complainantRole: string;
+  category: string;
+  description: string;
+  jobId: string | null;
+  relatedJobIssueId: string | null;
+  relatedRatingId: string | null;
+  status: string;
+  finalResponse: string | null;
+  createdAtUtc: string;
+  updatedAtUtc: string;
+  history: ComplaintHistoryEntry[];
+  relatedJobStatus: string | null;
+  relatedJobIssueCategory: string | null;
+  relatedRatingModerationStatus: string | null;
+}
+
 /** Approved progressive model: 10% of the first LKR 10,000, 15% of the next 40,000, 20% above 50,000. */
 export const APPROVED_COMMISSION = { firstLimit: 10000, secondLimit: 50000, rates: [10, 15, 20] } as const;
 
@@ -275,6 +324,38 @@ export class NearFixAdminApi {
     return this.http.get<unknown>(`${this.base}/settings/commission`).pipe(map(parseRates));
   }
 
+  complaints(page: number, pageSize: number, filter: ComplaintFilter = {}): Observable<AdminPage<AdminComplaint>> {
+    return this.http
+      .get<unknown>(`${this.base}/complaints`, { params: pageParams(page, pageSize, filter) })
+      .pipe(map((body) => parsePage(body, parseComplaint)));
+  }
+
+  complaint(id: string): Observable<AdminComplaint> {
+    return this.http.get<unknown>(`${this.base}/complaints/${id}`).pipe(map(parseComplaint));
+  }
+
+  /** Server-side complaint counts per status from the NearFix dashboard summary. */
+  complaintCounts(): Observable<Record<ComplaintStatus, number>> {
+    return this.http.get<unknown>(`${this.base}/dashboard/summary`).pipe(
+      map((body) => {
+        const counts = record(record(body)['complaintsByStatus']);
+        return Object.fromEntries(COMPLAINT_STATUSES.map((s) => [s, count(counts[s], 0)])) as Record<ComplaintStatus, number>;
+      })
+    );
+  }
+
+  /** Pending → UnderReview. Notifies the complainant. */
+  startComplaintReview(id: string): Observable<AdminComplaint> {
+    return this.http.patch<unknown>(`${this.base}/complaints/${id}/start-review`, null).pipe(map(parseComplaint));
+  }
+
+  /** UnderReview → Resolved or Rejected, with an internal reason and a response shown to the complainant. */
+  decideComplaint(id: string, decision: 'resolve' | 'reject', reason: string, userResponse: string): Observable<AdminComplaint> {
+    return this.http
+      .patch<unknown>(`${this.base}/complaints/${id}/${decision}`, { reason: reason.trim(), userResponse: userResponse.trim() })
+      .pipe(map(parseComplaint));
+  }
+
   /** Display name only; the customer's login identifier is never mapped. */
   customerName(userId: string): Observable<string | null> {
     return this.http.get<unknown>(`${this.base}/customers/${userId}`).pipe(map((body) => optString(record(body)['displayName'])));
@@ -295,7 +376,7 @@ export class NearFixAdminApi {
   }
 }
 
-function pageParams(page: number, pageSize: number, filter: BookingFilter | PaymentFilter): HttpParams {
+function pageParams(page: number, pageSize: number, filter: BookingFilter | PaymentFilter | ComplaintFilter): HttpParams {
   let params = new HttpParams().set('page', page).set('pageSize', Math.min(pageSize, NEARFIX_MAX_PAGE_SIZE));
   for (const [key, value] of Object.entries(filter)) {
     if (value) params = params.set(key, value);
@@ -542,5 +623,35 @@ export function parseRates(body: unknown): CommissionRates {
     remainingRatePercent: num(r['remainingRatePercent']),
     versionId: str(r['versionId']),
     effectiveAtUtc: str(r['effectiveAtUtc']),
+  };
+}
+export function parseComplaint(body: unknown): AdminComplaint {
+  const r = record(body);
+  const c = record(r['complaint']);
+  return {
+    complaintId: str(c['complaintId']),
+    complainantRole: str(c['complainantRole']),
+    category: str(c['category']),
+    description: str(c['description']),
+    jobId: optString(c['jobId']),
+    relatedJobIssueId: optString(c['relatedJobIssueId']),
+    relatedRatingId: optString(c['relatedRatingId']),
+    status: str(c['status']),
+    finalResponse: optString(c['finalResponse']),
+    createdAtUtc: str(c['createdAtUtc']),
+    updatedAtUtc: str(c['updatedAtUtc']),
+    history: list(r['history']).map((row) => {
+      const h = record(row);
+      return {
+        previousStatus: optString(h['previousStatus']),
+        newStatus: str(h['newStatus']),
+        adminReason: optString(h['adminReason']),
+        userResponse: optString(h['userResponse']),
+        createdAtUtc: str(h['createdAtUtc']),
+      };
+    }),
+    relatedJobStatus: optString(r['relatedJobStatus']),
+    relatedJobIssueCategory: optString(r['relatedJobIssueCategory']),
+    relatedRatingModerationStatus: optString(r['relatedRatingModerationStatus']),
   };
 }

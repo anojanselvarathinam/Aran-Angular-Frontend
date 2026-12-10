@@ -17,6 +17,13 @@ export class UsersApprovalsService {
   guests<T>(page: number, pageSize: number) {
     return this.http.get<T>(`${API_BASE}/admin/guests`, { params: { page: String(page), pageSize: String(pageSize) } });
   }
+  identity(id: string) {
+    return this.http.get<{ status: string; frontUploaded: boolean; backUploaded: boolean; faceUploaded?: boolean }>(
+      `${API_BASE}/admin/role-applications/${id}/identity`);
+  }
+  identityImage(id: string, side: string) {
+    return this.http.get(`${API_BASE}/admin/role-applications/${id}/identity/${side}`, { responseType: 'blob' });
+  }
   approveApplication(id: string, reviewNotes?: string) {
     return this.http.patch(`${API_BASE}/admin/role-applications/${id}/approve`, {
       reviewNotes: reviewNotes ?? null,

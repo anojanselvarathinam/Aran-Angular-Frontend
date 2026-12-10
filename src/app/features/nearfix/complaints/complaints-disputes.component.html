@@ -1,0 +1,581 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+  @if (!isDetailView()) {
+    <!-- Page Header -->
+    <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+          <!-- Scale / Balance / Dispute Icon -->
+          <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4]">
+              Complaints &amp; Disputes
+            </h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+              Demo data · Read-only preview
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#B5C0CD] mt-0.5">
+            Review customer service complaints, workmanship claims, and commercial job disputes linked to NearFix bookings.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Summary KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
+      <!-- Card 1: Total Complaints -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Complaints</span>
+          <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight" data-testid="kpi-total-complaints">
+            {{ totalComplaintsCount() }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Card 2: Open -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Open Disputes</span>
+          <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-amber-600 dark:text-[#E5B567]" data-testid="kpi-open-complaints">
+            {{ openCount() }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Card 3: Under Review -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Under Review</span>
+          <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-[#1976d2] dark:text-[#88AFD6]" data-testid="kpi-under-review">
+            {{ underReviewCount() }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Card 4: Resolved -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Resolved Cases</span>
+          <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-emerald-600 dark:text-[#96C1A8]" data-testid="kpi-resolved">
+            {{ resolvedCount() }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 sm:p-5 relative z-10 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+        <!-- Search Input -->
+        <div class="md:col-span-6 lg:col-span-6 relative">
+          <label for="complaint-search" class="block text-xs font-semibold text-slate-600 dark:text-[#B5C0CD] mb-1">
+            Search by Complaint or Booking ID
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              id="complaint-search"
+              type="text"
+              data-testid="search-input"
+              [value]="searchQuery()"
+              (input)="onSearchInput($event)"
+              placeholder="Search Complaint ID (e.g. CMP-1041) or Booking ID (e.g. NF-7210)..."
+              class="w-full pl-9 pr-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:bg-white dark:focus:bg-[#1C242F] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition"
+            />
+          </div>
+        </div>
+
+        <!-- Complaint Status Filter -->
+        <div class="md:col-span-3 lg:col-span-3">
+          <label for="status-filter" class="block text-xs font-semibold text-slate-600 dark:text-[#B5C0CD] mb-1">
+            Dispute Status
+          </label>
+          <select
+            id="status-filter"
+            data-testid="status-filter"
+            [value]="statusFilter()"
+            (change)="onStatusFilterChange($event)"
+            class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:bg-white dark:focus:bg-[#1C242F] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition cursor-pointer"
+          >
+            <option value="all">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+
+        <!-- Issue Type Filter -->
+        <div class="md:col-span-3 lg:col-span-3">
+          <label for="issuetype-filter" class="block text-xs font-semibold text-slate-600 dark:text-[#B5C0CD] mb-1">
+            Issue Category
+          </label>
+          <select
+            id="issuetype-filter"
+            data-testid="issuetype-filter"
+            [value]="issueTypeFilter()"
+            (change)="onIssueTypeFilterChange($event)"
+            class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:bg-white dark:focus:bg-[#1C242F] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition cursor-pointer"
+          >
+            <option value="all">All Issue Types</option>
+            <option value="Workmanship Quality">Workmanship Quality</option>
+            <option value="Billing Discrepancy">Billing Discrepancy</option>
+            <option value="Unpunctual / No-Show">Unpunctual / No-Show</option>
+            <option value="Property Damage">Property Damage</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Active Filters & Count Bar -->
+      <div *ngIf="hasActiveFilters()" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-[#354150] text-xs">
+        <div class="text-slate-500 dark:text-[#B5C0CD] font-medium" data-testid="results-count">
+          Showing <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ sortedComplaints().length }}</span> of
+          <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ totalComplaintsCount() }}</span> complaints
+        </div>
+        <button
+          type="button"
+          data-testid="reset-filters-btn"
+          (click)="clearFilters()"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:text-blue-800 dark:hover:text-[#A9C7E8] focus:outline-none focus:underline cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+          <span>Reset Filters</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Full-Width Commercial Complaints Log Table -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
+      <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-[#0a192f] dark:text-[#EDF0F4]">Commercial Complaints Log</h2>
+          <p class="text-xs text-slate-500 dark:text-[#B5C0CD] mt-0.5">
+            Select a dispute to view booking references, allegations, and administrative verification status.
+          </p>
+        </div>
+      </div>
+
+      <!-- Complaints Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse" data-testid="complaints-table">
+          <thead>
+            <tr class="bg-slate-50/75 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#B5C0CD]">
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('id')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Complaint ID</span>
+                  @if (sortColumn() === 'id') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'serviceName' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('serviceName')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Linked Booking</span>
+                  @if (sortColumn() === 'serviceName') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4">Issue Type</th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'submittedAt' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('submittedAt')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Submitted</span>
+                  @if (sortColumn() === 'submittedAt') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('status')" class="flex items-center gap-1 font-bold text-[11px] uppercase tracking-wider text-slate-600 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Status</span>
+                  @if (sortColumn() === 'status') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-[#354150] text-xs sm:text-sm">
+            <tr
+              *ngFor="let item of sortedComplaints()"
+              class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
+              [class.bg-sky-50/70]="selectedComplaint()?.id === item.id"
+              [class.dark:bg-[#2B3745]]="selectedComplaint()?.id === item.id"
+              [class.selected-row]="selectedComplaint()?.id === item.id"
+              [class.border-l-4]="selectedComplaint()?.id === item.id"
+              [class.border-l-[#1976d2]]="selectedComplaint()?.id === item.id"
+              [class.dark:border-l-[#88AFD6]]="selectedComplaint()?.id === item.id"
+              [attr.data-testid]="'complaint-row-' + item.id"
+            >
+              <!-- Complaint ID -->
+              <td class="py-3.5 px-4 font-bold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full"
+                    [class.bg-amber-400]="item.status === 'Open'"
+                    [class.bg-sky-500]="item.status === 'Under Review'"
+                    [class.bg-emerald-500]="item.status === 'Resolved'">
+                  </span>
+                  <span>{{ item.id }}</span>
+                </div>
+              </td>
+
+              <!-- Linked NearFix Booking -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <div class="font-semibold text-slate-800 dark:text-[#EDF0F4] flex items-center gap-1">
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] text-xs font-mono font-bold border border-slate-200 dark:border-[#354150]">{{ item.bookingId }}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-[#B5C0CD]">{{ item.serviceName }}</div>
+              </td>
+
+              <!-- Issue Type -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] border border-slate-200 dark:border-[#354150]">
+                  {{ item.issueType }}
+                </span>
+              </td>
+
+              <!-- Submitted Date -->
+              <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-500 dark:text-[#B5C0CD]">
+                {{ item.submittedAt }}
+              </td>
+
+              <!-- Status Badge -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span
+                  *ngIf="item.status === 'Open'"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+                >
+                  Open
+                </span>
+                <span
+                  *ngIf="item.status === 'Under Review'"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40"
+                >
+                  Under Review
+                </span>
+                <span
+                  *ngIf="item.status === 'Resolved'"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40"
+                >
+                  Resolved
+                </span>
+              </td>
+
+              <!-- Action Link -->
+              <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                <button
+                  type="button"
+                  [attr.data-testid]="'view-details-' + item.id"
+                  (click)="openDetails(item.id, $event.currentTarget)"
+                  class="admin-view-details-btn"
+                  [attr.aria-label]="'View details for complaint ' + item.id"
+                >
+                  <span>View Details</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div
+        *ngIf="filteredComplaints().length === 0"
+        data-testid="empty-state"
+        class="p-8 text-center space-y-3"
+      >
+        <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] mx-auto flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">No complaints found</h3>
+        <p class="text-xs text-slate-500 dark:text-[#B5C0CD] max-w-sm mx-auto">
+          No records match your active search or filter criteria. Try adjusting your query or resetting filters.
+        </p>
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 transition cursor-pointer"
+        >
+          Reset All Filters
+        </button>
+      </div>
+    </div>
+  } @else if (selectedComplaint(); as comp) {
+    <!-- Full-Page Dispute Dossier Details Workspace -->
+    <div class="space-y-4 relative z-10" data-testid="details-panel">
+      <!-- Level 1: Navigation Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <!-- Back Navigation Link -->
+        <button
+          type="button"
+          (click)="backToList()"
+          data-testid="back-to-list-btn"
+          class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+          aria-label="Back to Complaints"
+        >
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>Back to Complaints</span>
+        </button>
+
+        <!-- Record Position & Compact Prev/Next Control -->
+        <div class="flex items-center gap-3">
+          <span
+            class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
+            data-testid="record-counter"
+            [attr.aria-label]="'Record ' + (currentRecordIndex() + 1) + ' of ' + filteredComplaints().length"
+          >
+            {{ currentRecordIndex() + 1 }} / {{ filteredComplaints().length }}
+          </span>
+          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+            <button
+              type="button"
+              (click)="selectPrevious()"
+              [disabled]="!canNavigatePrevious()"
+              class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+              aria-label="Previous record"
+              title="Previous record"
+              data-testid="prev-record-btn"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              (click)="selectNext()"
+              [disabled]="!canNavigateNext()"
+              class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+              aria-label="Next record"
+              title="Next record"
+              data-testid="next-record-btn"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level 2: Record Heading Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 id="complaint-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+              Dispute Dossier &ndash; <span data-testid="detail-complaint-id">{{ comp.id }}</span>
+            </h1>
+            <span
+              *ngIf="comp.status === 'Open'"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+            >
+              Open Dispute
+            </span>
+            <span
+              *ngIf="comp.status === 'Under Review'"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40"
+            >
+              Under Review
+            </span>
+            <span
+              *ngIf="comp.status === 'Resolved'"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40"
+            >
+              Resolved
+            </span>
+          </div>
+          <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+            {{ comp.issueType }} &bull; Lodged: {{ comp.submittedAt }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Main Full-Width Details Content -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
+        <!-- Linked NearFix Booking Card -->
+        <div class="p-4 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[15px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6]">Linked NearFix Booking</span>
+            <span class="text-[15px] font-mono font-bold text-[#1976d2] dark:text-[#88AFD6] bg-blue-50 dark:bg-[#1C242F] px-2.5 py-1 rounded border border-blue-100 dark:border-[#354150]" data-testid="detail-booking-id">
+              {{ comp.bookingId }}
+            </span>
+          </div>
+          <div class="text-base text-slate-700 dark:text-[#EDF0F4] font-medium">
+            Service: <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ comp.serviceName }}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[15px] pt-2 border-t border-slate-200/60 dark:border-[#354150]">
+            <div>
+              <span class="text-slate-400 dark:text-[#98A6B6] block">Customer</span>
+              <span class="font-semibold text-slate-700 dark:text-[#EDF0F4] text-base">{{ comp.customerPseudonym }}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 dark:text-[#98A6B6] block">Service Provider</span>
+              <span class="font-semibold text-slate-700 dark:text-[#EDF0F4] text-base">{{ comp.providerPseudonym }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Separation Matrix (Complaint vs Job vs Payment) -->
+        <div class="space-y-2">
+          <span class="text-[15px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] block">
+            Status Breakdown (Operational &amp; Financial Separation)
+          </span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-[15px]">
+            <!-- Complaint Status -->
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
+              <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Dispute</span>
+              <span class="font-bold text-base text-[#0a192f] dark:text-[#EDF0F4]">{{ comp.status }}</span>
+            </div>
+            <!-- Job Status -->
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
+              <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Job Status</span>
+              <span class="font-bold text-base text-[#0a192f] dark:text-[#EDF0F4]">{{ comp.jobStatus }}</span>
+            </div>
+            <!-- Payment Status -->
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150]">
+              <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium mb-1">Payment</span>
+              <span class="font-bold text-base"
+                [class.text-amber-700]="comp.paymentStatus === 'Payment Held'"
+                [class.dark:text-[#E5B567]]="comp.paymentStatus === 'Payment Held'"
+                [class.text-emerald-700]="comp.paymentStatus === 'Paid'"
+                [class.dark:text-[#96C1A8]]="comp.paymentStatus === 'Paid'"
+                [class.text-slate-700]="comp.paymentStatus === 'Payment Pending'"
+                [class.dark:text-[#B5C0CD]]="comp.paymentStatus === 'Payment Pending'">
+                {{ comp.paymentStatus }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Allegation vs Verified Finding Section -->
+        <div class="space-y-4">
+          <!-- Customer Allegation -->
+          <div class="p-4 rounded-xl bg-amber-50/40 dark:bg-[#232D39] border border-amber-100/80 dark:border-[#354150] space-y-2" data-testid="allegation-section">
+            <div class="flex items-center gap-2 text-[15px] font-bold text-amber-800 dark:text-[#E5B567]">
+              <svg class="w-4 h-4 text-amber-600 dark:text-[#E5B567] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+              </svg>
+              <span>Customer Allegation (Unverified Claim)</span>
+            </div>
+            <p class="text-[15px] text-slate-700 dark:text-[#EDF0F4] leading-relaxed">
+              {{ comp.allegationSummary }}
+            </p>
+          </div>
+
+          <!-- Verified Administrative Finding -->
+          <div class="p-4 rounded-xl bg-sky-50/40 dark:bg-[#232D39] border border-sky-100/80 dark:border-[#354150] space-y-2" data-testid="finding-section">
+            <div class="flex items-center gap-2 text-[15px] font-bold text-sky-800 dark:text-[#88AFD6]">
+              <svg class="w-4 h-4 text-[#1976d2] dark:text-[#88AFD6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              <span>Technical &amp; Administrative Finding</span>
+            </div>
+            <p *ngIf="comp.verifiedFinding" class="text-[15px] text-slate-700 dark:text-[#EDF0F4] leading-relaxed font-medium">
+              {{ comp.verifiedFinding }}
+            </p>
+            <p *ngIf="!comp.verifiedFinding" class="text-[15px] text-slate-500 dark:text-[#B5C0CD] italic">
+              Pending administrative review. No verified findings established yet.
+            </p>
+          </div>
+        </div>
+
+        <!-- Read-only Financial Adjustments Notice -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200 dark:border-[#354150] text-[15px] text-slate-600 dark:text-[#B5C0CD] flex items-start gap-2">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#88AFD6] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div>
+            <span class="font-semibold text-slate-700 dark:text-[#EDF0F4]">Financial Disclaimer:</span>
+            Refunds, payout releases, and commission adjustments are disabled in preview mode. Financial adjustments require administrative coordinator authorization.
+          </div>
+        </div>
+
+        <!-- Synthetic Review History / Audit Trail -->
+        <div class="space-y-3">
+          <span class="text-[15px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6] block">
+            Review Activity &amp; Audit Trail
+          </span>
+          <div class="space-y-2">
+            <div
+              *ngFor="let entry of comp.reviewHistory"
+              class="p-3.5 rounded-lg bg-slate-50/70 dark:bg-[#232D39] border border-slate-100 dark:border-[#354150] text-[15px] space-y-1"
+            >
+              <div class="flex items-center justify-between text-[15px]">
+                <span class="font-semibold text-slate-600 dark:text-[#88AFD6] font-mono">{{ entry.reviewerId }}</span>
+                <span class="text-slate-400 dark:text-[#98A6B6]">{{ entry.timestamp }}</span>
+              </div>
+              <p class="text-slate-600 dark:text-[#EDF0F4]">{{ entry.actionNote }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Disabled Actions (Read-Only Preview) -->
+        <div class="pt-4 border-t border-slate-100 dark:border-[#354150] flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            title="Read-only preview mode: Resolve action disabled"
+            class="px-4 py-2 rounded-xl text-[15px] font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
+          >
+            Resolve Dispute
+          </button>
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            title="Read-only preview mode: Re-inspection request disabled"
+            class="px-4 py-2 rounded-xl text-[15px] font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
+          >
+            Order Re-Inspection
+          </button>
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            title="Read-only preview mode: Refund action disabled"
+            class="px-4 py-2 rounded-xl text-[15px] font-semibold bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] border border-slate-200 dark:border-[#354150] cursor-not-allowed"
+          >
+            Issue Refund
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,1115 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+
+  <!-- Page Header -->
+  <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+        <!-- Shelter / Building Icon -->
+        <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4]">
+            Shelters &amp; Inventory
+          </h1>
+          <span
+            *ngIf="activeTab() === 'shelters'"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs"
+          >
+            {{ isLiveData() ? 'Authoritative shelter records' : 'Demo data · Not live shelter information' }}
+          </span>
+          <span
+            *ngIf="activeTab() === 'inventory'"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs"
+          >
+            {{ isLiveData() ? 'Live shelter records · inventory remains proposed' : 'Proposed workflow · Demo data only' }}
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#B5C0CD] mt-0.5">
+          Review community shelter capacity reports and tracked emergency inventory. Non-commercial relief coordination.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary Tab Switcher -->
+  <div class="relative z-10 flex items-center border-b border-slate-200 dark:border-[#354150] gap-4" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'shelters'"
+      (click)="setTab('shelters')"
+      data-testid="tab-shelters"
+      class="pb-3 px-1 text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t"
+      [ngClass]="activeTab() === 'shelters' ? 'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]' : 'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-800 dark:hover:text-[#EDF0F4]'"
+    >
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+      </svg>
+      <span>Shelters</span>
+      <span
+        class="text-xs px-2 py-0.5 rounded-full font-semibold"
+        [ngClass]="activeTab() === 'shelters' ? 'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]'"
+      >
+        {{ totalSheltersCount() }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'inventory'"
+      (click)="setTab('inventory')"
+      data-testid="tab-inventory"
+      class="pb-3 px-1 text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t"
+      [ngClass]="activeTab() === 'inventory' ? 'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]' : 'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-800 dark:hover:text-[#EDF0F4]'"
+    >
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+      </svg>
+      <span>Donated Inventory</span>
+      <span
+        class="text-xs px-2 py-0.5 rounded-full font-semibold"
+        [ngClass]="activeTab() === 'inventory' ? 'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]'"
+      >
+        {{ totalInventoryCount() }}
+      </span>
+    </button>
+  </div>
+
+  <!-- TAB 1: SHELTERS -->
+  <ng-container *ngIf="activeTab() === 'shelters'">
+    <div *ngIf="shelterEditorOpen()" class="relative z-10 rounded-2xl border border-sky-100 dark:border-[#354150] bg-white dark:bg-[#1C242F] p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+          {{ editingShelterId() ? 'Edit Shelter Location' : 'Add Shelter Location' }}
+        </h2>
+        <button type="button" (click)="closeShelterEditor()" class="text-sm text-slate-500">Close</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Shelter name" [value]="shelterForm().name" (input)="updateShelterFormField('name', $event)" />
+        <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Address" [value]="shelterForm().address" (input)="updateShelterFormField('address', $event)" />
+        <input type="number" step="0.000001" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Latitude" [value]="shelterForm().latitude" (input)="updateShelterFormField('latitude', $event)" />
+        <input type="number" step="0.000001" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Longitude" [value]="shelterForm().longitude" (input)="updateShelterFormField('longitude', $event)" />
+        <input type="number" min="0" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Capacity" [value]="shelterForm().capacity" (input)="updateShelterFormField('capacity', $event)" />
+        <input type="number" min="0" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Available places" [value]="shelterForm().availablePlaces" (input)="updateShelterFormField('availablePlaces', $event)" />
+        <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Facilities (comma separated)" [value]="shelterForm().facilities" (input)="updateShelterFormField('facilities', $event)" />
+        <input class="rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Source attribution" [value]="shelterForm().sourceAttribution" (input)="updateShelterFormField('sourceAttribution', $event)" />
+      </div>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" [checked]="shelterForm().isVerified" (change)="updateShelterFormField('isVerified', $event)" />
+        Publish as verified public shelter
+      </label>
+      <div class="flex items-center justify-end gap-2">
+        <span *ngIf="shelterSaveMessage()" class="text-xs text-slate-600">{{ shelterSaveMessage() }}</span>
+        <button type="button" (click)="saveShelter()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1976d2] text-white">Save Shelter</button>
+      </div>
+    </div>
+    @if (!isShelterDetailView()) {
+      <!-- 4 KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
+        <!-- Card 1: Total Shelters -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Shelters</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight" data-testid="kpi-total-shelters">
+              {{ totalSheltersCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 2: Verified Reports -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Verified Reports</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-emerald-600 dark:text-[#96C1A8]" data-testid="kpi-verified-shelters">
+              {{ verifiedSheltersCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 3: Occupancy Unknown -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-slate-50 text-slate-600 border border-slate-200 dark:bg-[#232D39] dark:border-[#354150] flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-slate-500 dark:text-[#B5C0CD]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Occupancy Unknown</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-slate-700 dark:text-[#B5C0CD]" data-testid="kpi-unknown-occupancy">
+              {{ unknownOccupancyCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 4: Stale Reports -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Stale Reports</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-amber-600 dark:text-[#E5B567]" data-testid="kpi-stale-reports">
+              {{ staleReportsCount() }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="loadShelters()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-[#354150] text-slate-700 dark:text-[#EDF0F4]">
+          Refresh
+        </button>
+        <button type="button" (click)="openShelterEditor()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1976d2] text-white">
+          Add Shelter
+        </button>
+      </div>
+
+      <!-- Filter & Search Bar -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 relative z-10">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-1 flex-wrap items-center gap-3 min-w-[280px]">
+            <!-- Search Input -->
+            <div class="relative flex-1 min-w-[200px]">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Search by shelter ID, name, district, type..."
+                [value]="shelterSearch()"
+                (input)="onShelterSearch($event)"
+                data-testid="shelter-search-input"
+                class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition"
+              />
+            </div>
+
+            <!-- District Filter -->
+            <div class="w-auto min-w-[150px]">
+              <select
+                [value]="shelterDistrictFilter()"
+                (change)="onShelterDistrictFilter($event)"
+                data-testid="shelter-district-filter"
+                class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition cursor-pointer"
+              >
+                <option value="all">All Districts</option>
+                <option *ngFor="let dist of shelterDistricts()" [value]="dist">{{ dist }}</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Reset Button -->
+          <button
+            *ngIf="shelterSearch() || shelterDistrictFilter() !== 'all'"
+            type="button"
+            (click)="clearShelterFilters()"
+            class="text-xs font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:text-blue-800 dark:hover:text-[#A9C7E8] hover:underline px-2 py-1 cursor-pointer"
+          >
+            Reset filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-Width Shelters Table -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">Shelter Facilities &amp; Capacity Reports</h2>
+            <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">Showing {{ sortedShelters().length }} of {{ totalSheltersCount() }} facility report(s)</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-xs">
+                <th class="px-4 py-3" [attr.aria-sort]="shelterSortColumn() === 'name' ? (shelterSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleShelterSort('name')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Shelter ID &amp; Name
+                    <span class="text-[10px]" *ngIf="shelterSortColumn() === 'name'">{{ shelterSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="shelterSortColumn() === 'district' ? (shelterSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleShelterSort('district')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    District &amp; Type
+                    <span class="text-[10px]" *ngIf="shelterSortColumn() === 'district'">{{ shelterSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="shelterSortColumn() === 'reportedCapacity' ? (shelterSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleShelterSort('reportedCapacity')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Reported Capacity
+                    <span class="text-[10px]" *ngIf="shelterSortColumn() === 'reportedCapacity'">{{ shelterSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3">Reported Occupancy</th>
+                <th class="px-4 py-3" [attr.aria-sort]="shelterSortColumn() === 'verificationState' ? (shelterSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleShelterSort('verificationState')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Verification
+                    <span class="text-[10px]" *ngIf="shelterSortColumn() === 'verificationState'">{{ shelterSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
+              <tr
+                *ngFor="let shelter of sortedShelters()"
+                class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
+                [ngClass]="selectedShelterId() === shelter.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
+              >
+                <!-- ID & Name -->
+                <td class="px-4 py-3 font-semibold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap">
+                  <div>{{ shelter.name }}</div>
+                  <div class="text-[11px] font-mono text-slate-400 dark:text-[#98A6B6]">{{ shelter.id }}</div>
+                </td>
+
+                <!-- District & Type -->
+                <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD]">
+                  <div class="font-semibold text-slate-700 dark:text-[#EDF0F4]">{{ shelter.district }}</div>
+                  <div class="text-[11px] text-slate-400 dark:text-[#98A6B6]">{{ shelter.shelterType }}</div>
+                </td>
+
+                <!-- Reported Capacity -->
+                <td class="px-4 py-3 text-slate-800 dark:text-[#EDF0F4] whitespace-nowrap">
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ shelter.reportedCapacity }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-[#B5C0CD] ml-1">people</span>
+                </td>
+
+                <!-- Reported Occupancy (NEVER convert null to 0 or vacancies!) -->
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <span *ngIf="shelter.reportedOccupancy !== null" class="font-semibold text-slate-700 dark:text-[#EDF0F4]">
+                    {{ shelter.reportedOccupancy }} <span class="text-[11px] text-slate-500 dark:text-[#B5C0CD]">people</span>
+                  </span>
+                  <span
+                    *ngIf="shelter.reportedOccupancy === null"
+                    data-testid="occupancy-unknown-label"
+                    class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#B5C0CD] border border-slate-200 dark:border-[#354150]"
+                  >
+                    Occupancy unknown
+                  </span>
+                </td>
+
+                <!-- Verification & Stale Status -->
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                      [ngClass]="{
+                        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': shelter.verificationState === 'Verified',
+                        'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': shelter.verificationState === 'Pending Review',
+                        'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': shelter.verificationState === 'Unverified'
+                      }"
+                    >
+                      {{ shelter.verificationState }}
+                    </span>
+                    <span
+                      *ngIf="shelter.isStale"
+                      data-testid="stale-badge"
+                      class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+                    >
+                      Stale
+                    </span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 dark:text-[#98A6B6] mt-0.5">{{ shelter.lastUpdatedAt }}</div>
+                </td>
+
+                <!-- Action Button -->
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    (click)="openShelterEditor(shelter)"
+                    class="mr-2 text-xs font-semibold text-[#1976d2]"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    [attr.data-testid]="'view-details-shelter-' + shelter.id"
+                    (click)="openShelterDetails(shelter.id, $event.currentTarget)"
+                    class="admin-view-details-btn"
+                    [attr.aria-label]="'View details for ' + shelter.id"
+                  >
+                    <span>View Details</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </button>
+                </td>
+              </tr>
+
+              <tr *ngIf="sortedShelters().length === 0">
+                <td colspan="6" class="py-10 px-4 text-center">
+                  <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+                    <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path *ngIf="allShelters().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        <path *ngIf="allShelters().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                      </svg>
+                    </div>
+                    <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                      {{ allShelters().length === 0 ? 'No shelters available' : 'No shelters match your search criteria' }}
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+                      {{ allShelters().length === 0 ? 'There are currently no shelter records in this directory.' : 'Try adjusting your search query or district filter.' }}
+                    </p>
+                    <button *ngIf="allShelters().length > 0" type="button" (click)="clearShelterFilters()"
+                      class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
+                      Clear Filters
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else if (selectedShelter(); as shelter) {
+      <!-- Full-Page Shelter Details Workspace -->
+      <div class="space-y-4 relative z-10">
+        <!-- Level 1: Navigation Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+          <!-- Back Navigation Link -->
+          <button
+            type="button"
+            (click)="backToSheltersList()"
+            data-testid="back-to-shelters-btn"
+            data-testid="back-to-list-btn"
+            class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+            aria-label="Back to Shelters"
+          >
+            <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back to Shelters</span>
+          </button>
+
+          <!-- Record Position & Compact Prev/Next Control -->
+          <div class="flex items-center gap-3">
+            <span
+              class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
+              data-testid="record-counter"
+              [attr.aria-label]="'Record ' + (currentShelterIndex() + 1) + ' of ' + filteredShelters().length"
+            >
+              {{ currentShelterIndex() + 1 }} / {{ filteredShelters().length }}
+            </span>
+            <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+              <button
+                type="button"
+                (click)="selectPreviousShelter()"
+                [disabled]="!canNavigatePreviousShelter()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+                aria-label="Previous record"
+                title="Previous record"
+                data-testid="prev-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                (click)="selectNextShelter()"
+                [disabled]="!canNavigateNextShelter()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+                aria-label="Next record"
+                title="Next record"
+                data-testid="next-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level 2: Record Heading Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 id="shelter-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+                Shelter Information &ndash; <span data-testid="detail-shelter-id">{{ shelter.id }}</span> ({{ shelter.name }})
+              </h1>
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                [ngClass]="{
+                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': shelter.verificationState === 'Verified',
+                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': shelter.verificationState === 'Pending Review',
+                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': shelter.verificationState === 'Unverified'
+                }"
+                data-testid="detail-shelter-verification"
+              >
+                {{ shelter.verificationState }}
+              </span>
+              <span
+                *ngIf="shelter.isStale"
+                data-testid="stale-badge"
+                class="inline-flex items-center px-1.5 py-0.5 rounded text-[15px] font-bold bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+              >
+                Stale
+              </span>
+            </div>
+            <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+              Report details &amp; estimated metrics &bull; Updated {{ shelter.lastUpdatedAt }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Main Shelter Details Content -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
+          <!-- Header Card -->
+          <div class="bg-slate-50/80 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h4 class="text-base font-extrabold text-[#0a192f] dark:text-[#EDF0F4]">{{ shelter.name }}</h4>
+              <div class="text-[15px] font-mono text-slate-400 dark:text-[#98A6B6]">{{ shelter.id }}</div>
+            </div>
+            <div class="text-[15px] text-slate-600 dark:text-[#B5C0CD] flex items-center gap-4">
+              <span>District: <strong class="text-slate-800 dark:text-[#EDF0F4]">{{ shelter.district }}</strong></span>
+              <span>Updated: {{ shelter.lastUpdatedAt }}</span>
+            </div>
+          </div>
+
+          <!-- Stale Report Warning Box -->
+          <div
+            *ngIf="shelter.isStale"
+            data-testid="shelter-stale-warning"
+            class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-[15px] text-amber-900 dark:text-[#E5B567] space-y-1"
+          >
+            <div class="flex items-center gap-2 font-bold text-amber-800 dark:text-[#E5B567]">
+              <svg class="w-4 h-4 text-amber-600 dark:text-[#E5B567] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span>Stale Report Notice</span>
+            </div>
+            <p class="text-[15px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
+              This report was recorded {{ shelter.lastUpdatedAt }} (48 hours ago) and has not been refreshed recently. Field conditions and headcounts may differ substantially.
+            </p>
+          </div>
+
+          <!-- Capacity vs Occupancy Metrics Card -->
+          <div class="space-y-2">
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Estimated Metrics</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[15px]">
+              <!-- Capacity Box -->
+              <div class="p-4 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
+                <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium">Reported Capacity</span>
+                <span class="font-extrabold text-lg text-[#0a192f] dark:text-[#EDF0F4] mt-0.5 block">
+                  {{ shelter.reportedCapacity }} <span class="text-[15px] font-normal text-slate-500 dark:text-[#B5C0CD]">people</span>
+                </span>
+              </div>
+
+              <!-- Occupancy Box -->
+              <div class="p-4 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
+                <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium">Reported Occupancy</span>
+                <span *ngIf="shelter.reportedOccupancy !== null" class="font-extrabold text-lg text-slate-800 dark:text-[#EDF0F4] mt-0.5 block">
+                  {{ shelter.reportedOccupancy }} <span class="text-[15px] font-normal text-slate-500 dark:text-[#B5C0CD]">people</span>
+                </span>
+                <span
+                  *ngIf="shelter.reportedOccupancy === null"
+                  data-testid="occupancy-unknown-label"
+                  class="font-bold text-base text-slate-600 dark:text-[#B5C0CD] inline-block mt-1"
+                >
+                  Occupancy unknown
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Explicit Disclaimer: Not live vacancies -->
+          <div class="p-4 bg-sky-50/70 dark:bg-[#232D39] rounded-xl border border-sky-200 dark:border-sky-800/40 text-[15px] text-sky-900 dark:text-[#88AFD6] space-y-1">
+            <div class="flex items-center gap-2 font-bold text-[#1976d2] dark:text-[#88AFD6]">
+              <svg class="w-4 h-4 text-[#1976d2] dark:text-[#88AFD6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Periodic Estimates Only</span>
+            </div>
+            <p class="text-[15px] text-sky-800/90 dark:text-[#B5C0CD] leading-relaxed">
+              Reported capacity and occupancy figures represent periodic intake estimates only. They do not reflect verified live bed availability or guaranteed vacancies. Do not use for automated dispatch or live routing.
+            </p>
+          </div>
+
+          <!-- Shelter Facility Details -->
+          <div class="space-y-3 text-[15px]">
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Facility Specifications</h4>
+
+            <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1">
+                <span class="text-slate-500 dark:text-[#B5C0CD] block">Facility Type:</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ shelter.shelterType }}</span>
+              </div>
+
+              <div class="space-y-1">
+                <span class="text-slate-500 dark:text-[#B5C0CD] block">District:</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ shelter.district }}</span>
+              </div>
+
+              <div class="space-y-1">
+                <span class="text-slate-500 dark:text-[#B5C0CD] block">Reporting Source:</span>
+                <span class="font-semibold text-slate-700 dark:text-[#EDF0F4] text-base">{{ shelter.source }}</span>
+              </div>
+
+              <div class="space-y-1">
+                <span class="text-slate-500 dark:text-[#B5C0CD] block">Verification State:</span>
+                <span class="font-semibold text-slate-800 dark:text-[#EDF0F4] text-base">{{ shelter.verificationState }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="text-[15px] space-y-1">
+            <span class="font-semibold text-slate-600 dark:text-[#B5C0CD]">Field Notes:</span>
+            <p class="text-slate-500 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-[15px] leading-relaxed">
+              {{ shelter.notes }}
+            </p>
+          </div>
+
+          <!-- Disabled Notice -->
+          <div class="pt-2 border-t border-slate-100 dark:border-[#354150]">
+            <div class="p-3 rounded-lg bg-slate-100/70 dark:bg-[#232D39] text-[15px] text-slate-500 dark:text-[#B5C0CD] flex items-center gap-2">
+              <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Demo data only. Real-time shelter telemetry, live bed reservations, and dispatch routing are disabled.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </ng-container>
+
+  <!-- TAB 2: DONATED INVENTORY -->
+  <ng-container *ngIf="activeTab() === 'inventory'">
+    @if (!isInventoryDetailView()) {
+      <!-- 4 KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
+        <!-- Card 1: Total Items Tracked -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Tracked Items</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight" data-testid="kpi-total-inventory">
+              {{ totalInventoryCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 2: Items with Available Stock -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Available to Allocate</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-emerald-600 dark:text-[#96C1A8]" data-testid="kpi-available-inventory">
+              {{ itemsWithAvailableStockCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 3: Fully Reserved (Zero Available) -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Fully Reserved (0 Avail.)</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-amber-600 dark:text-[#E5B567]" data-testid="kpi-zero-available-inventory">
+              {{ zeroAvailableItemsCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 4: Inbound Pending -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-blue-50 text-[#1976d2] border border-blue-100 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Inbound (Excluded)</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight text-[#1976d2] dark:text-[#88AFD6]" data-testid="kpi-pending-inbound">
+              {{ pendingInboundCount() }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Search Bar -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 relative z-10">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-1 flex-wrap items-center gap-3 min-w-[280px]">
+            <!-- Search Input -->
+            <div class="relative flex-1 min-w-[200px]">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Search by item, depot, district..."
+                [value]="inventorySearch()"
+                (input)="onInventorySearch($event)"
+                data-testid="inventory-search-input"
+                class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition"
+              />
+            </div>
+
+            <!-- District Filter -->
+            <div class="w-auto min-w-[140px]">
+              <select
+                [value]="inventoryDistrictFilter()"
+                (change)="onInventoryDistrictFilter($event)"
+                data-testid="inventory-district-filter"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition cursor-pointer"
+              >
+                <option value="all">All Locations</option>
+                <option *ngFor="let dist of inventoryDistricts()" [value]="dist">{{ dist }}</option>
+              </select>
+            </div>
+
+            <!-- Stock Status Filter -->
+            <div class="w-auto min-w-[150px]">
+              <select
+                [value]="inventoryStockFilter()"
+                (change)="onInventoryStockFilter($event)"
+                data-testid="inventory-stock-filter"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white transition cursor-pointer"
+              >
+                <option value="all">All Stock Levels</option>
+                <option value="available">Available to Allocate (&gt; 0)</option>
+                <option value="zero-available">Zero Available (Fully Reserved)</option>
+                <option value="low-stock">Low Stock (Below Threshold)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Reset Button -->
+          <button
+            *ngIf="inventorySearch() || inventoryDistrictFilter() !== 'all' || inventoryStockFilter() !== 'all'"
+            type="button"
+            (click)="clearInventoryFilters()"
+            class="text-sm font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:text-blue-800 dark:hover:text-[#A9C7E8] hover:underline px-2 py-1 cursor-pointer"
+          >
+            Reset filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Prominent Inbound Handovers Notice (DON-2041 Excluded from Stock on Hand) -->
+      <div
+        *ngFor="let inbound of pendingInboundHandovers()"
+        data-testid="pending-inbound-exclusion-notice"
+        class="bg-amber-50/90 dark:bg-[#1C242F] border border-amber-200 dark:border-amber-800/40 rounded-2xl p-4 relative z-10 flex flex-wrap items-start justify-between gap-3 text-sm"
+      >
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-[#232D39] text-amber-700 dark:text-[#E5B567] flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-4 h-4 text-amber-700 dark:text-[#E5B567]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-amber-900 dark:text-[#EDF0F4]">Pending Inbound Handover: {{ inbound.inboundRef }}</span>
+              <span class="font-mono text-sm bg-white dark:bg-[#232D39] px-2 py-0.5 rounded border border-amber-300 dark:border-[#354150] text-amber-800 dark:text-[#E5B567]">
+                {{ inbound.quantity }} {{ inbound.unit }} ({{ inbound.itemName }})
+              </span>
+              <span class="text-sm font-semibold text-amber-700 dark:text-[#E5B567]">Destination: {{ inbound.targetDestination }}</span>
+            </div>
+            <p class="text-sm text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
+              {{ inbound.exclusionReason }}
+            </p>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-bold bg-amber-200/80 dark:bg-[#232D39] text-amber-900 dark:text-[#E5B567] dark:border dark:border-amber-800/40">
+            Excluded from On Hand
+          </span>
+        </div>
+      </div>
+
+      <!-- Full-Width Inventory Table -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">Donated Community Inventory</h2>
+            <p class="text-sm text-slate-500 dark:text-[#B5C0CD]">Showing {{ sortedInventory().length }} of {{ totalInventoryCount() }} tracked item(s)</p>
+          </div>
+          <span class="text-sm font-medium text-slate-400 dark:text-[#98A6B6]">Available = On Hand - Reserved</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-base border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-sm">
+                <th class="px-4 py-3" [attr.aria-sort]="inventorySortColumn() === 'itemName' ? (inventorySortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleInventorySort('itemName')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Item Name
+                    <span class="text-sm" *ngIf="inventorySortColumn() === 'itemName'">{{ inventorySortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="inventorySortColumn() === 'locationName' ? (inventorySortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleInventorySort('locationName')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Storage Location
+                    <span class="text-sm" *ngIf="inventorySortColumn() === 'locationName'">{{ inventorySortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3 text-right" [attr.aria-sort]="inventorySortColumn() === 'onHand' ? (inventorySortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleInventorySort('onHand')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer ml-auto">
+                    On Hand
+                    <span class="text-sm" *ngIf="inventorySortColumn() === 'onHand'">{{ inventorySortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3 text-right">Reserved</th>
+                <th class="px-4 py-3 text-right" [attr.aria-sort]="inventorySortColumn() === 'available' ? (inventorySortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleInventorySort('available')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer ml-auto">
+                    Available to Allocate
+                    <span class="text-sm" *ngIf="inventorySortColumn() === 'available'">{{ inventorySortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                  </button>
+                </th>
+                <th class="px-4 py-3 text-center">Status</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
+              <tr
+                *ngFor="let item of sortedInventory()"
+                class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
+                [ngClass]="selectedInventoryId() === item.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6] selected-row' : ''"
+              >
+                <!-- Item Name -->
+                <td class="px-4 py-3 font-semibold text-[#0a192f] dark:text-[#EDF0F4]">
+                  <div>{{ item.itemName }}</div>
+                  <div class="text-sm text-slate-400 dark:text-[#98A6B6]">Unit: {{ item.unit }}</div>
+                </td>
+
+                <!-- Location & District -->
+                <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD]">
+                  <div class="font-semibold text-slate-700 dark:text-[#EDF0F4]">{{ item.locationName }}</div>
+                  <div class="text-sm text-slate-400 dark:text-[#98A6B6]">{{ item.district }} District</div>
+                </td>
+
+                <!-- On Hand -->
+                <td class="px-4 py-3 text-right font-medium text-slate-800 dark:text-[#EDF0F4] whitespace-nowrap">
+                  {{ item.onHand }} <span class="text-sm text-slate-500 dark:text-[#B5C0CD]">{{ item.unit }}</span>
+                </td>
+
+                <!-- Reserved -->
+                <td class="px-4 py-3 text-right font-medium text-slate-600 dark:text-[#B5C0CD] whitespace-nowrap">
+                  {{ item.reserved }} <span class="text-sm text-slate-500 dark:text-[#B5C0CD]">{{ item.unit }}</span>
+                </td>
+
+                <!-- Available to Allocate (On Hand - Reserved) -->
+                <td class="px-4 py-3 text-right font-bold whitespace-nowrap" data-testid="item-available-stock">
+                  <span [ngClass]="calculateAvailable(item) === 0 ? 'text-amber-700 dark:text-[#E5B567] font-extrabold' : 'text-[#1976d2] dark:text-[#88AFD6]'">
+                    {{ calculateAvailable(item) }}
+                  </span>
+                  <span class="text-sm text-slate-500 dark:text-[#B5C0CD] ml-1">{{ item.unit }}</span>
+                </td>
+
+                <!-- Status Badge -->
+                <td class="px-4 py-3 text-center whitespace-nowrap">
+                  <span
+                    *ngIf="calculateAvailable(item) === 0"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+                  >
+                    Zero Available
+                  </span>
+                  <span
+                    *ngIf="calculateAvailable(item) > 0 && calculateAvailable(item) < item.minimumThreshold"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-400 dark:border dark:border-red-800/40"
+                  >
+                    Low Stock
+                  </span>
+                  <span
+                    *ngIf="calculateAvailable(item) >= item.minimumThreshold"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40"
+                  >
+                    Normal
+                  </span>
+                </td>
+
+                <!-- Action Button -->
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    [attr.data-testid]="'view-details-inventory-' + item.id"
+                    (click)="openInventoryDetails(item.id, $event.currentTarget)"
+                    class="admin-view-details-btn"
+                    [attr.aria-label]="'View details for ' + item.itemName"
+                  >
+                    <span>View Details</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </button>
+                </td>
+              </tr>
+
+              <tr *ngIf="sortedInventory().length === 0">
+                <td colspan="7" class="py-10 px-4 text-center">
+                  <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+                    <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path *ngIf="allInventory().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        <path *ngIf="allInventory().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                      </svg>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                      {{ allInventory().length === 0 ? 'No inventory items available' : 'No inventory items match your filter criteria' }}
+                    </h3>
+                    <p class="text-sm text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+                      {{ allInventory().length === 0 ? 'There are currently no inventory items tracked in this view.' : 'Try adjusting your search query, district, or stock status filter.' }}
+                    </p>
+                    <button *ngIf="allInventory().length > 0" type="button" (click)="clearInventoryFilters()"
+                      class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
+                      Clear Filters
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else if (selectedInventory(); as item) {
+      <!-- Full-Page Inventory Details Workspace -->
+      <div class="space-y-4 relative z-10">
+        <!-- Level 1: Navigation Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+          <!-- Back Navigation Link -->
+          <button
+            type="button"
+            (click)="backToInventoryList()"
+            data-testid="back-to-inventory-btn"
+            data-testid="back-to-list-btn"
+            class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+            aria-label="Back to Inventory"
+          >
+            <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back to Inventory</span>
+          </button>
+
+          <!-- Record Position & Compact Prev/Next Control -->
+          <div class="flex items-center gap-3">
+            <span
+              class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
+              data-testid="record-counter"
+              [attr.aria-label]="'Record ' + (currentInventoryIndex() + 1) + ' of ' + filteredInventory().length"
+            >
+              {{ currentInventoryIndex() + 1 }} / {{ filteredInventory().length }}
+            </span>
+            <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+              <button
+                type="button"
+                (click)="selectPreviousInventory()"
+                [disabled]="!canNavigatePreviousInventory()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+                aria-label="Previous record"
+                title="Previous record"
+                data-testid="prev-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                (click)="selectNextInventory()"
+                [disabled]="!canNavigateNextInventory()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+                aria-label="Next record"
+                title="Next record"
+                data-testid="next-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level 2: Record Heading Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 id="inventory-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+                Inventory Breakdown &ndash; <span data-testid="detail-inventory-id">{{ item.id }}</span>
+              </h1>
+              <span
+                *ngIf="calculateAvailable(item) === 0"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40"
+              >
+                Zero Available
+              </span>
+              <span
+                *ngIf="calculateAvailable(item) > 0"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40"
+              >
+                Available: {{ calculateAvailable(item) }} {{ item.unit }}
+              </span>
+            </div>
+            <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+              Stock accounting &amp; allocations &bull; {{ item.locationName }} ({{ item.district }})
+            </p>
+          </div>
+        </div>
+
+        <!-- Main Details Content -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
+          <!-- Item Header Card -->
+          <div class="bg-slate-50/80 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h4 class="text-base font-extrabold text-[#0a192f] dark:text-[#EDF0F4]">{{ item.itemName }}</h4>
+              <div class="text-[15px] text-slate-500 dark:text-[#B5C0CD] mt-0.5">{{ item.locationName }} ({{ item.district }})</div>
+            </div>
+            <span class="font-mono text-[15px] px-2.5 py-1 rounded bg-white dark:bg-[#1C242F] border border-slate-200 dark:border-[#354150] text-slate-700 dark:text-[#EDF0F4]">
+              Item ID: {{ item.id }} &bull; Unit: {{ item.unit }}
+            </span>
+          </div>
+
+          <!-- Stock Accounting Breakdown Card (On Hand, Reserved, Available) -->
+          <div class="space-y-2">
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Stock Availability</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[15px]">
+              <!-- On Hand -->
+              <div class="p-4 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
+                <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium">On Hand</span>
+                <span class="font-bold text-lg text-slate-800 dark:text-[#EDF0F4] mt-0.5 block">{{ item.onHand }}</span>
+                <span class="text-[15px] text-slate-400 dark:text-[#98A6B6] block">{{ item.unit }}</span>
+              </div>
+
+              <!-- Reserved -->
+              <div class="p-4 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39]">
+                <span class="block text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium">Reserved</span>
+                <span class="font-bold text-lg text-slate-600 dark:text-[#B5C0CD] mt-0.5 block">{{ item.reserved }}</span>
+                <span class="text-[15px] text-slate-400 dark:text-[#98A6B6] block">{{ item.unit }}</span>
+              </div>
+
+              <!-- Available to Allocate -->
+              <div class="p-4 rounded-xl border border-sky-200 dark:border-[#354150] bg-sky-50/50 dark:bg-[#232D39]">
+                <span class="block text-[15px] text-[#1976d2] dark:text-[#88AFD6] font-bold">Available to Allocate</span>
+                <span class="font-extrabold text-lg mt-0.5 block" [ngClass]="calculateAvailable(item) === 0 ? 'text-amber-700 dark:text-[#E5B567]' : 'text-[#1976d2] dark:text-[#88AFD6]'">
+                  {{ calculateAvailable(item) }}
+                </span>
+                <span class="text-[15px] text-slate-400 dark:text-[#98A6B6] block">{{ item.unit }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zero-Available Alert if stock is completely reserved -->
+          <div
+            *ngIf="calculateAvailable(item) === 0"
+            data-testid="zero-available-alert"
+            class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-[15px] text-amber-900 dark:text-[#E5B567] space-y-1"
+          >
+            <div class="flex items-center gap-2 font-bold text-amber-800 dark:text-[#E5B567]">
+              <svg class="w-4 h-4 text-amber-600 dark:text-[#E5B567] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span>Zero Available to Allocate</span>
+            </div>
+            <p class="text-[15px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
+              All {{ item.onHand }} {{ item.unit }} on hand are committed to active assignments. No additional units are available for allocation at this location.
+            </p>
+          </div>
+
+          <!-- Inventory Item Specifications -->
+          <div class="space-y-3 text-[15px]">
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Depot Specifications</h4>
+
+            <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1">
+                <span class="text-slate-500 dark:text-[#B5C0CD] block">Storage Location:</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ item.locationName }}</span>
+              </div>
+
+              <div class="space-y-1">
+                <span class="text-slate-500 dark:text-[#B5C0CD] block">District:</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4] text-base">{{ item.district }}</span>
+              </div>
+
+              <div class="space-y-1">
+                <span class="text-slate-500 dark:text-[#B5C0CD] block">Unit of Measure:</span>
+                <span class="font-semibold text-slate-800 dark:text-[#EDF0F4] text-base">{{ item.unit }} (itemized)</span>
+              </div>
+
+              <div class="space-y-1">
+                <span class="text-slate-500 dark:text-[#B5C0CD] block">Threshold for Low Stock:</span>
+                <span class="font-semibold text-slate-800 dark:text-[#EDF0F4] text-base">{{ item.minimumThreshold }} {{ item.unit }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Storage Notes -->
+          <div class="text-[15px] space-y-1">
+            <span class="font-semibold text-slate-600 dark:text-[#B5C0CD]">Storage Notes:</span>
+            <p class="text-slate-500 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-[15px] leading-relaxed">
+              {{ item.notes }}
+            </p>
+          </div>
+
+          <!-- Pending Inbound Handover Notice in details -->
+          <div
+            *ngFor="let inbound of pendingInboundHandovers()"
+            data-testid="pending-inbound-exclusion-notice"
+            class="bg-amber-50/90 dark:bg-[#232D39] border border-amber-200 dark:border-amber-800/40 rounded-xl p-4 flex flex-wrap items-start justify-between gap-3 text-[15px]"
+          >
+            <div class="flex items-start gap-3">
+              <div class="w-7 h-7 rounded-lg bg-amber-100 dark:bg-[#1C242F] text-amber-700 dark:text-[#E5B567] flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4 text-amber-700 dark:text-[#E5B567]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-amber-900 dark:text-[#EDF0F4]">Pending Inbound Handover: {{ inbound.inboundRef }}</span>
+                  <span class="font-mono text-[15px] bg-white dark:bg-[#1C242F] px-2 py-0.5 rounded border border-amber-300 dark:border-[#354150] text-amber-800 dark:text-[#E5B567]">
+                    {{ inbound.quantity }} {{ inbound.unit }} ({{ inbound.itemName }})
+                  </span>
+                </div>
+                <p class="text-[15px] text-amber-800/90 dark:text-[#B5C0CD] leading-relaxed">
+                  {{ inbound.exclusionReason }}
+                </p>
+              </div>
+            </div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[15px] font-bold bg-amber-200/80 dark:bg-[#1C242F] text-amber-900 dark:text-[#E5B567] dark:border dark:border-amber-800/40">
+              Excluded from On Hand
+            </span>
+          </div>
+
+          <!-- Disabled Notice -->
+          <div class="pt-2 border-t border-slate-100 dark:border-[#354150]">
+            <div class="p-3 rounded-lg bg-slate-100/70 dark:bg-[#232D39] text-[15px] text-slate-500 dark:text-[#B5C0CD] flex items-center gap-2">
+              <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Proposed workflow only. Stock edits, manual transfers, and live allocation controls are disabled in preview.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </ng-container>
+</div>

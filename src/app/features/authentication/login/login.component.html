@@ -1,0 +1,370 @@
+<div class="min-h-[100dvh] w-full flex flex-col lg:flex-row antialiased overflow-x-hidden selection:bg-[#38BDF8]/30 relative bg-gradient-to-br from-[#EBF5FF] via-[#E1F0FD] to-[#EAF4FE] dark:from-[#0B131D] dark:via-[#111A26] dark:to-[#0D1622]">
+  <!-- Left Side: Deep Navy Brand Panel (~39-41% desktop viewport) with S-Curved Boundary & Thick Ribbon -->
+  <aside
+    class="hidden lg:flex relative w-[40%] xl:w-[41%] 2xl:w-[39%] shrink-0 text-white flex-col justify-between p-8 xl:p-12 2xl:p-14 overflow-visible min-h-[100dvh] z-10 select-none"
+    aria-label="Brand Overview"
+  >
+    <!-- S-Curved Navy Panel & Thick Blue Gradient Ribbon Background SVG (No straight rectangular boundary) -->
+    <svg
+      class="absolute top-0 left-0 bottom-0 h-full w-[calc(100%+60px)] xl:w-[calc(100%+80px)] pointer-events-none z-0"
+      viewBox="0 0 600 1000"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <!-- Navy Panel Vertical Gradient -->
+        <linearGradient id="navyPanelGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#03254D" />
+          <stop offset="45%" stop-color="#052D59" />
+          <stop offset="100%" stop-color="#021A38" />
+        </linearGradient>
+
+        <!-- Thick S-Curve Blue Ribbon Vertical Gradient -->
+        <linearGradient id="blueRibbonGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#38BDF8" />
+          <stop offset="30%" stop-color="#0077E6" />
+          <stop offset="65%" stop-color="#0055B3" />
+          <stop offset="100%" stop-color="#03254D" />
+        </linearGradient>
+      </defs>
+
+      <!-- 1. Deep Navy Panel Fill with S-Curved Right Boundary (Shared CurveInner) -->
+      <path
+        d="M 0,0 L 520,0 C 585,180 475,360 470,520 C 465,680 580,840 530,1000 L 0,1000 Z"
+        fill="url(#navyPanelGrad)"
+      />
+
+      <!-- 2. Broad Filled Blue Gradient Ribbon (35 units wide, perfectly sharing CurveInner) -->
+      <path
+        d="M 520,0 L 555,0 C 620,180 510,360 505,520 C 500,680 615,840 565,1000 L 530,1000 C 580,840 465,680 470,520 C 475,360 585,180 520,0 Z"
+        fill="url(#blueRibbonGrad)"
+      />
+
+      <!-- Subtle inner edge highlight line along CurveInner -->
+      <path
+        d="M 520,0 C 585,180 475,360 470,520 C 465,680 580,840 530,1000"
+        stroke="#38BDF8"
+        stroke-width="1.5"
+        opacity="0.5"
+      />
+
+      <!-- Subtle outer edge accent line along CurveOuter -->
+      <path
+        d="M 555,0 C 620,180 510,360 505,520 C 500,680 615,840 565,1000"
+        stroke="#7DD3FC"
+        stroke-width="1"
+        opacity="0.35"
+      />
+    </svg>
+
+    <!-- Cohesive Branding Content Block in Upper-Middle Portion -->
+    <div class="space-y-5 xl:space-y-6 my-auto relative z-10 max-w-[420px] 2xl:max-w-[460px] py-6">
+      <!-- Brand Header: Logo + Separator + ARAN wordmark -->
+      <div class="flex items-center gap-4">
+        <!-- Large Olympus logo in rounded white container (80-90px on desktop) -->
+        <div class="w-16 h-16 xl:w-[84px] xl:h-[84px] rounded-2xl bg-white p-2 flex items-center justify-center shrink-0 shadow-lg">
+          <img
+            src="images/olympus-logo.jpg"
+            alt="ARAN Logo"
+            class="w-full h-full object-contain"
+          />
+        </div>
+
+        <!-- Thin vertical separator -->
+        <div class="h-12 xl:h-14 w-px bg-white/25"></div>
+
+        <!-- Large bold white ARAN wordmark (NO 'ADMIN CONSOLE' subtitle) -->
+        <span class="text-3xl xl:text-4xl 2xl:text-5xl font-black tracking-wider text-white leading-none">
+          ARAN
+        </span>
+      </div>
+
+      <!-- Main Heading: exactly 'Disaster Relief & Nearby Services Administration' (~24-28px, 2 lines) -->
+      <h2 class="text-2xl xl:text-[26px] 2xl:text-[28px] font-extrabold tracking-tight text-white leading-snug">
+        Disaster Relief &amp;<br />
+        Nearby Services Administration
+      </h2>
+
+      <!-- Short golden horizontal accent line (#FFC107) -->
+      <div class="w-16 h-1 bg-[#FFC107] rounded-full"></div>
+
+      <!-- Reference Description -->
+      <p class="text-sm xl:text-[15px] 2xl:text-base text-blue-100/90 font-normal leading-relaxed">
+        Admin panel for the ARAN &mdash; a community disaster relief and nearby services platform to coordinate resources, respond to requests, and support people during emergencies.
+      </p>
+
+      <!-- Three Equal-Width Column Feature Indicators (Horizontal Row on Desktop) -->
+      <div class="grid grid-cols-3 pt-6 xl:pt-8 relative max-w-[420px] 2xl:max-w-[460px]">
+        <!-- Feature 1: Manage Resources -->
+        <div class="flex flex-col items-center text-center px-1">
+          <div class="w-12 h-12 xl:w-14 xl:h-14 rounded-2xl bg-[#006EDC]/30 border border-[#38BDF8]/40 flex items-center justify-center text-white mb-2.5 shadow-sm">
+            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <span class="text-xs xl:text-sm font-semibold text-white leading-tight">
+            Manage Resources
+          </span>
+        </div>
+
+        <!-- Vertical separator 1 -->
+        <div class="absolute left-1/3 top-6 bottom-2 w-px bg-white/20 -translate-x-1/2"></div>
+
+        <!-- Feature 2: Handle Requests -->
+        <div class="flex flex-col items-center text-center px-1">
+          <div class="w-12 h-12 xl:w-14 xl:h-14 rounded-2xl bg-[#006EDC]/30 border border-[#38BDF8]/40 flex items-center justify-center text-white mb-2.5 shadow-sm">
+            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+          <span class="text-xs xl:text-sm font-semibold text-white leading-tight">
+            Handle Requests
+          </span>
+        </div>
+
+        <!-- Vertical separator 2 -->
+        <div class="absolute left-2/3 top-6 bottom-2 w-px bg-white/20 -translate-x-1/2"></div>
+
+        <!-- Feature 3: Monitor Operations -->
+        <div class="flex flex-col items-center text-center px-1">
+          <div class="w-12 h-12 xl:w-14 xl:h-14 rounded-2xl bg-[#006EDC]/30 border border-[#38BDF8]/40 flex items-center justify-center text-white mb-2.5 shadow-sm">
+            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <span class="text-xs xl:text-sm font-semibold text-white leading-tight">
+            Monitor Operations
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean Navy Bottom Area (Asset notice: mountain landscape image required) -->
+    <div class="h-8 relative z-0"></div>
+  </aside>
+
+  <!-- Right Side: Soft Blue Authentication Section (~59-61% desktop viewport) -->
+  <main
+    class="flex-1 min-h-[100dvh] relative overflow-y-auto flex flex-col justify-between p-4 sm:p-8 lg:p-10 xl:p-12 2xl:p-14 antialiased selection:bg-[#38BDF8]/30 z-10"
+    aria-label="Admin Sign-In Portal"
+  >
+    <!-- Background Subtle Diagonal Curved Contour Lines (Low Contrast) -->
+    <div class="absolute inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+      <svg class="w-full h-full" viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none">
+        <path d="M 400 0 C 600 300, 750 600, 1000 800" stroke="#006EDC" stroke-width="1.5" opacity="0.07" />
+        <path d="M 550 0 C 720 320, 850 620, 1000 950" stroke="#006EDC" stroke-width="1.5" opacity="0.06" />
+        <path d="M 700 0 C 840 340, 930 640, 1000 1000" stroke="#006EDC" stroke-width="1.5" opacity="0.05" />
+        <path d="M 250 0 C 480 350, 680 700, 900 1000" stroke="#006EDC" stroke-width="1" opacity="0.04" />
+      </svg>
+    </div>
+
+    <!-- Tablet / Mobile Compact Branding Header (< lg) -->
+    <header class="lg:hidden w-full flex items-center justify-between gap-3 mb-6 relative z-20">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white p-1 flex items-center justify-center shadow-xs border border-slate-200 dark:border-[#354150] shrink-0">
+          <img src="images/olympus-logo.jpg" alt="ARAN Logo" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <span class="block text-lg sm:text-xl font-black text-[#03254D] dark:text-[#EDF0F4] leading-none">
+            ARAN
+          </span>
+          <span class="block text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-[#98A6B6] mt-0.5">
+            Disaster Relief &amp; Nearby Services
+          </span>
+        </div>
+      </div>
+
+      <!-- Environment Indicator Pill (Mobile / Tablet) -->
+      <div
+        class="h-8 sm:h-9 px-3 sm:px-4 rounded-full bg-white/90 dark:bg-[#1C242F]/90 backdrop-blur-md border border-slate-200 dark:border-[#354150] shadow-xs flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-[#EDF0F4] shrink-0"
+      >
+        <svg class="w-3.5 h-3.5 text-[#006EDC] dark:text-[#38BDF8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        <span class="hidden sm:inline">Prototype &bull; </span>Demo Environment
+      </div>
+    </header>
+
+    <!-- Desktop Top Bar: Environment Indicator Pill (Upper-Right) -->
+    <div class="hidden lg:flex w-full justify-end mb-4 xl:mb-6 relative z-20">
+      <div
+        class="h-10 px-5 rounded-full bg-white/85 dark:bg-[#1C242F]/90 backdrop-blur-md border border-white/95 dark:border-[#354150] shadow-[0_2px_12px_rgba(3,37,77,0.06)] inline-flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-[#EDF0F4]"
+      >
+        <svg class="w-4 h-4 text-[#006EDC] dark:text-[#38BDF8] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        <span>Prototype &bull; Demo Environment</span>
+      </div>
+    </div>
+
+    <!-- Centered Sign-In Card Container (70-75% right section, max 740px) -->
+    <div class="w-full flex-1 flex items-center justify-center my-auto py-2 sm:py-4 z-10">
+      <div
+        class="aran-login-card w-full max-w-[560px] sm:max-w-[620px] lg:max-w-[660px] xl:max-w-[720px] 2xl:max-w-[740px] bg-white dark:bg-[#1C242F] rounded-[32px] sm:rounded-[40px] p-8 sm:p-12 lg:p-12 xl:p-14 2xl:p-16 border border-sky-100/90 dark:border-[#2D3949] relative overflow-hidden transition-all duration-200"
+      >
+        <!-- Card Header: Logo (75-85px) + Bold ARAN Wordmark (32-36px) + Heading (30-46px) -->
+        <div class="text-center mb-7 sm:mb-9 relative z-10">
+          <!-- Logo inside rounded white container -->
+          <div class="w-16 h-16 sm:w-20 sm:h-20 xl:w-[84px] xl:h-[84px] mx-auto mb-3 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-xs border border-slate-100 dark:border-[#354150]">
+            <img
+              src="images/olympus-logo.jpg"
+              alt="ARAN Logo"
+              class="w-full h-full object-contain"
+            />
+          </div>
+
+          <!-- Bold ARAN Wordmark -->
+          <span class="block text-2xl sm:text-3xl xl:text-[34px] font-black tracking-wider text-[#03254D] dark:text-[#EDF0F4] leading-tight">
+            ARAN
+          </span>
+
+          <!-- Heading: Sign in to ARAN (No subtitle) -->
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl xl:text-[42px] 2xl:text-[44px] font-extrabold text-[#03254D] dark:text-[#EDF0F4] tracking-tight mt-2 mb-0">
+            Sign in to ARAN
+          </h1>
+        </div>
+
+        <!-- Accessible Status / Feedback Banner -->
+        @if (feedbackMessage) {
+          <div
+            id="form-feedback"
+            role="status"
+            aria-live="polite"
+            class="mb-6 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-300 text-xs sm:text-sm font-semibold flex items-center gap-3 relative z-10"
+          >
+            <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>{{ feedbackMessage }}</span>
+          </div>
+        }
+
+        <!-- Sign-In Form with Spacious Layout -->
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="space-y-5 sm:space-y-6 relative z-10">
+          <!-- Admin Email Input Section -->
+          <div>
+            <label for="email" class="flex items-center gap-2 text-sm sm:text-base font-bold text-[#03254D] dark:text-[#EDF0F4] mb-2">
+              <svg class="w-4 h-4 text-[#006EDC] dark:text-[#38BDF8] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span>Username or email</span>
+            </label>
+            <div class="relative h-[54px] sm:h-[58px] w-full">
+              <!-- Leading Mail Icon inside input -->
+              <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 dark:text-[#98A6B6]">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </div>
+
+              <!-- Input -->
+              <input
+                id="email"
+                type="text"
+                formControlName="email"
+                autocomplete="username"
+                placeholder="Enter your username or email"
+                aria-required="true"
+                [attr.aria-invalid]="isFieldInvalid('email')"
+                [attr.aria-describedby]="getErrorId('email')"
+                class="aran-input h-full w-full pl-12 pr-4 rounded-xl sm:rounded-2xl border text-sm sm:text-base font-medium placeholder:text-slate-400 dark:placeholder:text-[#6E7E91] focus:outline-none"
+              />
+            </div>
+
+            <!-- Accessible Error Messages -->
+            @if (hasRequiredError('email')) {
+              <p id="email-required-error" role="alert" class="mt-2 text-xs sm:text-sm font-semibold text-red-600 dark:text-red-400">
+                Username or email is required.
+              </p>
+            } @else if (hasEmailFormatError()) {
+              <p id="email-format-error" role="alert" class="mt-2 text-xs sm:text-sm font-semibold text-red-600 dark:text-red-400">
+                Please enter a valid username or email.
+              </p>
+            }
+          </div>
+
+          <!-- Password Input Section -->
+          <div>
+            <label for="password" class="flex items-center gap-2 text-sm sm:text-base font-bold text-[#03254D] dark:text-[#EDF0F4] mb-2">
+              <svg class="w-4 h-4 text-[#006EDC] dark:text-[#38BDF8] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <span>Password</span>
+            </label>
+            <div class="relative h-[54px] sm:h-[58px] w-full">
+              <!-- Leading Lock Icon inside input -->
+              <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 dark:text-[#98A6B6]">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </div>
+
+              <!-- Input -->
+              <input
+                id="password"
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                aria-required="true"
+                [attr.aria-invalid]="isFieldInvalid('password')"
+                [attr.aria-describedby]="getErrorId('password')"
+                class="aran-input h-full w-full pl-12 pr-12 rounded-xl sm:rounded-2xl border text-sm sm:text-base font-medium placeholder:text-slate-400 dark:placeholder:text-[#6E7E91] focus:outline-none"
+              />
+
+              <!-- Trailing Eye Toggle Button -->
+              <button
+                type="button"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                class="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 absolute right-2 top-1/2 -translate-y-1/2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#006EDC] cursor-pointer transition-colors"
+              >
+                @if (showPassword) {
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                  </svg>
+                } @else {
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                }
+              </button>
+            </div>
+
+            <!-- Accessible Error Messages -->
+            @if (hasRequiredError('password')) {
+              <p id="password-required-error" role="alert" class="mt-2 text-xs sm:text-sm font-semibold text-red-600 dark:text-red-400">
+                Password is required.
+              </p>
+            }
+          </div>
+
+          <!-- Sign In Button: Blue-to-Dark-Navy Vertical Gradient (58-64px height, ~14px corners) -->
+          <div class="pt-2">
+            <button
+              type="submit"
+              [disabled]="signingIn"
+              class="aran-btn-primary h-[58px] sm:h-[62px] w-full rounded-[14px] font-bold text-white text-base sm:text-lg focus:outline-none focus:ring-2 focus:ring-[#006EDC] focus:ring-offset-2 cursor-pointer flex items-center justify-center gap-2.5"
+            >
+              <!-- White Sign-in Icon -->
+              <svg class="w-5 h-5 text-white shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+              </svg>
+              <span>Sign In</span>
+            </button>
+          </div>
+
+          <!-- Card Footer: Centered Lock Icon + Authorized administrators only -->
+          <div class="flex items-center justify-center gap-2 pt-2 text-xs sm:text-sm text-slate-500 dark:text-[#98A6B6] font-medium">
+            <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span>Authorized administrators only</span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>

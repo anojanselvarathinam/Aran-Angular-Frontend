@@ -1,0 +1,616 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+  @if (!isDetailView()) {
+    <!-- Page Header -->
+    <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+          <!-- Users Icon -->
+          <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4]">
+              Service Providers
+            </h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+              Database data
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#B5C0CD] mt-0.5">
+            Verify provider registrations, documents and service eligibility.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Summary KPI Cards (Derived from demo records) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
+      <!-- Card 1: Total Providers -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Providers</span>
+          <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight">
+            {{ totalRegisteredProviders() }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Card 2: Verification Queue -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Verification Queue</span>
+          <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight">
+            {{ loadState() === 'ready' ? queueCount() : '—' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Card 3: Verified -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Verified</span>
+          <span class="block text-2xl font-black text-emerald-700 dark:text-[#96C1A8] tracking-tight">
+            {{ totalVerifiedProviders() }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Card 4: Re-Verification -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Re-Verification</span>
+          <span class="block text-2xl font-black text-amber-700 dark:text-[#E5B567] tracking-tight">
+            —
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Strip: Status Tabs & Search/Category Filters -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 relative z-10 space-y-4">
+      <!-- Queue & Status Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#354150] pb-3">
+        <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Filter providers by registration queue">
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTabFilter() === 'all'"
+            (click)="selectTab('all')"
+            class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+            [ngClass]="{
+              'bg-[#1976d2] text-white shadow-xs': activeTabFilter() === 'all',
+              'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 'all'
+            }"
+          >
+            All ({{ loadState() === 'ready' ? totalProvidersCount() : '—' }})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTabFilter() === 'queue'"
+            (click)="selectTab('queue')"
+            class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+            [ngClass]="{
+              'bg-[#1976d2] text-white shadow-xs': activeTabFilter() === 'queue',
+              'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 'queue'
+            }"
+          >
+            Verification Queue ({{ loadState() === 'ready' ? queueCount() : '—' }})
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTabFilter() === 'verified'"
+            (click)="selectTab('verified')"
+            class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+            [ngClass]="{
+              'bg-[#1976d2] text-white shadow-xs': activeTabFilter() === 'verified',
+              'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 'verified'
+            }"
+          >
+            Verified Providers (—)
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTabFilter() === 're-verification'"
+            (click)="selectTab('re-verification')"
+            class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+            [ngClass]="{
+              'bg-[#1976d2] text-white shadow-xs': activeTabFilter() === 're-verification',
+              'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 're-verification'
+            }"
+          >
+            Re-Verification (—)
+          </button>
+        </nav>
+
+        <!-- Category Filter Dropdown -->
+        <div class="flex items-center gap-2">
+          <label for="category-filter" class="text-xs font-bold text-slate-500 dark:text-[#B5C0CD] whitespace-nowrap">
+            Category:
+          </label>
+          <select
+            id="category-filter"
+            (change)="onCategorySelect($event)"
+            class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#354150] text-xs font-semibold text-slate-700 dark:text-[#EDF0F4] bg-white dark:bg-[#232D39] focus:outline-none focus:ring-2 focus:ring-[#1976d2] cursor-pointer"
+          >
+            <option value="all">All Categories</option>
+            <option value="Plumbing">Plumbing</option>
+            <option value="Electrical">Electrical</option>
+            <option value="AC Servicing">AC Servicing</option>
+            <option value="Carpentry">Carpentry</option>
+            <option value="Locksmith">Locksmith</option>
+            <option value="Vehicle Repair">Vehicle Repair</option>
+          </select>
+        </div>
+      </div>
+
+        <!-- Search input & Toolbar Actions -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div class="relative flex-1">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              type="search"
+              [value]="searchQuery()"
+              (input)="onSearch($event)"
+              placeholder="Filter by provider name, ID (e.g. SP-2031), or declared area..."
+              class="w-full pl-10 pr-9 py-2 rounded-xl border border-slate-200 dark:border-[#354150] text-xs sm:text-sm text-slate-800 dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] bg-slate-50/50 dark:bg-[#232D39]"
+              aria-label="Filter providers list"
+            />
+            @if (searchQuery()) {
+              <button
+                type="button"
+                (click)="searchQuery.set(''); currentPage.set(1)"
+                class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label="Clear search"
+              >
+                ✕
+              </button>
+            }
+          </div>
+
+          @if (hasActiveFilters()) {
+            <button
+              type="button"
+              (click)="clearFilters()"
+              class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-[#A8B5C5] hover:text-[#1976d2] dark:hover:text-[#88AFD6] border border-slate-200 dark:border-[#354150] hover:bg-slate-50 dark:hover:bg-[#232D39] shrink-0 transition"
+            >
+              Reset Filters
+            </button>
+          }
+        </div>
+
+        <!-- Matching Count Indicator -->
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B5C5] pt-0.5">
+          <div>
+            Showing <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ loadState() === 'ready' ? visibleRangeStart() + '–' + visibleRangeEnd() : '—' }}</span> of <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ loadState() === 'ready' ? sortedProviders().length : '—' }}</span> applications
+            @if (sortedProviders().length !== totalProvidersCount()) {
+              <span>(filtered from {{ totalProvidersCount() }})</span>
+            }
+          </div>
+        </div>
+
+      <!-- Providers Table Container (Full Width) -->
+      <div class="overflow-x-auto rounded-xl border border-slate-100 dark:border-[#354150]">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[620px]">
+          <thead>
+            <tr class="bg-sky-50/70 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-700 dark:text-[#B5C0CD] font-bold text-xs">
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('id')" class="flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Provider ID</span>
+                  @if (sortColumn() === 'id') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'name' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('name')" class="flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Name</span>
+                  @if (sortColumn() === 'name') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'category' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('category')" class="flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Service Type</span>
+                  @if (sortColumn() === 'category') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'submittedOn' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('submittedOn')" class="flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Submitted</span>
+                  @if (sortColumn() === 'submittedOn') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4 text-center" [attr.aria-sort]="sortColumn() === 'status' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort('status')" class="inline-flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-[#EDF0F4] hover:text-[#1976d2] dark:hover:text-[#88AFD6] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer">
+                  <span>Status</span>
+                  @if (sortColumn() === 'status') {
+                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
+                  }
+                </button>
+              </th>
+              <th scope="col" class="py-3 px-4 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
+            @for (p of paginatedProviders(); track p.id) {
+              <tr
+                class="transition-colors hover:bg-slate-50/80 dark:hover:bg-[#232D39]/60"
+                [ngClass]="{
+                  'bg-sky-50/80 dark:bg-[#2B3745] selected-row border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6]': selectedProviderId() === p.id
+                }"
+              >
+                <!-- Provider ID -->
+                <td class="py-3.5 px-4 font-black text-[#0a192f] dark:text-[#EDF0F4]">
+                  {{ p.id }}
+                </td>
+
+                <!-- Name & Area -->
+                <td class="py-3.5 px-4">
+                  <div class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ p.name }}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-[#B5C0CD] font-medium truncate max-w-xs">{{ p.declaredArea }}</div>
+                </td>
+
+                <!-- Service Type -->
+                <td class="py-3.5 px-4 font-semibold text-slate-700 dark:text-[#EDF0F4]">
+                  {{ p.category }}
+                </td>
+
+                <!-- Submitted -->
+                <td class="py-3.5 px-4 text-slate-500 dark:text-[#B5C0CD] font-medium">
+                  {{ p.submittedOn }}
+                </td>
+
+                <!-- Status Pill -->
+                <td class="py-3.5 px-4 text-center">
+                  <span
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
+                    [ngClass]="{
+                      'bg-sky-50 text-[#1976d2] border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40': p.status === 'Under Review',
+                      'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40': p.status === 'Documents Pending',
+                      'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': p.status === 'Verified',
+                      'bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-[#E5B567] dark:border-orange-800/40': p.status === 'Re-Verification'
+                    }"
+                  >
+                    {{ p.status }}
+                  </span>
+                </td>
+
+                <!-- Action Button -->
+                <td class="py-3.5 px-4 text-center">
+                  <button
+                    type="button"
+                    [attr.data-testid]="'view-details-' + p.id"
+                    (click)="openDetails(p.id, $event.currentTarget)"
+                    class="admin-view-details-btn"
+                    [attr.aria-label]="'View details for ' + p.name"
+                  >
+                    <span>View Details</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="py-10 px-4 text-center">
+                  <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+                    <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        @if (hasActiveFilters()) {
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        } @else {
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        }
+                      </svg>
+                    </div>
+                    <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                      {{ loadState() === 'loading' ? 'Loading applications' : loadState() === 'error' ? 'Provider applications unavailable' : activeTabFilter() === 'verified' || activeTabFilter() === 're-verification' ? 'Provider records unavailable' : hasActiveFilters() ? 'No providers match the selected criteria' : 'No providers in this queue' }}
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+                      {{ loadState() === 'loading' ? 'Please wait.' : loadState() === 'error' ? 'Unable to load provider applications.' : activeTabFilter() === 'verified' || activeTabFilter() === 're-verification' ? 'This view is not connected to provider records.' : hasActiveFilters() ? 'No service providers match your active search or filter criteria. Try adjusting your query or clearing filters.' : 'There are currently no service providers listed in this tab.' }}
+                    </p>
+                    @if (hasActiveFilters()) {
+                      <button
+                        type="button"
+                        (click)="clearFilters()"
+                        class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
+                      >
+                        Clear Filters
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer -->
+      @if (totalPages() > 1) {
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-[#354150] text-xs">
+          <div class="flex items-center gap-2">
+            <label for="provider-page-size" class="text-slate-500 dark:text-[#A8B5C5] font-medium">Rows per page:</label>
+            <select
+              id="provider-page-size"
+              [value]="pageSize()"
+              (change)="onPageSizeChange($event)"
+              class="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] text-xs focus:outline-none focus:ring-2 focus:ring-[#1976d2]"
+            >
+              <option [value]="10">10</option>
+              <option [value]="25">25</option>
+              <option [value]="50">50</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-slate-500 dark:text-[#A8B5C5] font-medium">
+              Page {{ currentPage() }} of {{ totalPages() }}
+            </span>
+            <div class="inline-flex items-center gap-1">
+              <button
+                type="button"
+                (click)="prevPage()"
+                [disabled]="currentPage() === 1"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#2B3745] transition cursor-pointer"
+                aria-label="Previous page"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                (click)="nextPage()"
+                [disabled]="currentPage() === totalPages()"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#2B3745] transition cursor-pointer"
+                aria-label="Next page"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (selectedProvider(); as provider) {
+    <!-- Full-Page Provider Verification Details Workspace -->
+    <div class="space-y-4 relative z-10">
+      <!-- Level 1: Navigation Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <!-- Back Navigation Link -->
+        <button
+          type="button"
+          (click)="backToList()"
+          data-testid="back-to-list-btn"
+          class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+          aria-label="Back to Providers"
+        >
+          <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>Back to Providers</span>
+        </button>
+
+        <!-- Record Position & Compact Prev/Next Control -->
+        <div class="flex items-center gap-3">
+          <span
+            class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
+            data-testid="record-counter"
+            [attr.aria-label]="'Record ' + (currentRecordIndex() + 1) + ' of ' + filteredProviders().length"
+          >
+            {{ currentRecordIndex() + 1 }} / {{ filteredProviders().length }}
+          </span>
+          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+            <button
+              type="button"
+              (click)="selectPrevious()"
+              [disabled]="!canNavigatePrevious()"
+              class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+              aria-label="Previous record"
+              title="Previous record"
+              data-testid="prev-record-btn"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              (click)="selectNext()"
+              [disabled]="!canNavigateNext()"
+              class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+              aria-label="Next record"
+              title="Next record"
+              data-testid="next-record-btn"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level 2: Record Heading Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 id="evidence-review-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+              Evidence Review &ndash; <span data-testid="detail-provider-id">{{ provider.id }}</span> ({{ provider.name }})
+            </h1>
+            <span
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-bold"
+              [ngClass]="{
+                'bg-sky-50 text-[#1976d2] border border-sky-200 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border-sky-800/40': provider.status === 'Under Review',
+                'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40': provider.status === 'Documents Pending',
+                'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': provider.status === 'Verified',
+                'bg-orange-50 text-orange-800 border border-orange-200 dark:bg-orange-950/60 dark:text-[#E5B567] dark:border-orange-800/40': provider.status === 'Re-Verification'
+              }"
+              data-testid="detail-provider-status"
+            >
+              {{ provider.status }}
+            </span>
+          </div>
+          <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+            Provider Verification Details &bull; Inspect submitted identity verification documents, trade certifications, and work samples.
+          </p>
+        </div>
+      </div>
+
+      <!-- Main Full-Width Details Content -->
+      <section
+        class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4"
+        aria-labelledby="evidence-review-heading"
+      >
+        <!-- Evidence Checks Cards Grid & Provider Details -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- 4 Evidence Items Cards -->
+          <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            @for (check of provider.evidenceChecks; track check.id) {
+              <div class="p-4 rounded-xl border border-sky-100/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] flex flex-col justify-between space-y-3">
+                <!-- Visual Mock Document / Icon Thumbnail -->
+                <div class="w-full h-20 rounded-lg bg-sky-50/80 dark:bg-[#1C242F] border border-sky-100 dark:border-[#354150] flex flex-col items-center justify-center p-2 text-center">
+                  @if ((check.id === 'nic-front' && frontUrl()) || (check.id === 'nic-back' && backUrl())) {
+                    <a [href]="check.id === 'nic-front' ? frontUrl() : backUrl()" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Open ' + check.name + ' at full size'" class="w-full h-full"><img [src]="check.id === 'nic-front' ? frontUrl() : backUrl()" [alt]="check.name" class="w-full h-full object-contain" /></a>
+                  } @else if (check.id === 'nic-front' || check.id === 'nic-back') {
+                    <svg class="w-6 h-6 text-sky-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
+                    </svg>
+                  } @else if (check.id === 'service-cert') {
+                    <svg class="w-6 h-6 text-amber-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                    </svg>
+                  } @else {
+                    <svg class="w-6 h-6 text-blue-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  }
+                  <span class="text-[15px] font-bold text-slate-500 dark:text-[#88AFD6] uppercase tracking-tight">Doc Preview</span>
+                </div>
+
+                <!-- Check Name & Status -->
+                <div>
+                  <span class="block text-[15px] font-bold text-[#0a192f] dark:text-[#EDF0F4] truncate">{{ check.name }}</span>
+                  <span
+                    class="inline-flex items-center gap-1 mt-1 text-[15px] font-semibold"
+                    [ngClass]="{
+                      'text-emerald-700 dark:text-[#96C1A8]': check.status === 'Complete',
+                      'text-sky-700 dark:text-[#88AFD6]': check.status === 'Under Review',
+                      'text-amber-700 dark:text-[#E5B567]': check.status === 'Action Needed'
+                    }"
+                  >
+                    @if (check.status === 'Complete') {
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    } @else if (check.status === 'Under Review') {
+                      <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                    } @else {
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    }
+                    <span>{{ check.id === 'nic-front' || check.id === 'nic-back' ? (identity()?.status ?? 'Unavailable') : check.status }}</span>
+                  </span>
+                  <p class="text-[15px] text-slate-500 dark:text-[#B5C0CD] mt-0.5 leading-relaxed">
+                    {{ check.id === 'nic-front' || check.id === 'nic-back' ? identityMessage() : check.details }}
+                  </p>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Right: Declared Area, Availability & Actions -->
+          <div class="lg:col-span-4 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] p-4 space-y-4">
+            <div class="space-y-2 text-[15px]">
+              <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Service Type:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.category }}</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Submitted On:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.submittedOn }}</span>
+              </div>
+              <div class="py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Declared Service Area:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.declaredArea }}</span>
+              </div>
+              <div class="py-1">
+                <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Account Status:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ accountStatuses()[provider.id] || '—' }}</span>
+              </div>
+            </div>
+
+            <!-- Disabled Actions Matching Mockup (Approve & Request Update) -->
+            <div class="pt-2 space-y-2">
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  [disabled]="busy() || !frontUrl() || !backUrl() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')"
+                  [attr.aria-disabled]="busy() || !frontUrl() || !backUrl() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')"
+                  (click)="approve(provider)"
+                  [class.opacity-60]="busy() || !frontUrl() || !backUrl() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')"
+                  [class.cursor-not-allowed]="busy() || !frontUrl() || !backUrl() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[15px] font-bold bg-emerald-600 text-white shadow-xs focus:outline-none"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>{{ identity()?.status === 'Approved' ? 'Approve Role' : 'Approve Identity' }}</span>
+                </button>
+
+                <button type="button" [disabled]="busy() || !reviewReason().trim() || (identity()?.status !== 'Submitted' && identity()?.status !== 'Approved')" (click)="review(provider, 'identity/correction')"
+                  class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl text-[15px] font-bold border border-sky-300 dark:border-[#354150] text-sky-700 dark:text-[#88AFD6] bg-white dark:bg-[#1C242F] shadow-xs focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed">
+                  Request Update
+                </button>
+              </div>
+
+              <label for="review-reason" class="block text-[15px] font-medium text-slate-500 dark:text-[#B5C0CD]">Reason for rejection or update</label>
+              <textarea id="review-reason" maxlength="1000" [value]="reviewReason()" (input)="reviewReason.set($any($event.target).value)" class="w-full rounded-xl border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] p-2 text-[15px] text-[#0a192f] dark:text-[#EDF0F4]"></textarea>
+              <div class="flex gap-2">
+                <button type="button" [disabled]="busy() || !reviewReason().trim() || identity()?.status !== 'Submitted'" (click)="review(provider, 'identity/reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Identity</button>
+                <button type="button" [disabled]="busy() || !reviewReason().trim()" (click)="review(provider, 'reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Application</button>
+              </div>
+
+              <!-- Explanatory note -->
+              <p class="text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium leading-relaxed">
+                {{ identityMessage() }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+</div>

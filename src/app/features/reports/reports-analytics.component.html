@@ -1,0 +1,597 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+
+  <!-- Page Header -->
+  <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+        <!-- Chart / Analytics Icon -->
+        <svg class="w-5 h-5 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f]">
+            Reports &amp; Analytics
+          </h1>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
+            Demo data · Read-only preview
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
+          NearFix commercial commission analytics and RescueLink LK humanitarian coordination activity summaries.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Controls: Tab Switcher & Date-Range Filter -->
+  <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 sm:p-5 relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <!-- Platform Tabs -->
+    <div class="flex items-center p-1 bg-slate-100 rounded-xl max-w-fit">
+      <button
+        type="button"
+        data-testid="tab-nearfix"
+        (click)="setTab('nearfix')"
+        class="px-4 py-2 text-xs sm:text-sm font-bold rounded-lg flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
+        [ngClass]="activeTab() === 'nearfix' ? 'bg-white text-[#1976d2] shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+      >
+        <span class="w-2 h-2 rounded-full" [ngClass]="activeTab() === 'nearfix' ? 'bg-[#1976d2]' : 'bg-slate-400'"></span>
+        <span>NearFix Commercial</span>
+      </button>
+
+      <button
+        type="button"
+        data-testid="tab-rescuelink"
+        (click)="setTab('rescuelink')"
+        class="px-4 py-2 text-xs sm:text-sm font-bold rounded-lg flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
+        [ngClass]="activeTab() === 'rescuelink' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+      >
+        <span class="w-2 h-2 rounded-full" [ngClass]="activeTab() === 'rescuelink' ? 'bg-emerald-600' : 'bg-slate-400'"></span>
+        <span>RescueLink LK Humanitarian</span>
+      </button>
+    </div>
+
+    <!-- Date Range Selector -->
+    <div class="flex items-center gap-2.5 self-start md:self-auto">
+      <label for="date-range-select" class="text-xs font-semibold text-slate-600 whitespace-nowrap">
+        Reporting Period:
+      </label>
+      <select
+        id="date-range-select"
+        data-testid="date-range-select"
+        [value]="selectedDateRange()"
+        (change)="setDateRange($event)"
+        class="px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition"
+      >
+        <option value="all">All Available Records</option>
+        <option value="this-month">This Month (Nov 2026)</option>
+        <option value="last-month">Last Month (Oct 2026)</option>
+        <option value="last-7-days">Last 7 Days (Nov 15 - 21)</option>
+      </select>
+      <button
+        *ngIf="selectedDateRange() !== 'all'"
+        type="button"
+        (click)="resetDateRange()"
+        class="text-xs font-semibold text-[#1976d2] hover:underline"
+        title="Reset date filter"
+      >
+        Reset
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 1: NEARFIX COMMERCIAL REPORTS -->
+  <div *ngIf="activeTab() === 'nearfix'" class="space-y-6">
+    <!-- Commission Model Notice Banner -->
+    <div class="p-4 bg-sky-50/70 dark:bg-[#1C242F] border border-sky-100 dark:border-[#1976D2]/35 rounded-2xl flex items-start gap-3 text-xs text-slate-700 dark:text-[#B5C0CD] admin-callout-info">
+      <div class="w-7 h-7 rounded-lg bg-sky-100 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] flex items-center justify-center shrink-0 mt-0.5">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="space-y-1">
+        <p class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+          6 November 2026 Commission-Only Revenue Model
+        </p>
+        <p class="text-slate-600 dark:text-[#B5C0CD] leading-relaxed">
+          Platform revenue is recognized solely from progressive commissions earned on eligible labor (10% on the first LKR 10,000, 15% on the next LKR 40,000, and 20% on labor exceeding LKR 50,000). Separately itemized materials are strictly excluded. Unpaid booking values and pending commissions are not classified as realized platform revenue.
+        </p>
+      </div>
+    </div>
+
+    <!-- 4 Primary Commercial KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+      <!-- Card 1: Completed & Paid Jobs -->
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Paid Completed Jobs</span>
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-paid-completed-jobs">
+            {{ paidCompletedJobsCount() }}
+          </span>
+          <span class="text-[11px] text-slate-400 font-medium">of {{ completedJobsCount() }} completed jobs</span>
+        </div>
+      </div>
+
+      <!-- Card 2: Commission Collected -->
+      <div class="bg-white rounded-2xl border border-emerald-100 shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Commission Collected</span>
+          <span class="block text-2xl font-black text-emerald-700 tracking-tight" data-testid="kpi-commission-collected">
+            LKR {{ commissionCollectedTotal() | number }}
+          </span>
+          <span class="text-[11px] text-emerald-600 font-medium">Realized settled revenue</span>
+        </div>
+      </div>
+
+      <!-- Card 3: Commission Due (Pending Settlement) -->
+      <div class="bg-white rounded-2xl border border-amber-100 shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Commission Due</span>
+          <span class="block text-2xl font-black text-amber-700 tracking-tight" data-testid="kpi-commission-due">
+            LKR {{ commissionDueTotal() | number }}
+          </span>
+          <span class="text-[11px] text-slate-400 font-medium">Total earned on eligible jobs</span>
+        </div>
+      </div>
+
+      <!-- Card 4: Itemized Materials (Zero Commission) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Itemized Materials</span>
+          <span class="block text-2xl font-black text-slate-800 tracking-tight" data-testid="kpi-materials-excluded">
+            LKR {{ itemizedMaterialsTotal() | number }}
+          </span>
+          <span class="text-[11px] text-slate-500 font-semibold">Strictly 0% commission</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secondary Commercial Row: Disputed Jobs, Total Labor, Adjustments -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4">
+        <span class="block text-xs font-medium text-slate-500">Outstanding / Disputed Jobs</span>
+        <span class="block text-xl font-extrabold text-[#0a192f] mt-1" data-testid="kpi-outstanding-jobs">
+          {{ outstandingOrDisputedCount() }}
+        </span>
+        <span class="text-[11px] text-slate-400">In-progress or dispute hold</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4">
+        <span class="block text-xs font-medium text-slate-500">Eligible Labor Amount (Completed &amp; Paid)</span>
+        <span class="block text-xl font-extrabold text-[#0a192f] mt-1" data-testid="kpi-eligible-labor">
+          LKR {{ eligibleLaborTotal() | number }}
+        </span>
+        <span class="text-[11px] text-slate-400">Base subject to progressive tiers</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4">
+        <span class="block text-xs font-medium text-slate-500">Commission Reversed / Adjusted</span>
+        <span class="block text-xl font-extrabold text-rose-700 mt-1" data-testid="kpi-commission-adjusted">
+          LKR {{ commissionAdjustedTotal() | number }}
+        </span>
+        <span class="text-[11px] text-slate-400">Warranty disputes or fee waivers</span>
+      </div>
+    </div>
+
+    <!-- Visual Tier Breakdown Card -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <h3 class="text-base sm:text-lg font-bold text-[#0a192f]">
+          Progressive Labor Commission Tiers &amp; Verified Calculations
+        </h3>
+        <span class="text-sm text-slate-500 font-mono">Commission-Only Structure</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Tier 1 -->
+        <div class="p-4 rounded-xl bg-sky-50/50 dark:bg-[#232D39] border border-sky-100 dark:border-[#354150] space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-[#1976d2] dark:text-[#88AFD6]">Tier 1 (Base)</span>
+            <span class="px-2.5 py-0.5 rounded text-[13px] font-bold bg-sky-100 dark:bg-[#1C242F] text-[#1976d2] dark:text-[#88AFD6] border border-transparent dark:border-[#354150]">10%</span>
+          </div>
+          <p class="text-base text-slate-700 dark:text-[#EDF0F4] font-semibold">First LKR 10,000 of labor</p>
+          <p class="text-sm text-slate-500 dark:text-[#98A6B6]">Max contribution: LKR 1,000</p>
+        </div>
+
+        <!-- Tier 2 -->
+        <div class="p-4 rounded-xl bg-sky-50/50 dark:bg-[#232D39] border border-sky-100 dark:border-[#354150] space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-[#1976d2] dark:text-[#88AFD6]">Tier 2 (Mid-Tier)</span>
+            <span class="px-2.5 py-0.5 rounded text-[13px] font-bold bg-sky-100 dark:bg-[#1C242F] text-[#1976d2] dark:text-[#88AFD6] border border-transparent dark:border-[#354150]">15%</span>
+          </div>
+          <p class="text-base text-slate-700 dark:text-[#EDF0F4] font-semibold">Next LKR 40,000 (10,001 - 50,000)</p>
+          <p class="text-sm text-slate-500 dark:text-[#98A6B6]">Max contribution: LKR 6,000</p>
+        </div>
+
+        <!-- Tier 3 -->
+        <div class="p-4 rounded-xl bg-sky-50/50 dark:bg-[#232D39] border border-sky-100 dark:border-[#354150] space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-[#1976d2] dark:text-[#88AFD6]">Tier 3 (Upper)</span>
+            <span class="px-2.5 py-0.5 rounded text-[13px] font-bold bg-sky-100 dark:bg-[#1C242F] text-[#1976d2] dark:text-[#88AFD6] border border-transparent dark:border-[#354150]">20%</span>
+          </div>
+          <p class="text-base text-slate-700 dark:text-[#EDF0F4] font-semibold">Labor exceeding LKR 50,000</p>
+          <p class="text-sm text-slate-500 dark:text-[#98A6B6]">Uncapped marginal rate</p>
+        </div>
+      </div>
+
+      <!-- Worked Examples Pill Bar -->
+      <div class="p-3.5 bg-slate-50 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-[#B5C0CD]">
+        <span class="font-bold text-slate-700 dark:text-[#EDF0F4]">Verified Model Examples:</span>
+        <span class="px-2.5 py-1 rounded bg-white dark:bg-[#1C242F] border border-slate-200 dark:border-[#354150] font-mono dark:text-[#EDF0F4]">
+          LKR 15,000 labor &rarr; LKR 1,750 commission
+        </span>
+        <span class="px-2.5 py-1 rounded bg-white dark:bg-[#1C242F] border border-slate-200 dark:border-[#354150] font-mono dark:text-[#EDF0F4]">
+          LKR 50,000 labor &rarr; LKR 7,000 commission
+        </span>
+        <span class="px-2.5 py-1 rounded bg-white dark:bg-[#1C242F] border border-slate-200 dark:border-[#354150] font-mono dark:text-[#EDF0F4]">
+          LKR 70,000 labor &rarr; LKR 11,000 commission
+        </span>
+      </div>
+    </div>
+
+    <!-- Commercial Bookings Table -->
+    <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#0a192f]">Commercial Service Bookings Audit Log</h2>
+          <p class="text-sm text-slate-500 mt-0.5">
+            Individual booking breakdown showing labor eligibility, separate materials, and settlement status.
+          </p>
+        </div>
+        <span class="text-sm font-bold text-slate-500">
+          {{ filteredCommercialBookings().length }} records
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse" data-testid="commercial-table">
+          <thead>
+            <tr class="bg-slate-50/75 border-b border-slate-100 text-[13px] font-bold uppercase tracking-wider text-slate-500">
+              <th scope="col" class="py-3 px-4">Booking ID</th>
+              <th scope="col" class="py-3 px-4">Service</th>
+              <th scope="col" class="py-3 px-4">Date</th>
+              <th scope="col" class="py-3 px-4 text-right">Labor (LKR)</th>
+              <th scope="col" class="py-3 px-4 text-right">Materials (LKR)</th>
+              <th scope="col" class="py-3 px-4">Job Status</th>
+              <th scope="col" class="py-3 px-4">Payment</th>
+              <th scope="col" class="py-3 px-4 text-right">Commission</th>
+              <th scope="col" class="py-3 px-4">Settlement</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-sm">
+            <tr *ngFor="let item of filteredCommercialBookings()" class="hover:bg-slate-50/50 transition">
+              <!-- Booking ID -->
+              <td class="py-3.5 px-4 font-mono font-bold text-[#1976d2] whitespace-nowrap">
+                {{ item.id }}
+              </td>
+
+              <!-- Service -->
+              <td class="py-3.5 px-4 font-medium text-slate-800 whitespace-nowrap">
+                {{ item.serviceName }}
+              </td>
+
+              <!-- Date -->
+              <td class="py-3.5 px-4 text-slate-500 whitespace-nowrap">
+                {{ item.date }}
+              </td>
+
+              <!-- Labor Amount -->
+              <td class="py-3.5 px-4 text-right font-semibold text-slate-900 whitespace-nowrap">
+                {{ item.laborAmount | number }}
+              </td>
+
+              <!-- Materials Amount -->
+              <td class="py-3.5 px-4 text-right text-slate-500 whitespace-nowrap">
+                <span>{{ item.materialsAmount | number }}</span>
+                <span class="block text-xs text-slate-400 font-mono">0% fee</span>
+              </td>
+
+              <!-- Job Status -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span
+                  class="inline-flex items-center px-2.5 py-0.5 rounded text-[13px] font-semibold"
+                  [ngClass]="{
+                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.jobStatus === 'Completed',
+                    'bg-amber-50 text-amber-700 border border-amber-200': item.jobStatus === 'In Progress',
+                    'bg-slate-100 text-slate-600': item.jobStatus === 'Cancelled'
+                  }"
+                >
+                  {{ item.jobStatus }}
+                </span>
+              </td>
+
+              <!-- Payment Status -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span
+                  class="inline-flex items-center px-2.5 py-0.5 rounded text-[13px] font-semibold"
+                  [ngClass]="{
+                    'bg-emerald-50 text-emerald-700': item.paymentStatus === 'Paid',
+                    'bg-amber-50 text-amber-700': item.paymentStatus === 'Payment Held',
+                    'bg-slate-100 text-slate-600': item.paymentStatus === 'Payment Pending'
+                  }"
+                >
+                  {{ item.paymentStatus }}
+                </span>
+              </td>
+
+              <!-- Commission Due -->
+              <td class="py-3.5 px-4 text-right font-mono font-bold whitespace-nowrap"
+                [ngClass]="item.jobStatus === 'Completed' && item.paymentStatus === 'Paid' ? 'text-slate-900' : 'text-slate-400'">
+                <span *ngIf="item.jobStatus === 'Completed' && item.paymentStatus === 'Paid'">
+                  LKR {{ getCommission(item.laborAmount) | number }}
+                </span>
+                <span *ngIf="item.jobStatus !== 'Completed' || item.paymentStatus !== 'Paid'" class="italic text-[13px]">
+                  Not eligible
+                </span>
+              </td>
+
+              <!-- Settlement Status -->
+              <td class="py-3.5 px-4 whitespace-nowrap">
+                <span
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold"
+                  [ngClass]="{
+                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.commissionSettlementStatus === 'Collected',
+                    'bg-amber-50 text-amber-700 border border-amber-200': item.commissionSettlementStatus === 'Pending Settlement',
+                    'bg-rose-50 text-rose-700 border border-rose-200': item.commissionSettlementStatus === 'Reversed / Adjusted',
+                    'bg-slate-100 text-slate-500': item.commissionSettlementStatus === 'Not Eligible'
+                  }"
+                >
+                  {{ item.commissionSettlementStatus }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="filteredCommercialBookings().length === 0" class="py-10 px-4 text-center" data-testid="empty-commercial">
+        <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+          <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path *ngIf="allCommercialBookings().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <path *ngIf="allCommercialBookings().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+            {{ allCommercialBookings().length === 0 ? 'No commercial bookings available' : 'No commercial bookings found for the selected reporting period' }}
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+            {{ allCommercialBookings().length === 0 ? 'There are currently no commercial booking records to display.' : 'No bookings fall within the active reporting date range. Try expanding or resetting the date range.' }}
+          </p>
+          <button *ngIf="allCommercialBookings().length > 0" type="button" (click)="resetDateRange()"
+            class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
+            Reset Date Range
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: RESCUELINK LK HUMANITARIAN REPORTS -->
+  <div *ngIf="activeTab() === 'rescuelink'" class="space-y-6">
+    <!-- Humanitarian Non-Commercial Notice Banner -->
+    <div class="p-4 bg-emerald-50/70 border border-emerald-100 rounded-2xl flex items-start gap-3 text-xs text-slate-700">
+      <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div class="space-y-1">
+        <p class="font-bold text-emerald-900">
+          Humanitarian Data Safeguards &amp; Non-Commercial Policy
+        </p>
+        <p class="text-slate-600 leading-relaxed">
+          RescueLink LK emergency reports, relief requests, and volunteer deliveries are strictly humanitarian and never contribute to commercial platform revenue. Unsent offline drafts are marked &ldquo;Not sent&rdquo; and excluded from server-received counts. Coordinate-level coordinates and household identities are withheld.
+        </p>
+      </div>
+    </div>
+
+    <!-- 4 Primary Humanitarian KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
+      <!-- Card 1: Server-Received SOS -->
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Server-Received SOS</span>
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-sos-server-received">
+            {{ serverReceivedSosCount() }}
+          </span>
+          <span class="text-[11px] text-slate-400 font-medium">Excludes {{ offlineDraftsCount() }} unsent offline drafts</span>
+        </div>
+      </div>
+
+      <!-- Card 2: Awaiting Triage Review -->
+      <div class="bg-white rounded-2xl border border-amber-100 shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Awaiting Human Triage</span>
+          <span class="block text-2xl font-black text-amber-700 tracking-tight" data-testid="kpi-sos-awaiting-review">
+            {{ sosAwaitingReviewCount() }}
+          </span>
+          <span class="text-[11px] text-amber-600 font-medium">Pending operator validation</span>
+        </div>
+      </div>
+
+      <!-- Card 3: Dispatch Initiated -->
+      <div class="bg-white rounded-2xl border border-blue-100 shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-blue-50 text-[#1976d2] border border-blue-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Dispatch Initiated</span>
+          <span class="block text-2xl font-black text-[#1976d2] tracking-tight" data-testid="kpi-sos-dispatched">
+            {{ sosDispatchInitiatedCount() }}
+          </span>
+          <span class="text-[11px] text-slate-400 font-medium">Distinct from server receipt</span>
+        </div>
+      </div>
+
+      <!-- Card 4: Verified Agency Bulletins -->
+      <div class="bg-white rounded-2xl border border-emerald-100 shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-xs font-semibold text-slate-500">Verified Agency Bulletins</span>
+          <span class="block text-2xl font-black text-emerald-700 tracking-tight" data-testid="kpi-verified-alerts">
+            {{ verifiedAlertsCount() }}
+          </span>
+          <span class="text-[11px] text-emerald-600 font-medium">Official agency confirmations</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secondary Humanitarian Row: Offline Drafts, Community Reports, Delivered Aid, Pending Confirmation -->
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
+        <span class="block text-xs font-medium text-slate-500">Offline SOS Drafts</span>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span class="text-xl font-extrabold text-slate-700" data-testid="kpi-offline-drafts">
+            {{ offlineDraftsCount() }}
+          </span>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            Not sent
+          </span>
+        </div>
+        <span class="text-[11px] text-slate-400">Stored on client device</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
+        <span class="block text-xs font-medium text-slate-500">Community Alert Reports</span>
+        <span class="block text-xl font-extrabold text-slate-700 mt-1" data-testid="kpi-community-alerts">
+          {{ communityAlertsCount() }}
+        </span>
+        <span class="text-[11px] text-slate-400">Awaiting agency verification</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-emerald-100 shadow-xs p-4">
+        <span class="block text-xs font-medium text-slate-500">Confirmed Delivered Aid</span>
+        <span class="block text-xl font-extrabold text-emerald-700 mt-1" data-testid="kpi-confirmed-delivered">
+          {{ confirmedDeliveredCount() }}
+        </span>
+        <span class="text-[11px] text-slate-400">Delivered relief batches</span>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
+        <span class="block text-xs font-medium text-slate-500">Pending Delivery Confirmation</span>
+        <span class="block text-xl font-extrabold text-amber-700 mt-1" data-testid="kpi-pending-deliveries">
+          {{ pendingDeliveriesCount() }}
+        </span>
+        <span class="text-[11px] text-slate-400">Volunteer validation pending</span>
+      </div>
+    </div>
+
+    <!-- 2 Column Humanitarian Tables: SOS Triage Log & Confirmed Aid Log -->
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+      <!-- Left: SOS Log -->
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-[#0a192f]">Server-Received SOS Triage Overview</h3>
+          <span class="text-xs text-slate-500 font-mono">{{ filteredSosRecords().length }} entries</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase">
+                <th class="py-2.5 px-3">Report ID</th>
+                <th class="py-2.5 px-3">District</th>
+                <th class="py-2.5 px-3">Emergency</th>
+                <th class="py-2.5 px-3">Server Status</th>
+                <th class="py-2.5 px-3">Triage</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr *ngFor="let s of filteredSosRecords()" class="hover:bg-slate-50/50">
+                <td class="py-2.5 px-3 font-mono font-bold text-slate-800">{{ s.id }}</td>
+                <td class="py-2.5 px-3 font-medium text-slate-700">{{ s.district }}</td>
+                <td class="py-2.5 px-3 text-slate-600">{{ s.emergencyType }}</td>
+                <td class="py-2.5 px-3">
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-bold"
+                    [ngClass]="s.serverStatus === 'Server Acknowledged' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-700'"
+                  >
+                    {{ s.serverStatus === 'Offline Draft (Not sent)' ? 'Not sent' : 'Acknowledged' }}
+                  </span>
+                </td>
+                <td class="py-2.5 px-3 font-medium text-slate-700">{{ s.reviewStatus }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right: Confirmed Donations & Relief Supplies -->
+      <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-[#0a192f]">Confirmed Relief Supplies &amp; Deliveries</h3>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700">Proposed / Simulated</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase">
+                <th class="py-2.5 px-3">Category</th>
+                <th class="py-2.5 px-3">Item</th>
+                <th class="py-2.5 px-3 text-right">Confirmed Qty</th>
+                <th class="py-2.5 px-3">District</th>
+                <th class="py-2.5 px-3">Delivery</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr *ngFor="let d of filteredDonations()" class="hover:bg-slate-50/50">
+                <td class="py-2.5 px-3 font-medium text-slate-800">{{ d.itemCategory }}</td>
+                <td class="py-2.5 px-3 text-slate-600">{{ d.itemDescription }}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                  {{ d.quantityConfirmed | number }} {{ d.unit }}
+                </td>
+                <td class="py-2.5 px-3 text-slate-600">{{ d.district }}</td>
+                <td class="py-2.5 px-3">
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-bold"
+                    [ngClass]="d.isDelivered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+                  >
+                    {{ d.isDelivered ? 'Delivered Aid' : 'Pending Delivery' }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

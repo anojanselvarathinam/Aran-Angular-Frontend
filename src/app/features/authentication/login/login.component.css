@@ -1,0 +1,84 @@
+/* ARAN Admin Console Sign-In styles - Redesign matching reference */
+
+:host {
+  display: block;
+  min-height: 100dvh;
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* White authentication card with subtle blue-tinted elevation */
+.aran-login-card {
+  box-shadow: 0 20px 60px -15px rgba(2, 110, 220, 0.12),
+              0 8px 24px -6px rgba(3, 37, 77, 0.06);
+}
+
+:host-context(.dark) .aran-login-card {
+  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.5),
+              0 8px 28px -4px rgba(0, 0, 0, 0.35);
+}
+
+/* Custom input styling */
+.aran-input {
+  background-color: #f4f9fe;
+  border-color: #c7e1fa;
+  color: #03254d;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:host-context(.dark) .aran-input {
+  background-color: #151c26;
+  border-color: #354150;
+  color: #edf0f4;
+}
+
+.aran-input:hover:not(:disabled):not([aria-invalid="true"]) {
+  border-color: #7dc1f8;
+}
+
+:host-context(.dark) .aran-input:hover:not(:disabled):not([aria-invalid="true"]) {
+  border-color: #4b5b6f;
+}
+
+.aran-input:focus:not([aria-invalid="true"]) {
+  background-color: #ffffff;
+  border-color: #006edc;
+  box-shadow: 0 0 0 4px rgba(0, 110, 220, 0.15);
+}
+
+:host-context(.dark) .aran-input:focus:not([aria-invalid="true"]) {
+  background-color: #1a222e;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
+}
+
+.aran-input[aria-invalid="true"] {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+:host-context(.dark) .aran-input[aria-invalid="true"] {
+  border-color: #f87171;
+  background-color: #241416;
+}
+
+.aran-input[aria-invalid="true"]:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15);
+}
+
+/* Sign In Button: Blue-to-Dark-Navy vertical gradient matching reference */
+.aran-btn-primary {
+  background: linear-gradient(180deg, #0077e6 0%, #005bb5 60%, #03254d 100%);
+  box-shadow: 0 8px 20px -3px rgba(0, 110, 220, 0.35);
+  transition: all 0.2s ease-in-out;
+}
+
+.aran-btn-primary:hover {
+  background: linear-gradient(180deg, #0585fc 0%, #0066cc 60%, #042d5e 100%);
+  box-shadow: 0 10px 24px -3px rgba(0, 110, 220, 0.45);
+}
+
+.aran-btn-primary:active {
+  transform: scale(0.99);
+}

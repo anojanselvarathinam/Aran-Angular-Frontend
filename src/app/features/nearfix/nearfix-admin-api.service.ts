@@ -191,6 +191,20 @@ export interface CommissionRates {
   effectiveAtUtc: string;
 }
 
+const SERVICE_CATEGORIES_URL = `${API_BASE}/nearfix/service-categories`;
+/** SaveServiceCategoryRequest: Name is required, at most 150 characters (trimmed by the server). */
+export const SERVICE_CATEGORY_NAME_MAX = 150;
+
+/** ServiceCategoryResponse. The backend reports no provider or service counts. */
+export interface AdminServiceCategory {
+  categoryId: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** Complaint statuses, categories and complainant roles the backend accepts as filters. */
 export const COMPLAINT_STATUSES = ['Pending', 'UnderReview', 'Resolved', 'Rejected'] as const;
 export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
@@ -354,6 +368,21 @@ export class NearFixAdminApi {
     return this.http
       .patch<unknown>(`${this.base}/complaints/${id}/${decision}`, { reason: reason.trim(), userResponse: userResponse.trim() })
       .pipe(map(parseComplaint));
+  }
+
+  /** All categories, inactive included (the backend requires the SharedAdmin policy for inactive ones). */
+  serviceCategories(): Observable<AdminServiceCategory[]> {
+    return this.http
+      .get<unknown>(SERVICE_CATEGORIES_URL, { params: new HttpParams().set('includeInactive', true) })
+      .pipe(map((body) => list(body).map(parseServiceCategory)));
+  }
+
+  createServiceCategory(name: string, description: string): Observable<AdminServiceCategory> {
+    return this.http.post<unknown>(SERVICE_CATEGORIES_URL, categoryBody(name, description)).pipe(map(parseServiceCategory));
+  }
+
+  updateServiceCategory(id: string, name: string, description: string): Observable<AdminServiceCategory> {
+    return this.http.put<unknown>(`${SERVICE_CATEGORIES_URL}/${id}`, categoryBody(name, description)).pipe(map(parseServiceCategory));
   }
 
   /** Display name only; the customer's login identifier is never mapped. */
@@ -654,4 +683,19 @@ export function parseComplaint(body: unknown): AdminComplaint {
     relatedJobIssueCategory: optString(r['relatedJobIssueCategory']),
     relatedRatingModerationStatus: optString(r['relatedRatingModerationStatus']),
   };
+}
+export function parseServiceCategory(body: unknown): AdminServiceCategory {
+  const r = record(body);
+  return {
+    categoryId: str(r['categoryId']),
+    name: str(r['name']),
+    description: optString(r['description']),
+    isActive: bool(r['isActive']),
+    createdAt: str(r['createdAt']),
+    updatedAt: str(r['updatedAt']),
+  };
+}
+
+function categoryBody(name: string, description: string): { name: string; description: string | null } {
+  return { name: name.trim(), description: description.trim() || null };
 }

@@ -1,147 +1,199 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ServiceBookingDetailComponent } from './service-booking-detail.component';
 
-describe('ServiceBookingDetailComponent', () => {
-  let component: ServiceBookingDetailComponent;
+const BASE = '/api/admin/nearfix';
+
+// Shapes of AdminBooking / AdminJob as serialised by AdminNearFixReadController.
+function booking(id: string, extra: Record<string, unknown> = {}) {
+  return {
+    bookingId: id, customerUserId: 'cust-1', providerId: 'prov-1', serviceId: 'svc-1', categoryId: 'cat-1',
+    status: 'Accepted', bookingType: 'Advance', createdAtUtc: '2026-12-09T10:00:00Z', preferredAtUtc: '2026-12-10T09:00:00Z',
+    cancelledAtUtc: null, cancelledByUserId: null, reason: null, jobId: null, transportChargeEligible: false,
+    agreedTransportRateLkrPerKm: null, transportRateConsentVersion: null, agreedDistanceKm: null, agreedTransportChargeLkr: null,
+    agreedLabourChargeLkr: null, labourPriceVersionId: null, ...extra,
+  };
+}
+
+function job(id: string, extra: Record<string, unknown> = {}) {
+  return {
+    jobId: id, bookingId: 'b1', customerUserId: 'cust-1', providerId: 'prov-1', categoryId: 'cat-1', status: 'Completed',
+    createdAtUtc: '2026-12-09T11:00:00Z', startedAtUtc: '2026-12-09T12:00:00Z', workCompletedAtUtc: '2026-12-09T14:00:00Z',
+    confirmedAtUtc: '2026-12-09T15:00:00Z', terminatedAtUtc: null, terminatedByUserId: null, arrivalStatus: 'Confirmed',
+    startWorkStatus: 'Approved', completionReviewStatus: null, paymentId: null, paymentStatus: null,
+    labourChargeLkr: null, labourPriceVersionId: null, ...extra,
+  };
+}
+
+const page = (items: unknown[], totalCount = items.length, p = 1) => ({ items, page: p, pageSize: 25, totalCount });
+
+describe('ServiceBookingDetailComponent (live NearFix admin API)', () => {
   let fixture: ComponentFixture<ServiceBookingDetailComponent>;
+  let component: ServiceBookingDetailComponent;
+  let http: HttpTestingController;
+
+  const text = (): string => fixture.nativeElement.textContent as string;
+  const byTestId = (id: string): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+  const expectGet = (path: string): TestRequest => http.expectOne((r) => r.url === `${BASE}/${path}`);
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ServiceBookingDetailComponent],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ServiceBookingDetailComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should create the component', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => http.verify());
+
+  it('shows a loading state with no fictional bookings, then the server records', () => {
+    expect(byTestId('list-loading')).not.toBeNull();
+    expect(text()).not.toContain('NF-7210');
+    const req = expectGet('bookings');
+    expect(req.request.params.get('page')).toBe('1');
+    expect(req.request.params.get('pageSize')).toBe('25');
+    req.flush(page([booking('b1', { status: 'Pending', bookingType: 'SameDay' })]));
+    fixture.detectChanges();
+    const row = byTestId('booking-row-b1')!.textContent!;
+    expect(row).toContain('Pending');
+    expect(row).toContain('Same day');
+    expect(row).toContain('No job');
   });
 
-  it('should render Service Booking – NF-7210 and Demo Data badge', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Service Booking – NF-7210');
-    expect(compiled.textContent).toContain('Demo Data');
-    expect(compiled.textContent).toContain('Booking details, approved itemized quote and job status.');
+  it('sends status, type and date filters to the server and resets to page 1', () => {
+    expectGet('bookings').flush(page([booking('b1')], 60));
+    fixture.detectChanges();
+    expect(byTestId('page-range')?.textContent).toContain('Showing 1–1 of 60 · Page 1 of 3');
+
+    (byTestId('next-page') as HTMLButtonElement).click();
+    expect(expectGet('bookings').request.params.get('page')).toBe('2');
+
+    component.bookings.state.set('loaded');
+    component.bookings.filter('Cancelled');
+    const filtered = expectGet('bookings');
+    expect(filtered.request.params.get('status')).toBe('Cancelled');
+    expect(filtered.request.params.get('page')).toBe('1');
+    filtered.flush(page([]));
+
+    const from = byTestId('from-filter') as HTMLInputElement;
+    from.value = '2026-12-01';
+    from.dispatchEvent(new Event('change'));
+    const dated = expectGet('bookings');
+    expect(dated.request.params.get('fromUtc')).toBe('2026-12-01T00:00:00Z');
+    dated.flush(page([]));
+    fixture.detectChanges();
+    expect(byTestId('list-empty')?.textContent).toContain('No records match these filters');
   });
 
-  it('should render summary strip with Customer, Provider, Service, Booked On, and In Progress status', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Kasun Fernando');
-    expect(compiled.textContent).toContain('Nimal Perera');
-    expect(compiled.textContent).toContain('SP-2031');
-    expect(compiled.textContent).toContain('Plumbing Repair');
-    expect(compiled.textContent).toContain('Today, 10:20 AM');
-    expect(compiled.textContent).toContain('In Progress');
+  it('shows an authorization error and no records when the API rejects the session', () => {
+    expectGet('bookings').flush({}, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+    expect(byTestId('list-error')?.textContent).toContain('not authorized');
+    expect(component.bookings.items()).toEqual([]);
+    expect(byTestId('pagination')).toBeNull();
   });
 
-  it('should render Itemized Quote with labor, materials, total payable, and read-only Approved badge', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Itemized Quote (Customer Approved)');
-    expect(compiled.textContent).toContain('Labor Charge (Eligible)');
-    expect(compiled.textContent).toContain('15,000');
-    expect(compiled.textContent).toContain('Materials / Parts (Excluded)');
-    expect(compiled.textContent).toContain('5,000');
-    expect(compiled.textContent).toContain('Total (Payable)');
-    expect(compiled.textContent).toContain('20,000');
-
-    // Read-only Approved badge
-    const approvedBadge = compiled.querySelector('[aria-label="Quote Approved by Customer"]');
-    expect(approvedBadge).not.toBeNull();
-    expect(approvedBadge?.textContent).toContain('Approved');
+  it('treats a malformed page as an error rather than an empty list', () => {
+    expectGet('bookings').flush({ items: 'nope' });
+    fixture.detectChanges();
+    expect(component.bookings.state()).toBe('error');
+    expect(byTestId('list-empty')).toBeNull();
   });
 
-  it('should render 6-step timeline with 3 completed, 1 ongoing, and 2 pending steps', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Booking Status Timeline');
-    expect(compiled.textContent).toContain('Booking Requested');
-    expect(compiled.textContent).toContain('Quote Submitted');
-    expect(compiled.textContent).toContain('Quote Approved by Customer');
-    expect(compiled.textContent).toContain('Service In Progress');
-    expect(compiled.textContent).toContain('Job Completed');
-    expect(compiled.textContent).toContain('Payment Confirmed');
-
-    expect(component.timeline[0].state).toBe('completed');
-    expect(component.timeline[1].state).toBe('completed');
-    expect(component.timeline[2].state).toBe('completed');
-    expect(component.timeline[3].state).toBe('ongoing');
-    expect(component.timeline[4].state).toBe('pending');
-    expect(component.timeline[5].state).toBe('pending');
+  it('loads jobs on their tab and keeps payment separate from completion', () => {
+    expectGet('bookings').flush(page([]));
+    (byTestId('tab-jobs') as HTMLButtonElement).click();
+    const req = expectGet('jobs');
+    req.flush(page([job('j1'), job('j2', { status: 'AwaitingConfirmation', confirmedAtUtc: null, paymentStatus: 'Paid' })]));
+    fixture.detectChanges();
+    expect(byTestId('job-row-j1')!.textContent).toContain('No payment recorded');
+    const j2 = byTestId('job-row-j2')!.textContent!;
+    expect(j2).toContain('Awaiting confirmation');
+    expect(j2).toContain('Paid');
+    expect(j2).toContain('Not recorded');
   });
 
-  it('should confirm that the approved quote and pending payment can appear together without implying payment confirmation', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-
-    // 1. Verify Quote is customer approved
-    expect(component.quote.status).toBe('Approved');
-    expect(component.quote.isCustomerApproved).toBe(true);
-    expect(compiled.textContent).toContain('Approved');
-
-    // 2. Verify Payment Confirmed step remains strictly pending
-    const paymentStep = component.timeline.find((step) => step.title === 'Payment Confirmed');
-    expect(paymentStep).toBeDefined();
-    expect(paymentStep?.state).toBe('pending');
-    expect(paymentStep?.timeOrStatus).toBe('Pending');
-
-    // 3. Verify Job Completed also remains pending while service is in progress
-    const jobStep = component.timeline.find((step) => step.title === 'Job Completed');
-    expect(jobStep?.state).toBe('pending');
-
-    // 4. Verify informative note in DOM that customer quote approval does not imply payment settlement
-    expect(compiled.textContent).toContain(
-      'Record of customer approval. Does not imply payment settlement.'
-    );
+  it('filters the completion review queue by the statuses the backend accepts', () => {
+    expectGet('bookings').flush(page([]));
+    component.setTab('reviews');
+    expectGet('jobs/completion-review').flush(page([]));
+    component.reviews.filter('Disputed');
+    expect(expectGet('jobs/completion-review').request.params.get('status')).toBe('Disputed');
   });
 
-  it('should format summary card to wrap values without truncate ellipses and maintain responsive grid classes', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const summarySection = compiled.querySelector('section[aria-label="Booking Summary"]');
-    expect(summarySection).not.toBeNull();
-
-    // Verify summary container does not cause overflow
-    expect(summarySection?.classList.contains('w-full')).toBe(true);
-    expect(summarySection?.classList.contains('min-w-0')).toBe(true);
-
-    // Verify responsive grid configuration: fewer columns on tablet/mobile and 5 on desktop
-    const gridEl = summarySection?.querySelector('.grid');
-    expect(gridEl).not.toBeNull();
-    expect(gridEl?.classList.contains('grid-cols-1')).toBe(true);
-    expect(gridEl?.classList.contains('sm:grid-cols-2')).toBe(true);
-    expect(gridEl?.classList.contains('md:grid-cols-3')).toBe(true);
-    expect(gridEl?.classList.contains('xl:grid-cols-5')).toBe(true);
-
-    // Ensure none of the summary values have truncate (which forces ellipses)
-    const summaryTextValues = summarySection?.querySelectorAll('span.break-words');
-    expect(summaryTextValues?.length).toBeGreaterThanOrEqual(4);
-    summaryTextValues?.forEach((el) => {
-      expect(el.classList.contains('truncate')).toBe(false);
+  it('opens a booking with history, names, job and completion case, never inventing values', () => {
+    expectGet('bookings').flush(page([]));
+    component.openBooking('b1');
+    expectGet('bookings/b1').flush(booking('b1', { jobId: 'j1', status: 'Accepted', agreedLabourChargeLkr: 2500 }));
+    expectGet('bookings/b1/history').flush([
+      { historyId: 'h1', bookingId: 'b1', previousStatus: null, newStatus: 'Pending', actorUserId: 'cust-1', reason: null, createdAtUtc: '2026-12-09T10:00:00Z' },
+      { historyId: 'h2', bookingId: 'b1', previousStatus: 'Pending', newStatus: 'Accepted', actorUserId: 'prov-u', reason: null, createdAtUtc: '2026-12-09T10:05:00Z' },
+    ]);
+    expectGet('customers/cust-1').flush({ userId: 'cust-1', loginIdentifier: 'secret@example.com', displayName: 'Nimal' });
+    expectGet('providers/prov-1').flush({
+      provider: { providerId: 'prov-1', displayName: 'Kamal Electricals' },
+      services: [{ serviceId: 'svc-1', categoryId: 'cat-1', name: 'Wiring repair', isActive: true }],
     });
+    expectGet('jobs/j1').flush(job('j1'));
+    expectGet('jobs/j1/history').flush([]);
+    expectGet('jobs/completion-review/j1/case').flush({
+      jobId: 'j1', bookingId: 'b1', customerUserId: 'cust-1', providerUserId: 'prov-u', jobStatus: 'Completed', bookingStatus: 'Accepted',
+      workCompletedAtUtc: '2026-12-09T14:00:00Z', completionResponseDueAtUtc: null,
+      arrival: { reportId: 'a1', latitude: 6.9, longitude: 79.8, reportedAtUtc: '2026-12-09T11:30:00Z', status: 'Confirmed', decidedAtUtc: null, disputeReason: null },
+      reviews: [], issues: [], resolutions: [],
+    });
+    fixture.detectChanges();
 
-    // Ensure status badge is readable with whitespace-nowrap
-    const statusBadge = summarySection?.querySelector('span.bg-\\[\\#1976d2\\]');
-    expect(statusBadge?.classList.contains('whitespace-nowrap')).toBe(true);
+    expect(byTestId('detail-customer')?.textContent).toContain('Nimal');
+    expect(text()).not.toContain('secret@example.com');
+    expect(text()).not.toContain('79.8');
+    expect(byTestId('detail-provider')?.textContent).toContain('Kamal Electricals');
+    expect(byTestId('detail-service')?.textContent).toContain('Wiring repair');
+    expect(byTestId('state-booking')?.textContent).toContain('Accepted');
+    expect(byTestId('state-job')?.textContent).toContain('Completed');
+    expect(byTestId('state-payment')?.textContent).toContain('No payment recorded');
+    expect(byTestId('state-cancellation')?.textContent).toContain('Not cancelled');
+    expect(byTestId('labour-charge')?.textContent).toContain('2,500.00');
+    expect(byTestId('transport-charge')?.textContent).toContain('Not eligible');
+    expect(byTestId('quotation-unavailable')).not.toBeNull();
+    expect(byTestId('timeline-step-1')?.textContent).toContain('Pending → Accepted');
   });
 
-  it('should maintain responsive layout for details grid, status pill, and provider id', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const summarySection = compiled.querySelector('section[aria-label="Booking Summary"]');
-    expect(summarySection).not.toBeNull();
+  it('shows "Not recorded" and "Name not available" for missing values, and no job section data without a job', () => {
+    expectGet('bookings').flush(page([]));
+    component.openBooking('b2');
+    expectGet('bookings/b2').flush(booking('b2', { status: 'Cancelled', reason: 'Customer unavailable' }));
+    expectGet('bookings/b2/history').flush([]);
+    expectGet('customers/cust-1').flush({}, { status: 404, statusText: 'Not Found' });
+    expectGet('providers/prov-1').flush({ provider: { displayName: 'P' }, services: [] });
+    fixture.detectChanges();
+    expect(byTestId('detail-customer')?.textContent).toContain('Name not available');
+    expect(byTestId('detail-service')?.textContent).toContain('Name not available');
+    expect(byTestId('labour-charge')?.textContent).toContain('Not recorded');
+    expect(byTestId('state-cancellation')?.textContent).toContain('Cancelled (time not recorded)');
+    expect(byTestId('booking-reason')?.textContent).toContain('Customer unavailable');
+    // The backend reason also records expiry and rejection, so it is shown with the booking status, not as a cancellation.
+    expect(byTestId('state-booking')?.parentElement?.textContent).toContain('Customer unavailable');
+    expect(byTestId('state-cancellation')?.parentElement?.textContent).not.toContain('Customer unavailable');
+    expect(byTestId('state-job')?.textContent).toContain('No job');
+    expect(byTestId('no-job')).not.toBeNull();
+    expect(byTestId('history-empty')).not.toBeNull();
+  });
 
-    // Check status pill container responsive column spans
-    const statusContainer = summarySection?.querySelector('.sm\\:col-span-2');
-    expect(statusContainer).not.toBeNull();
-    expect(statusContainer?.classList.contains('md:col-span-1')).toBe(true);
-    expect(statusContainer?.classList.contains('xl:col-span-1')).toBe(true);
-
-    // Check provider id whitespace handling
-    const providerSpan = summarySection?.querySelector('span.whitespace-nowrap');
-    expect(providerSpan?.textContent).toContain('(SP-2031)');
-
-    // Verify main content two-column responsive grid (Itemized Quote & Timeline)
-    const detailsGrid = compiled.querySelector('.grid.grid-cols-1.lg\\:grid-cols-2');
-    expect(detailsGrid).not.toBeNull();
+  it('shows a not-found error for a missing booking', () => {
+    expectGet('bookings').flush(page([]));
+    component.openBooking('missing');
+    expectGet('bookings/missing').flush({}, { status: 404, statusText: 'Not Found' });
+    expectGet('bookings/missing/history').flush({}, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(byTestId('detail-error')?.textContent).toContain('not found');
+    (byTestId('back-to-list') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(byTestId('tab-bookings')).not.toBeNull();
   });
 });

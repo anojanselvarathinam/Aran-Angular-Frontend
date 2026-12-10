@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { CancellationRequestsComponent } from './cancellation-requests.component';
 
 export type ComplaintStatus = 'Open' | 'Under Review' | 'Resolved';
 export type IssueType =
@@ -35,7 +36,7 @@ export interface ComplaintRecord {
 @Component({
   selector: 'app-complaints-disputes',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CancellationRequestsComponent],
   templateUrl: './complaints-disputes.component.html',
   styleUrl: './complaints-disputes.component.css',
 })

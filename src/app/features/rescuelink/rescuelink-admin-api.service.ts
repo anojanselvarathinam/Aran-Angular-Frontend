@@ -1,0 +1,190 @@
+import { Injectable, InjectionToken, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { API_BASE } from '../../core/config/api.config';
+
+// The backend serialises enums as numbers (no global string-enum converter), while some
+// RescueLink endpoints return names. These lists mirror the backend enum order exactly.
+export const RELIEF_STATUSES = ['Submitted', 'UnderReview', 'Approved', 'PartiallyFulfilled', 'Fulfilled', 'Rejected', 'Cancelled'] as const;
+export const RELIEF_URGENCIES = ['Low', 'Normal', 'High', 'Critical'] as const;
+export const DONATION_STATUSES = ['Pending', 'Accepted', 'Rejected', 'Withdrawn', 'AwaitingReceipt', 'PartiallyReceived', 'Received'] as const;
+export const DONATION_CATEGORIES = ['Food', 'DrinkingWater', 'MedicalSupplies', 'TemporaryShelterSupplies', 'Clothing', 'BabySupplies', 'HygieneSupplies', 'Other'] as const;
+export const DONATION_DELIVERY_METHODS = ['SelfDelivery', 'VolunteerCollection'] as const;
+export const SOS_REVIEW_STATUSES = ['AwaitingReview', 'UnderReview', 'Reviewed'] as const;
+
+export type ReliefApiStatus = (typeof RELIEF_STATUSES)[number];
+export type SosApiReviewStatus = (typeof SOS_REVIEW_STATUSES)[number];
+
+/** Status changes the backend relief workflow accepts from an administrator (ReliefWorkflow.CanTransition). */
+export const RELIEF_ADMIN_TRANSITIONS: Readonly<Record<ReliefApiStatus, readonly ReliefApiStatus[]>> = {
+  Submitted: ['UnderReview', 'Cancelled'],
+  UnderReview: ['Approved', 'Rejected', 'Cancelled'],
+  Approved: ['PartiallyFulfilled', 'Fulfilled'],
+  PartiallyFulfilled: ['Fulfilled'],
+  Fulfilled: [],
+  Rejected: [],
+  Cancelled: [],
+};
+
+/** Relief review notes may only be saved while the request is still reviewable (ReliefWorkflow.CanReview). */
+export const RELIEF_REVIEWABLE: readonly ReliefApiStatus[] = ['Submitted', 'UnderReview'];
+
+/** Largest page each endpoint accepts. */
+export const RELIEF_MAX_TAKE = 200;
+export const SOS_MAX_PAGE_SIZE = 100;
+
+/** Resolves an enum value sent as a number, numeric string or name; null when it is not a known member. */
+export function enumName<T extends readonly string[]>(names: T, value: unknown): T[number] | null {
+  if (typeof value === 'number') return Number.isInteger(value) ? names[value] ?? null : null;
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return names[Number(trimmed)] ?? null;
+  return names.find((name) => name.toLowerCase() === trimmed.toLowerCase()) ?? null;
+}
+
+/** 'PartiallyFulfilled' -> 'Partially fulfilled'. */
+export function humanizeEnum(name: string): string {
+  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export interface StatusCount {
+  status: string;
+  count: number;
+}
+
+export interface RescueLinkAdminSummary {
+  reliefRequests: number;
+  reliefByStatus: StatusCount[];
+  sos: { total: number; byReviewStatus: StatusCount[] };
+  /** Published, verified, unexpired disaster alerts; null when the server omits the count. */
+  publishedDisasters: number | null;
+}
+
+/** Count for one status in a server aggregate; statuses with no records are omitted by the server, so they are zero. */
+export function statusCount(counts: readonly StatusCount[], status: string): number {
+  return counts.find((entry) => entry.status === status)?.count ?? 0;
+}
+
+export interface SosPage {
+  page: number;
+  pageSize: number;
+  total: number;
+  items: Array<Record<string, unknown>>;
+}
+
+/**
+ * Test-only switch for isolated UI specs: pages render their labelled demo fixtures instead of calling the API.
+ * The application never provides it, so production pages always use live data.
+ */
+export const RESCUELINK_DEMO_MODE = new InjectionToken<boolean>('RESCUELINK_DEMO_MODE', { factory: () => false });
+
+@Injectable({ providedIn: 'root' })
+export class RescueLinkAdminApi {
+  private readonly http = inject(HttpClient, { optional: true });
+  private readonly demoMode = inject(RESCUELINK_DEMO_MODE);
+
+  /** False only in demo mode (or without HttpClient); pages then show their labelled fixtures. */
+  get available(): boolean {
+    return this.http !== null && !this.demoMode;
+  }
+
+  summary(): Observable<RescueLinkAdminSummary> {
+    return this.client().get<unknown>(`${API_BASE}/rescuelink/admin/dashboard/summary`).pipe(map(parseSummary));
+  }
+
+  reliefRequests(status: ReliefApiStatus | null, take = RELIEF_MAX_TAKE): Observable<Array<Record<string, unknown>>> {
+    let params = new HttpParams().set('take', String(take));
+    if (status) params = params.set('status', status);
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/relief-requests`, { params })
+      .pipe(map((rows) => asRecords(rows, 'relief request list')));
+  }
+
+  reviewRelief(id: string, adminNotes: string): Observable<unknown> {
+    return this.client().patch(`${API_BASE}/rescuelink/admin/relief-requests/${encodeURIComponent(id)}/review`, { adminNotes });
+  }
+
+  updateReliefStatus(id: string, status: ReliefApiStatus, note: string | null): Observable<unknown> {
+    // ReliefStatusDto.Status is a numeric enum on the server.
+    return this.client().patch(`${API_BASE}/rescuelink/admin/relief-requests/${encodeURIComponent(id)}/status`, {
+      status: RELIEF_STATUSES.indexOf(status),
+      note,
+    });
+  }
+
+  sosPage(page: number, pageSize: number, status: SosApiReviewStatus | null): Observable<SosPage> {
+    let params = new HttpParams().set('page', String(page)).set('pageSize', String(pageSize));
+    if (status) params = params.set('status', status);
+    return this.client().get<unknown>(`${API_BASE}/admin/sos`, { params }).pipe(map(parseSosPage));
+  }
+
+  sosDetail(id: string): Observable<Record<string, unknown>> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/admin/sos/${encodeURIComponent(id)}`)
+      .pipe(map((body) => asRecord(body, 'SOS detail')));
+  }
+
+  reviewSos(id: string, status: SosApiReviewStatus, note: string | null): Observable<unknown> {
+    // SosAdminReviewDto.Status is parsed by name on the server.
+    return this.client().patch(`${API_BASE}/admin/sos/${encodeURIComponent(id)}/review`, { status, note });
+  }
+
+  correctSosLocation(id: string, latitude: number, longitude: number, reason: string): Observable<unknown> {
+    return this.client().patch(`${API_BASE}/admin/sos/${encodeURIComponent(id)}/location`, { latitude, longitude, reason });
+  }
+
+  donations(): Observable<Array<Record<string, unknown>>> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/donations`)
+      .pipe(map((rows) => asRecords(rows, 'donation list')));
+  }
+
+  private client(): HttpClient {
+    if (!this.http) throw new Error('HttpClient is not available.');
+    return this.http;
+  }
+}
+
+function asRecord(value: unknown, label: string): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Unexpected ${label} response.`);
+  return value as Record<string, unknown>;
+}
+
+function asRecords(value: unknown, label: string): Array<Record<string, unknown>> {
+  if (!Array.isArray(value)) throw new Error(`Unexpected ${label} response.`);
+  return value.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object');
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function parseCounts(value: unknown): StatusCount[] {
+  if (!Array.isArray(value)) throw new Error('Unexpected status count list.');
+  return value.map((entry) => {
+    const record = asRecord(entry, 'status count');
+    if (typeof record['status'] !== 'string' || !isCount(record['count'])) throw new Error('Unexpected status count.');
+    return { status: record['status'], count: record['count'] };
+  });
+}
+
+function parseSummary(body: unknown): RescueLinkAdminSummary {
+  const record = asRecord(body, 'RescueLink summary');
+  const sos = asRecord(record['sos'], 'SOS summary');
+  if (!isCount(record['reliefRequests']) || !isCount(sos['total'])) throw new Error('Unexpected RescueLink summary totals.');
+  return {
+    reliefRequests: record['reliefRequests'],
+    reliefByStatus: parseCounts(record['reliefByStatus']),
+    sos: { total: sos['total'], byReviewStatus: parseCounts(sos['byReviewStatus']) },
+    publishedDisasters: isCount(record['publishedDisasters']) ? record['publishedDisasters'] : null,
+  };
+}
+
+function parseSosPage(body: unknown): SosPage {
+  const record = asRecord(body, 'SOS page');
+  if (!isCount(record['page']) || !isCount(record['pageSize']) || !isCount(record['total'])) {
+    throw new Error('Unexpected SOS paging values.');
+  }
+  return { page: record['page'], pageSize: record['pageSize'], total: record['total'], items: asRecords(record['items'], 'SOS list') };
+}

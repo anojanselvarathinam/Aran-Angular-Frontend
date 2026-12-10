@@ -1,9 +1,20 @@
-﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { AdminNotificationService } from '../../core/services/admin-notifications.service';
 import { DashboardOverviewComponent } from './dashboard-overview.component';
+
+const RESCUELINK_SUMMARY = '/api/rescuelink/admin/dashboard/summary';
+const rescueLinkSummary = {
+  reliefRequests: 5,
+  reliefByStatus: [{ status: 'Submitted', count: 3 }, { status: 'Fulfilled', count: 2 }],
+  publishedDisasters: 3,
+  verifiedOpenShelters: 0,
+  sos: { total: 9, byReviewStatus: [{ status: 'AwaitingReview', count: 4 }, { status: 'Reviewed', count: 5 }] },
+  unavailableDatasets: [],
+  notes: '',
+};
 
 describe('DashboardOverviewComponent', () => {
   let component: DashboardOverviewComponent;
@@ -29,6 +40,7 @@ describe('DashboardOverviewComponent', () => {
     http.expectOne((request) => request.url === '/api/admin/role-applications'
       && request.params.get('status') === 'Pending').flush(approvals);
     http.expectOne('/api/notifications/unread-count').flush(notifications);
+    http.expectOne(RESCUELINK_SUMMARY).flush(rescueLinkSummary);
     fixture.detectChanges();
   }
 
@@ -72,6 +84,7 @@ describe('DashboardOverviewComponent', () => {
     http.expectOne('/api/admin/nearfix/dashboard/summary').flush({}, { status: 503, statusText: 'Unavailable' });
     http.expectOne((request) => request.url === '/api/admin/role-applications').flush({}, { status: 403, statusText: 'Forbidden' });
     http.expectOne('/api/notifications/unread-count').flush({}, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(RESCUELINK_SUMMARY).flush({}, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
 
     expect(component.loading).toBe(false);
@@ -81,6 +94,40 @@ describe('DashboardOverviewComponent', () => {
     expect(component.kpis[2].value).toBe('-');
     expect(component.kpis[3].value).toBe('-');
     expect(component.priorityActions[2].count).toBe('-');
+    expect(component.rescueLinkError).toBe(true);
+    expect(component.kpis[1].value).toBe('-');
+    expect(component.reliefTotal).toBeNull();
+    expect(component.activeAlerts).toBeNull();
+    expect(component.reliefStatusSegments).toEqual([]);
+  });
+
+  it('shows server-wide SOS and relief totals from the RescueLink summary', () => {
+    respond({
+      totalCustomers: 0, totalProviders: 0, bookingsByStatus: {}, jobsByStatus: {}, complaintsByStatus: { Pending: 0, UnderReview: 0 },
+    }, { totalCount: 0 }, { count: 0 });
+
+    expect(component.kpis[1].value).toBe('9');
+    expect(component.kpis[1].period).toContain('4 awaiting review');
+    expect(component.reliefTotal).toBe(5);
+    expect(component.reliefStatusSegments.map((s) => [s.label, s.count, s.percentage])).toEqual([
+      ['Submitted', 3, 60], ['Fulfilled', 2, 40],
+    ]);
+    expect(fixture.nativeElement.querySelector('[data-testid="relief-total"]').textContent.trim()).toBe('5');
+    // Active Alerts is the server count of published, verified, unexpired disaster alerts.
+    expect(fixture.nativeElement.querySelector('[data-testid="active-alerts"]').textContent.trim()).toBe('3');
+  });
+
+  it('treats a malformed RescueLink summary as unavailable instead of zero', () => {
+    respond({
+      totalCustomers: 0, totalProviders: 0, bookingsByStatus: {}, jobsByStatus: {}, complaintsByStatus: { Pending: 0, UnderReview: 0 },
+    }, { totalCount: 0 }, { count: 0 });
+    // respond() already flushed a valid summary; reload with a malformed one.
+    component.ngOnInit();
+    http.expectOne('/api/admin/dashboard/summary').flush({ totalUsers: 7 });
+    http.expectOne('/api/admin/nearfix/dashboard/summary').flush({}, { status: 503, statusText: 'Unavailable' });
+    http.expectOne((request) => request.url === '/api/admin/role-applications').flush({ totalCount: 0 });
+    http.expectOne(RESCUELINK_SUMMARY).flush({ reliefRequests: 'x', sos: null });
+    expect(component.kpis[1].value).toBe('-');
   });
 
   it('renders each response and finishes loading without manually triggering change detection', async () => {
@@ -94,6 +141,7 @@ describe('DashboardOverviewComponent', () => {
     http.expectOne('/api/admin/nearfix/dashboard/summary').flush({}, { status: 503, statusText: 'Unavailable' });
     await fixture.whenStable();
     http.expectOne('/api/admin/dashboard/summary').flush({ totalUsers: 7 });
+    http.expectOne(RESCUELINK_SUMMARY).flush(rescueLinkSummary);
     await fixture.whenStable();
     const cards = fixture.nativeElement.querySelectorAll('section[aria-label="Key Performance Indicators"] a');
     expect(cards[0].textContent).toContain('7');
@@ -117,6 +165,7 @@ describe('DashboardOverviewComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Loading...');
     http.expectOne('/api/admin/dashboard/summary').flush({ totalUsers: 0 });
     http.expectOne((request) => request.url === '/api/admin/role-applications').flush({ totalCount: 0 });
+    http.expectOne(RESCUELINK_SUMMARY).flush(rescueLinkSummary);
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).not.toContain('Loading...');
   });

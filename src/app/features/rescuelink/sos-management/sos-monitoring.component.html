@@ -30,8 +30,30 @@
     </div>
   </div>
 
-  <!-- 4 Summary KPI Cards (Derived from acknowledged mock data) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
+  @if (isLiveData()) {
+    @if (loadState() === 'loading') {
+      <div role="status" data-testid="sos-loading" class="relative z-10 p-3 rounded-xl border border-sky-100 dark:border-[#354150] bg-sky-50 dark:bg-[#232D39] text-sm text-slate-700 dark:text-[#EDF0F4]">
+        Loading SOS reports from the server…
+      </div>
+    } @else if (loadState() === 'error') {
+      <div role="alert" data-testid="sos-load-error" class="relative z-10 p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+        <span>{{ loadError() }} No reports are shown; this does not mean no SOS was received.</span>
+        <button type="button" (click)="reload()" class="text-xs font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">Retry</button>
+      </div>
+    }
+    @if (summaryError()) {
+      <div role="alert" data-testid="sos-summary-error" class="relative z-10 p-3 rounded-xl border border-amber-200 bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-sm text-amber-800 dark:text-[#D8B77A]">
+        {{ summaryError() }} Summary totals are shown as “–”.
+      </div>
+    }
+    @if (actionError()) {
+      <div role="alert" data-testid="sos-action-error" class="relative z-10 p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-300">
+        {{ actionError() }}
+      </div>
+    }
+  }
+
+  <!-- 4 Summary KPI Cards (Derived from acknowledged mock data) -->  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
     <!-- Card 1: Total Received -->
     <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
       <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
@@ -42,7 +64,7 @@
       <div>
         <span class="block text-xs font-semibold text-slate-500">Total Received</span>
         <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-total-received">
-          {{ totalReceivedCount() }}
+          {{ totalReceivedCount() ?? '–' }}
         </span>
       </div>
     </div>
@@ -57,7 +79,7 @@
       <div>
         <span class="block text-xs font-semibold text-slate-500">Awaiting Review</span>
         <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-awaiting-review">
-          {{ awaitingReviewCount() }}
+          {{ awaitingReviewCount() ?? '–' }}
         </span>
       </div>
     </div>
@@ -72,7 +94,7 @@
       <div>
         <span class="block text-xs font-semibold text-slate-500">Under Review</span>
         <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-under-review">
-          {{ underReviewCount() }}
+          {{ underReviewCount() ?? '–' }}
         </span>
       </div>
     </div>
@@ -87,7 +109,7 @@
       <div>
         <span class="block text-xs font-semibold text-slate-500">Reviewed</span>
         <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-reviewed">
-          {{ reviewedCount() }}
+          {{ reviewedCount() ?? '–' }}
         </span>
       </div>
     </div>
@@ -140,9 +162,9 @@
           class="w-full sm:w-auto px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1976d2] text-slate-700 bg-white"
         >
           <option value="all">All Urgencies</option>
-          <option value="Critical">Critical</option>
-          <option value="High">High</option>
-          <option value="Moderate">Moderate</option>
+          @for (option of urgencyOptions(); track option) {
+            <option [value]="option">{{ option }}</option>
+          }
         </select>
       </div>
 
@@ -173,7 +195,7 @@
         <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4] flex items-center gap-2">
           <span>Incident Queue</span>
           <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 dark:bg-[#232D39] text-sky-800 dark:text-[#88AFD6]">
-            Demo Data
+            {{ isLiveData() ? 'Live data' : 'Demo Data' }}
           </span>
         </h2>
         <p class="text-xs text-slate-500 dark:text-[#98A6B6] mt-0.5">Click View Details to inspect receipt timestamp and review details</p>
@@ -262,14 +284,14 @@
                 } @else {
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#B5C0CD] border border-slate-200 dark:border-[#354150]">
                     <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                    Moderate
+                    {{ incident.reportedUrgency }}
                   </span>
                 }
               </td>
 
               <!-- Affected -->
               <td class="py-3 px-4 text-slate-700 dark:text-[#EDF0F4] whitespace-nowrap font-medium">
-                {{ incident.affectedCount }} {{ incident.affectedCount === 1 ? 'person' : 'persons' }}
+                @if (incident.affectedCount === null) { Not reported } @else { {{ incident.affectedCount }} {{ incident.affectedCount === 1 ? 'person' : 'persons' }} }
               </td>
 
               <!-- Approximate Area -->
@@ -279,7 +301,7 @@
 
               <!-- Server Receipt -->
               <td class="py-3 px-4 text-slate-500 dark:text-[#98A6B6] whitespace-nowrap">
-                {{ incident.serverReceiptTime }}
+                {{ isLiveData() && incident.serverReceiptTime ? (incident.serverReceiptTime | date: 'medium') : incident.serverReceiptTime }}
               </td>
 
               <!-- Review Status -->
@@ -328,7 +350,7 @@
                     </svg>
                   </div>
                   <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
-                    {{ allIncidents().length === 0 ? 'No SOS incident reports available' : 'No incident reports match the current search or filter criteria' }}
+                    {{ emptyTitle() }}
                   </h3>
                   <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
                     {{ allIncidents().length === 0 ? 'No emergency distress reports are currently loaded in this view. Absence of reports does not confirm that an area is safe.' : 'Try adjusting your search query, status, or urgency filters to view active reports.' }}
@@ -349,10 +371,25 @@
         </tbody>
       </table>
     </div>
+    @if (isLiveData() && loadState() === 'loaded' && totalMatching() > 0) {
+      <nav class="px-5 py-3 border-t border-slate-100 dark:border-[#232D39] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-[#B5C0CD]" aria-label="SOS report pages" data-testid="sos-pagination">
+        <span data-testid="sos-page-range">
+          Showing {{ pageStart() }}–{{ pageEnd() }} of {{ totalMatching() }} reports · Page {{ page() }} of {{ totalPages() }}
+        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" class="admin-view-details-btn" data-testid="sos-prev-page" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Previous</button>
+          <button type="button" class="admin-view-details-btn" data-testid="sos-next-page" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">Next</button>
+        </div>
+      </nav>
+    }
   </div>
-  } @else if (selectedIncident(); as current) {
-    <!-- DETAILS VIEW: Full-page details within admin workspace -->
+  } @else if (selectedIncident(); as current) {    <!-- DETAILS VIEW: Full-page details within admin workspace -->
     <div class="space-y-4 relative w-full min-w-0" data-testid="sos-details-view">
+      @if (detailError()) {
+        <div role="alert" data-testid="sos-detail-error" class="p-3 rounded-xl border border-amber-200 bg-amber-50 dark:bg-[rgba(216,183,122,0.15)] text-sm text-amber-800 dark:text-[#D8B77A]">
+          {{ detailError() }} The summary below may be incomplete.
+        </div>
+      }
       <!-- Level 1: Navigation Row -->
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
         <!-- Back Navigation Link -->
@@ -433,7 +470,7 @@
             } @else {
               <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#B5C0CD] border border-slate-200 dark:border-[#354150]">
                 <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                Moderate
+                {{ current.reportedUrgency }}
               </span>
             }
             <!-- Review Status Badge -->
@@ -483,7 +520,7 @@
               Server Receipt
             </div>
             <div class="text-base font-bold text-slate-800 dark:text-[#EDF0F4]">
-              {{ current.serverReceiptTime }}
+              {{ isLiveData() && current.serverReceiptTime ? (current.serverReceiptTime | date: 'medium') : current.serverReceiptTime }}
             </div>
             <div class="mt-1.5 flex items-center gap-1 text-[15px] text-emerald-700 dark:text-emerald-400 font-medium">
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -585,7 +622,7 @@
                 </div>
                 <div>
                   <span class="text-slate-500 dark:text-[#98A6B6] block text-[15px]">Affected Individuals:</span>
-                  <span class="font-semibold text-slate-800 dark:text-[#EDF0F4]">{{ current.affectedCount }} persons</span>
+                  <span class="font-semibold text-slate-800 dark:text-[#EDF0F4]">{{ current.affectedCount === null ? 'Not reported' : current.affectedCount + ' persons' }}</span>
                 </div>
               </div>
 

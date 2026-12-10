@@ -11,6 +11,27 @@ export const DONATION_STATUSES = ['Pending', 'Accepted', 'Rejected', 'Withdrawn'
 export const DONATION_CATEGORIES = ['Food', 'DrinkingWater', 'MedicalSupplies', 'TemporaryShelterSupplies', 'Clothing', 'BabySupplies', 'HygieneSupplies', 'Other'] as const;
 export const DONATION_DELIVERY_METHODS = ['SelfDelivery', 'VolunteerCollection'] as const;
 export const SOS_REVIEW_STATUSES = ['AwaitingReview', 'UnderReview', 'Reviewed'] as const;
+export const DISASTER_VERIFICATION_STATUSES = ['Pending', 'Verified', 'Rejected'] as const;
+export const DISASTER_PUBLICATION_STATUSES = ['Draft', 'Scheduled', 'Published', 'Archived'] as const;
+
+export type DisasterVerification = (typeof DISASTER_VERIFICATION_STATUSES)[number];
+export type DisasterPublication = (typeof DISASTER_PUBLICATION_STATUSES)[number];
+
+/** DisasterInformationResponseDto (English fields). The backend records no district or severity. */
+export interface AdminDisaster {
+  id: string;
+  title: string;
+  content: string;
+  category: string;
+  sourceAttribution: string;
+  verificationStatus: DisasterVerification;
+  publicationStatus: DisasterPublication;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+  /** Null means no expiry was specified. */
+  expiresAt: string | null;
+}
 
 export type ReliefApiStatus = (typeof RELIEF_STATUSES)[number];
 export type SosApiReviewStatus = (typeof SOS_REVIEW_STATUSES)[number];
@@ -140,6 +161,22 @@ export class RescueLinkAdminApi {
       .pipe(map((rows) => asRecords(rows, 'donation list')));
   }
 
+  /** Every disaster record in any publication, verification or expiry state (admin only). */
+  disasters(): Observable<AdminDisaster[]> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/disasters`)
+      .pipe(map((rows) => {
+        if (!Array.isArray(rows)) throw new Error('Unexpected disaster list response.');
+        return rows.map(parseDisaster);
+      }));
+  }
+
+  disaster(id: string): Observable<AdminDisaster> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/disasters/${encodeURIComponent(id)}`)
+      .pipe(map(parseDisaster));
+  }
+
   private client(): HttpClient {
     if (!this.http) throw new Error('HttpClient is not available.');
     return this.http;
@@ -187,4 +224,37 @@ function parseSosPage(body: unknown): SosPage {
     throw new Error('Unexpected SOS paging values.');
   }
   return { page: record['page'], pageSize: record['pageSize'], total: record['total'], items: asRecords(record['items'], 'SOS list') };
+}
+
+function requiredText(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  if (typeof value !== 'string' || !value.trim()) throw new Error(`Unexpected disaster ${key}.`);
+  return value;
+}
+
+function optionalDate(record: Record<string, unknown>, key: string): string | null {
+  const value = record[key];
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string' || Number.isNaN(Date.parse(value))) throw new Error(`Unexpected disaster ${key}.`);
+  return value;
+}
+
+export function parseDisaster(body: unknown): AdminDisaster {
+  const record = asRecord(body, 'disaster');
+  const verificationStatus = enumName(DISASTER_VERIFICATION_STATUSES, record['verificationStatus']);
+  const publicationStatus = enumName(DISASTER_PUBLICATION_STATUSES, record['publicationStatus']);
+  if (!verificationStatus || !publicationStatus) throw new Error('Unexpected disaster status.');
+  return {
+    id: requiredText(record, 'id'),
+    title: requiredText(record, 'titleEnglish'),
+    content: requiredText(record, 'contentEnglish'),
+    category: requiredText(record, 'category'),
+    sourceAttribution: requiredText(record, 'sourceAttribution'),
+    verificationStatus,
+    publicationStatus,
+    createdAt: requiredText(record, 'createdAt'),
+    updatedAt: requiredText(record, 'updatedAt'),
+    publishedAt: optionalDate(record, 'publishedAt'),
+    expiresAt: optionalDate(record, 'expiresAt'),
+  };
 }

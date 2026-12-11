@@ -571,7 +571,7 @@
               </div>
               <div class="py-1">
                 <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Account Status:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ accountStatuses()[provider.id] || '—' }}</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.status === 'Pending' ? 'Pending approval' : (accountStatuses()[provider.id] || '—') }}</span>
               </div>
             </div>
 

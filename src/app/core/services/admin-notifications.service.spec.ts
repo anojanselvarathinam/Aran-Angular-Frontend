@@ -1,78 +1,116 @@
 import { TestBed } from '@angular/core/testing';
-import { AdminNotificationService } from './admin-notifications.service';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { AdminNotificationService, parseNotification } from './admin-notifications.service';
 
-describe('AdminNotificationService', () => {
+const URL = '/api/notifications';
+
+// NotificationResponse as the server serialises it.
+function serverNotification(id: string, extra: Record<string, unknown> = {}) {
+  return {
+    notificationId: id, module: 'NearFix', title: `Title ${id}`, message: `Message ${id}`,
+    notificationType: 'NearFixBookingRequested', referenceId: '11111111-2222-3333-4444-555566667777',
+    isRead: false, readAt: null, createdAt: '2026-12-10T08:00:00Z',
+    ...extra,
+  };
+}
+
+describe('AdminNotificationService (live inbox)', () => {
   let service: AdminNotificationService;
+  let http: HttpTestingController;
+
+  const flushCount = (count: number) => http.expectOne(`${URL}/unread-count`).flush({ count });
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     service = TestBed.inject(AdminNotificationService);
-    service.resetDemoNotifications();
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('should be created and load initial demo notifications', () => {
-    expect(service).toBeTruthy();
-    expect(service.notifications().length).toBe(12);
-    expect(service.totalCount()).toBe(12);
+  afterEach(() => http.verify());
+
+  it('loads the unread count from the server on creation', () => {
+    expect(service.unreadCountState()).toBe('loading');
+    flushCount(4);
+    expect(service.unreadCount()).toBe(4);
+    expect(service.unreadCountState()).toBe('success');
   });
 
-  it('should correctly derive unread, requiresReview, and highPriority counts', () => {
-    const unread = service.unreadCount();
-    const review = service.requiresReviewCount();
-    const high = service.highPriorityCount();
-
-    expect(unread).toBe(service.notifications().filter((n) => !n.isRead).length);
-    expect(review).toBe(service.notifications().filter((n) => n.requiresReview).length);
-    expect(high).toBe(service.notifications().filter((n) => n.priority === 'High').length);
-
-    const summary = service.summary();
-    expect(summary.total).toBe(12);
-    expect(summary.unread).toBe(unread);
-    expect(summary.requiresReview).toBe(review);
-    expect(summary.highPriority).toBe(high);
+  it('marks the count unavailable on error or an invalid count', () => {
+    http.expectOne(`${URL}/unread-count`).flush({}, { status: 500, statusText: 'Error' });
+    expect(service.unreadCountUnavailable()).toBe(true);
+    service.refreshUnreadCount();
+    http.expectOne(`${URL}/unread-count`).flush({ count: 'x' });
+    expect(service.unreadCountState()).toBe('error');
   });
 
-  it('should mark a notification as read and update unreadCount', () => {
-    const unreadBefore = service.unreadCount();
-    service.markAsRead('NF-101');
-    const item = service.notifications().find((n) => n.id === 'NF-101');
-    expect(item?.isRead).toBe(true);
-    expect(service.unreadCount()).toBe(unreadBefore - 1);
+  it('loads the newest page with the server total and starts with no fabricated notifications', () => {
+    flushCount(1);
+    expect(service.notifications()).toEqual([]);
+    service.loadNotifications();
+    const req = http.expectOne((r) => r.url === URL);
+    expect(req.request.params.get('page')).toBe('1');
+    expect(req.request.params.get('pageSize')).toBe('100');
+    req.flush({ items: [serverNotification('a'), serverNotification('b', { module: 'Shared', isRead: true })], page: 1, pageSize: 100, totalCount: 140 });
+    flushCount(1);
+    expect(service.listState()).toBe('loaded');
+    expect(service.totalCount()).toBe(140);
+    expect(service.notifications().map((n) => n.category)).toEqual(['NearFix', 'Platform']);
   });
 
-  it('should mark a notification as unread and update unreadCount', () => {
-    service.markAsRead('NF-103');
-    service.markAsUnread('NF-103');
-    const item = service.notifications().find((n) => n.id === 'NF-103');
-    expect(item?.isRead).toBe(false);
+  it('maps server fields without inventing priority, review flags or routes', () => {
+    flushCount(0);
+    const n = parseNotification(serverNotification('a', { module: 'RescueLink', notificationType: 'RequestUpdated' }));
+    expect(n.category).toBe('RescueLink LK');
+    expect(n.priority).toBe('Normal');
+    expect(n.requiresReview).toBe(false);
+    expect(n.targetRoute).toBeUndefined();
+    expect(n.relatedRecordId).toBe('…66667777');
+    expect(() => parseNotification(serverNotification('a', { module: 'Other' }))).toThrow();
   });
 
-  it('should toggle read status of a notification', () => {
-    const itemBefore = service.notifications().find((n) => n.id === 'NF-101');
-    const wasRead = itemBefore?.isRead;
-    service.toggleRead('NF-101');
-    const itemAfter = service.notifications().find((n) => n.id === 'NF-101');
-    expect(itemAfter?.isRead).toBe(!wasRead);
+  it('marks one notification read on the server, then updates the list and count', () => {
+    flushCount(2);
+    service.loadNotifications();
+    http.expectOne((r) => r.url === URL).flush({ items: [serverNotification('a'), serverNotification('b')], page: 1, pageSize: 100, totalCount: 2 });
+    flushCount(2);
+
+    service.markAsRead('a');
+    expect(service.notifications().find((n) => n.id === 'a')!.isRead).toBe(false);
+    const patch = http.expectOne(`${URL}/a/read`);
+    expect(patch.request.method).toBe('PATCH');
+    patch.flush(null, { status: 204, statusText: 'No Content' });
+    flushCount(1);
+    expect(service.notifications().find((n) => n.id === 'a')!.isRead).toBe(true);
+    expect(service.unreadCount()).toBe(1);
   });
 
-  it('should mark multiple notifications as read', () => {
-    service.markMultipleAsRead(['NF-101', 'NF-102']);
-    const nf101 = service.notifications().find((n) => n.id === 'NF-101');
-    const nf102 = service.notifications().find((n) => n.id === 'NF-102');
-    expect(nf101?.isRead).toBe(true);
-    expect(nf102?.isRead).toBe(true);
+  it('marks several notifications with one PATCH each and reloads after a failure', () => {
+    flushCount(2);
+    service.markMultipleAsRead(['a', 'b']);
+    http.expectOne(`${URL}/a/read`).flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(`${URL}/b/read`).flush({}, { status: 404, statusText: 'Not Found' });
+    expect(service.actionError()).toContain('not found');
+    http.expectOne((r) => r.url === URL).flush({ items: [], page: 1, pageSize: 100, totalCount: 0 });
+    flushCount(1);
   });
 
-  it('should mark all notifications as read', () => {
+  it('marks all read with PATCH read-all', () => {
+    flushCount(3);
     service.markAllAsRead();
+    const req = http.expectOne(`${URL}/read-all`);
+    expect(req.request.method).toBe('PATCH');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    flushCount(0);
     expect(service.unreadCount()).toBe(0);
-    expect(service.notifications().every((n) => n.isRead)).toBe(true);
   });
 
-  it('should reset demo notifications back to default list', () => {
-    service.markAllAsRead();
-    expect(service.unreadCount()).toBe(0);
-    service.resetDemoNotifications();
-    expect(service.unreadCount()).toBeGreaterThan(0);
+  it('reports a list error instead of an empty inbox', () => {
+    flushCount(0);
+    service.loadNotifications();
+    http.expectOne((r) => r.url === URL).flush({}, { status: 503, statusText: 'Unavailable' });
+    flushCount(0);
+    expect(service.listState()).toBe('error');
+    expect(service.listError()).toBeTruthy();
   });
 });

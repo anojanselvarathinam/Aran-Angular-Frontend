@@ -1,104 +1,78 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, WritableSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { describeAdminHttpError } from '../../core/services/admin-http-error';
+import { NearFixAdminApi, NearFixMonthly, NearFixReport, NearFixReportKind } from '../nearfix/nearfix-admin-api.service';
+import { ReliefReport, RescueLinkAdminApi } from '../rescuelink/rescuelink-admin-api.service';
 
 export type ReportTab = 'nearfix' | 'rescuelink';
 export type DateRange = 'all' | 'this-month' | 'last-month' | 'last-7-days';
 
-// --- NearFix Commercial Data Types ---
-export type JobStatus = 'Completed' | 'In Progress' | 'Cancelled';
-export type PaymentStatus = 'Paid' | 'Payment Pending' | 'Payment Held';
-export type CommissionSettlementStatus =
-  | 'Collected'
-  | 'Pending Settlement'
-  | 'Reversed / Adjusted'
-  | 'Not Eligible';
+/** 'unavailable' = the server does not provide this report (501), shown as Not available rather than as an error. */
+export type ReportLoadState = 'loading' | 'loaded' | 'error' | 'unavailable';
 
-export interface CommercialBookingRecord {
-  id: string; // e.g. 'NF-7210'
-  serviceName: string;
-  providerPseudonym: string;
-  customerPseudonym: string;
-  jobStatus: JobStatus;
-  paymentStatus: PaymentStatus;
-  laborAmount: number; // Eligible labor in LKR
-  materialsAmount: number; // Separately itemized materials in LKR (strictly excluded from commission)
-  date: string; // ISO format: 'YYYY-MM-DD'
-  commissionSettlementStatus: CommissionSettlementStatus;
-  adjustmentNote?: string;
+export interface ReportSlot<T> {
+  state: ReportLoadState;
+  data: T | null;
+  message: string | null;
 }
 
-// --- RescueLink LK Humanitarian Data Types ---
-export type SosServerStatus = 'Server Acknowledged' | 'Offline Draft (Not sent)';
-export type SosReviewStatus = 'Review Pending' | 'Triage Logged' | 'Dispatch Initiated';
-export type AlertVerificationState = 'Verified by Agency' | 'Community Report' | 'Pending Verification';
-
-export interface HumanitarianSosRecord {
-  id: string; // e.g. 'SOS-301'
-  district: string; // Aggregate district only (no exact coordinates/addresses)
-  emergencyType: string;
-  reportedAt: string; // ISO date 'YYYY-MM-DD'
-  serverStatus: SosServerStatus; // Offline drafts must NOT be counted as server-received
-  reviewStatus: SosReviewStatus; // Server receipt is strictly distinct from rescue dispatch
+/** Sri Lanka calendar date range: NearFix uses `YYYY-MM-DD`; RescueLink relief uses the same boundaries at +05:30. */
+export interface ReportPeriod {
+  from: string;
+  toExclusive: string;
+  label: string;
 }
 
-export interface HumanitarianAlertSummary {
-  id: string;
-  title: string;
-  category: string;
-  district: string;
-  verificationState: AlertVerificationState;
-  date: string;
+/** The NearFix report endpoints accept at most 3660 days, so "all" requests the last ten years. */
+export const ALL_RECORDS_DAYS = 3650;
+const SL_OFFSET_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+
+function isoDate(utcMidnightMs: number): string {
+  return new Date(utcMidnightMs).toISOString().slice(0, 10);
 }
 
-export interface ConfirmedDonationRecord {
-  id: string;
-  itemCategory: string;
-  itemDescription: string;
-  quantityConfirmed: number;
-  unit: string;
-  district: string;
-  date: string;
-  isDelivered: boolean; // Delivered aid vs pending delivery
-}
-
-export interface VolunteerDeliveryRecord {
-  id: string;
-  initiativeName: string;
-  district: string;
-  volunteersAssigned: number;
-  status: 'Delivery Confirmed' | 'Pending Confirmation';
-  date: string;
-}
-
-/**
- * Calculates progressive commission on eligible labor under the 6 Nov 2026 commission-only model:
- * - 10% on the first LKR 10,000 of eligible labor
- * - 15% on the next LKR 40,000 (LKR 10,001 - 50,000)
- * - 20% on eligible labor above LKR 50,000
- * Separately itemized materials and parts are strictly excluded.
- */
-export function calculateProgressiveCommission(laborAmount: number): number {
-  if (laborAmount <= 0) return 0;
-  let commission = 0;
-
-  // Tier 1: First 10,000 at 10%
-  const tier1Labor = Math.min(laborAmount, 10000);
-  commission += tier1Labor * 0.10;
-
-  // Tier 2: Next 40,000 (10,001 to 50,000) at 15%
-  if (laborAmount > 10000) {
-    const tier2Labor = Math.min(laborAmount - 10000, 40000);
-    commission += tier2Labor * 0.15;
+/** Computes the period for a range from the current Sri Lanka calendar date. */
+export function reportPeriod(range: DateRange, nowMs: number): ReportPeriod {
+  const sl = new Date(nowMs + SL_OFFSET_MS);
+  const y = sl.getUTCFullYear();
+  const m = sl.getUTCMonth();
+  const today = Date.UTC(y, m, sl.getUTCDate());
+  const tomorrow = today + DAY_MS;
+  const monthName = (ms: number) => new Date(ms).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  switch (range) {
+    case 'this-month':
+      return { from: isoDate(Date.UTC(y, m, 1)), toExclusive: isoDate(Date.UTC(y, m + 1, 1)), label: `This Month (${monthName(today)})` };
+    case 'last-month':
+      return { from: isoDate(Date.UTC(y, m - 1, 1)), toExclusive: isoDate(Date.UTC(y, m, 1)), label: `Last Month (${monthName(Date.UTC(y, m - 1, 1))})` };
+    case 'last-7-days':
+      return { from: isoDate(today - 6 * DAY_MS), toExclusive: isoDate(tomorrow), label: `Last 7 Days (${isoDate(today - 6 * DAY_MS)} to ${isoDate(today)})` };
+    default:
+      return { from: isoDate(tomorrow - ALL_RECORDS_DAYS * DAY_MS), toExclusive: isoDate(tomorrow), label: 'Last 10 Years (server maximum)' };
   }
-
-  // Tier 3: Above 50,000 at 20%
-  if (laborAmount > 50000) {
-    const tier3Labor = laborAmount - 50000;
-    commission += tier3Labor * 0.20;
-  }
-
-  return Math.round(commission);
 }
+
+/** One month in the NearFix monthly table; each figure comes from exactly one server series. */
+export interface NearFixMonthRow {
+  key: string;
+  year: number;
+  month: number;
+  bookingsCreated: number;
+  bookingsCancelled: number;
+  jobsCompleted: number;
+  jobsTerminated: number;
+  complaints: number;
+  realPaidCount: number;
+  realPaidLkr: number;
+  commissionCalculatedLkr: number;
+  commissionCollectedLkr: number;
+  simulatedPaidCount: number;
+  simulatedPaidLkr: number;
+}
+
+const DATE_RANGES: readonly DateRange[] = ['all', 'this-month', 'last-month', 'last-7-days'];
 
 @Component({
   selector: 'app-reports-analytics',
@@ -107,168 +81,161 @@ export function calculateProgressiveCommission(laborAmount: number): number {
   templateUrl: './reports-analytics.component.html',
   styleUrl: './reports-analytics.component.css',
 })
-export class ReportsAnalyticsComponent {
+export class ReportsAnalyticsComponent implements OnInit {
+  private readonly nearFix = inject(NearFixAdminApi);
+  private readonly rescueLink = inject(RescueLinkAdminApi);
+
   // Navigation & Filtering
   readonly activeTab = signal<ReportTab>('nearfix');
   readonly selectedDateRange = signal<DateRange>('all');
+  /** Current time, captured on each load so the period is computed against today. */
+  readonly now = signal(Date.now());
+  readonly period = computed(() => reportPeriod(this.selectedDateRange(), this.now()));
+  readonly rangeOptions = computed(() => DATE_RANGES.map((range) => ({ value: range, label: reportPeriod(range, this.now()).label })));
 
-  readonly allCommercialBookings = signal<CommercialBookingRecord[]>([]);
+  // NearFix reports (kept separate from RescueLink records)
+  readonly bookingsReport = signal<ReportSlot<NearFixReport>>(loadingSlot());
+  readonly jobsReport = signal<ReportSlot<NearFixReport>>(loadingSlot());
+  readonly financeReport = signal<ReportSlot<NearFixReport>>(loadingSlot());
 
-  readonly allHumanitarianSos = signal<HumanitarianSosRecord[]>([]);
+  // RescueLink reports
+  readonly sosReport = signal<ReportSlot<unknown>>(loadingSlot());
+  readonly reliefReport = signal<ReportSlot<ReliefReport>>(loadingSlot());
+  readonly donationsReport = signal<ReportSlot<unknown>>(loadingSlot());
 
-  readonly allAlertSummaries = signal<HumanitarianAlertSummary[]>([]);
+  private generation = 0;
 
-  readonly allConfirmedDonations = signal<ConfirmedDonationRecord[]>([]);
-
-  readonly allVolunteerDeliveries = signal<VolunteerDeliveryRecord[]>([]);
-
-  // --- Filtering Helpers ---
-  private isDateInRange(dateStr: string, range: DateRange): boolean {
-    if (range === 'all') return true;
-    if (range === 'this-month') return dateStr.startsWith('2026-11');
-    if (range === 'last-month') return dateStr.startsWith('2026-10');
-    if (range === 'last-7-days') {
-      // 2026-11-15 to 2026-11-21 inclusive
-      return dateStr >= '2026-11-15' && dateStr <= '2026-11-21';
-    }
-    return true;
+  ngOnInit(): void {
+    this.load();
   }
 
-  // --- Filtered Datasets ---
-  readonly filteredCommercialBookings = computed(() => {
-    const range = this.selectedDateRange();
-    return this.allCommercialBookings().filter((b) => this.isDateInRange(b.date, range));
+  load(): void {
+    const generation = ++this.generation;
+    this.now.set(Date.now());
+    const { from, toExclusive } = this.period();
+    for (const [kind, slot] of [['bookings', this.bookingsReport], ['jobs', this.jobsReport], ['finance', this.financeReport]] as const) {
+      this.track(slot, this.nearFix.report(kind as NearFixReportKind, from, toExclusive), generation, `load the NearFix ${kind} report`);
+    }
+
+    if (!this.rescueLink.available) {
+      const slot: ReportSlot<never> = { state: 'error', data: null, message: 'The RescueLink admin API is not available.' };
+      this.sosReport.set(slot);
+      this.reliefReport.set(slot);
+      this.donationsReport.set(slot);
+      return;
+    }
+    // "All" sends no relief date filter, so the relief report covers every record.
+    const all = this.selectedDateRange() === 'all';
+    this.track(this.reliefReport,
+      this.rescueLink.reliefReport(all ? null : `${from}T00:00:00+05:30`, all ? null : `${toExclusive}T00:00:00+05:30`),
+      generation, 'load the relief report');
+    // No 200 contract exists for these reports, so any success is treated as unsupported rather than guessed at.
+    this.track(this.sosReport, this.rescueLink.sosReport(), generation, 'load the SOS report', true,
+      'SOS reporting is not implemented by the backend.');
+    this.track(this.donationsReport, this.rescueLink.donationsDeliveriesReport(), generation, 'load the donations and deliveries report', true,
+      'Donation and delivery reporting is not implemented by the backend.');
+  }
+
+  private track<T>(slot: WritableSignal<ReportSlot<T>>, request: Observable<T>, generation: number, action: string, noContract = false,
+    notImplementedMessage: string | null = null): void {
+    slot.set(loadingSlot());
+    request.subscribe({
+      next: (data) => {
+        if (generation !== this.generation) return;
+        slot.set(noContract
+          ? { state: 'unavailable', data: null, message: 'The server returned a report format this page does not support.' }
+          : { state: 'loaded', data, message: null });
+      },
+      error: (error: unknown) => {
+        if (generation !== this.generation) return;
+        if (error instanceof HttpErrorResponse && error.status === 501) {
+          const detail = typeof error.error?.detail === 'string' ? error.error.detail : null;
+          slot.set({ state: 'unavailable', data: null, message: notImplementedMessage ?? detail ?? 'The server does not provide this report yet.' });
+        } else {
+          slot.set({ state: 'error', data: null, message: describeAdminHttpError(error, action) });
+        }
+      },
+    });
+  }
+
+  // --- NearFix figures (sums of server series within the selected period) ---
+  private seriesTotal(slot: ReportSlot<NearFixReport>, key: string, field: 'count' | 'amountLkr'): number | null {
+    if (slot.state !== 'loaded' || !slot.data) return null;
+    return slot.data.series[key].reduce((sum, row) => sum + row[field], 0);
+  }
+
+  readonly bookingsCreated = computed(() => this.seriesTotal(this.bookingsReport(), 'createdAtUtc', 'count'));
+  readonly bookingsCancelled = computed(() => this.seriesTotal(this.bookingsReport(), 'cancelledAtUtc', 'count'));
+  readonly completedJobsCount = computed(() => this.seriesTotal(this.jobsReport(), 'confirmedAtUtc', 'count'));
+  readonly terminatedJobsCount = computed(() => this.seriesTotal(this.jobsReport(), 'terminatedAtUtc', 'count'));
+  readonly complaintsCount = computed(() => this.seriesTotal(this.jobsReport(), 'complaintCreatedAtUtc', 'count'));
+  readonly realPaidCount = computed(() => this.seriesTotal(this.financeReport(), 'realPaidAtUtc', 'count'));
+  readonly realPaidLkr = computed(() => this.seriesTotal(this.financeReport(), 'realPaidAtUtc', 'amountLkr'));
+  readonly commissionDueLkr = computed(() => this.seriesTotal(this.financeReport(), 'realCommissionCalculatedAtPaidUtc', 'amountLkr'));
+  readonly commissionCollectedLkr = computed(() => this.seriesTotal(this.financeReport(), 'realCommissionCollectedAtUtc', 'amountLkr'));
+  readonly simulatedPaidCount = computed(() => this.seriesTotal(this.financeReport(), 'simulatedPaidAtUtc', 'count'));
+  readonly simulatedPaidLkr = computed(() => this.seriesTotal(this.financeReport(), 'simulatedPaidAtUtc', 'amountLkr'));
+  readonly simulatedEarningsLkr = computed(() => this.seriesTotal(this.financeReport(), 'simulatedProviderEarningsAtPaidUtc', 'amountLkr'));
+  readonly outstandingCommissionLkr = computed(() => {
+    const slot = this.financeReport();
+    return slot.state === 'loaded' ? slot.data?.currentRealOutstandingCommissionLkr ?? null : null;
   });
 
-  readonly filteredSosRecords = computed(() => {
-    const range = this.selectedDateRange();
-    return this.allHumanitarianSos().filter((s) => this.isDateInRange(s.reportedAt, range));
+  readonly nearFixLoading = computed(() => [this.bookingsReport(), this.jobsReport(), this.financeReport()].some((s) => s.state === 'loading'));
+  readonly nearFixErrors = computed(() =>
+    [this.bookingsReport(), this.jobsReport(), this.financeReport()].filter((s) => s.state === 'error').map((s) => s.message!));
+
+  /** Monthly rows across all NearFix series; a month with no rows in any loaded series is omitted. */
+  readonly nearFixMonths = computed<NearFixMonthRow[]>(() => {
+    const rows = new Map<string, NearFixMonthRow>();
+    const add = (slot: ReportSlot<NearFixReport>, key: string, apply: (row: NearFixMonthRow, point: NearFixMonthly) => void) => {
+      if (slot.state !== 'loaded' || !slot.data) return;
+      for (const point of slot.data.series[key]) {
+        const id = `${point.year}-${String(point.month).padStart(2, '0')}`;
+        let row = rows.get(id);
+        if (!row) {
+          row = { key: id, year: point.year, month: point.month, bookingsCreated: 0, bookingsCancelled: 0, jobsCompleted: 0,
+            jobsTerminated: 0, complaints: 0, realPaidCount: 0, realPaidLkr: 0, commissionCalculatedLkr: 0,
+            commissionCollectedLkr: 0, simulatedPaidCount: 0, simulatedPaidLkr: 0 };
+          rows.set(id, row);
+        }
+        apply(row, point);
+      }
+    };
+    const bookings = this.bookingsReport();
+    const jobs = this.jobsReport();
+    const finance = this.financeReport();
+    add(bookings, 'createdAtUtc', (r, p) => (r.bookingsCreated = p.count));
+    add(bookings, 'cancelledAtUtc', (r, p) => (r.bookingsCancelled = p.count));
+    add(jobs, 'confirmedAtUtc', (r, p) => (r.jobsCompleted = p.count));
+    add(jobs, 'terminatedAtUtc', (r, p) => (r.jobsTerminated = p.count));
+    add(jobs, 'complaintCreatedAtUtc', (r, p) => (r.complaints = p.count));
+    add(finance, 'realPaidAtUtc', (r, p) => { r.realPaidCount = p.count; r.realPaidLkr = p.amountLkr; });
+    add(finance, 'realCommissionCalculatedAtPaidUtc', (r, p) => (r.commissionCalculatedLkr = p.amountLkr));
+    add(finance, 'realCommissionCollectedAtUtc', (r, p) => (r.commissionCollectedLkr = p.amountLkr));
+    add(finance, 'simulatedPaidAtUtc', (r, p) => { r.simulatedPaidCount = p.count; r.simulatedPaidLkr = p.amountLkr; });
+    return [...rows.values()].sort((a, b) => a.key.localeCompare(b.key));
   });
 
-  readonly filteredAlerts = computed(() => {
-    const range = this.selectedDateRange();
-    return this.allAlertSummaries().filter((a) => this.isDateInRange(a.date, range));
-  });
+  // --- RescueLink figures ---
+  readonly reliefRequestCount = computed(() => this.reliefReport().data?.requestCount ?? null);
+  /** Requested quantities stay per (category, item, unit); rows with different units are never combined. */
+  readonly reliefItems = computed(() => this.reliefReport().data?.itemSummary ?? []);
+  readonly reliefStatuses = computed(() => this.reliefReport().data?.statusSummary ?? []);
 
-  readonly filteredDonations = computed(() => {
-    const range = this.selectedDateRange();
-    return this.allConfirmedDonations().filter((d) => this.isDateInRange(d.date, range));
-  });
+  /** Text for a figure: value when loaded, otherwise a placeholder that never reads as zero. */
+  display(slot: ReportSlot<unknown>, value: number | null, format: (v: number) => string = String): string {
+    if (slot.state === 'loading') return '…';
+    if (slot.state === 'unavailable') return 'Not available';
+    if (slot.state === 'error' || value === null) return 'N/A';
+    return format(value);
+  }
 
-  readonly filteredDeliveries = computed(() => {
-    const range = this.selectedDateRange();
-    return this.allVolunteerDeliveries().filter((v) => this.isDateInRange(v.date, range));
-  });
+  lkr = (value: number): string => `LKR ${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  // --- NearFix Commercial Analytics (Progressive Commission & Revenue Isolation) ---
-  readonly totalBookingsCount = computed(() => this.filteredCommercialBookings().length);
-
-  readonly completedJobsCount = computed(
-    () => this.filteredCommercialBookings().filter((b) => b.jobStatus === 'Completed').length
-  );
-
-  readonly paidCompletedJobsCount = computed(
-    () =>
-      this.filteredCommercialBookings().filter(
-        (b) => b.jobStatus === 'Completed' && b.paymentStatus === 'Paid'
-      ).length
-  );
-
-  readonly outstandingOrDisputedCount = computed(
-    () =>
-      this.filteredCommercialBookings().filter(
-        (b) => b.jobStatus !== 'Completed' || b.paymentStatus !== 'Paid'
-      ).length
-  );
-
-  // Eligible labor for completed & paid jobs only
-  readonly eligibleLaborTotal = computed(() => {
-    return this.filteredCommercialBookings()
-      .filter((b) => b.jobStatus === 'Completed' && b.paymentStatus === 'Paid')
-      .reduce((sum, b) => sum + b.laborAmount, 0);
-  });
-
-  // Itemized materials are strictly excluded from commission
-  readonly itemizedMaterialsTotal = computed(() => {
-    return this.filteredCommercialBookings().reduce((sum, b) => sum + b.materialsAmount, 0);
-  });
-
-  // Commission due (earned on eligible completed and paid jobs)
-  readonly commissionDueTotal = computed(() => {
-    return this.filteredCommercialBookings()
-      .filter((b) => b.jobStatus === 'Completed' && b.paymentStatus === 'Paid')
-      .reduce((sum, b) => sum + calculateProgressiveCommission(b.laborAmount), 0);
-  });
-
-  // Commission collected (only simulated settled records count toward realized revenue)
-  readonly commissionCollectedTotal = computed(() => {
-    return this.filteredCommercialBookings()
-      .filter(
-        (b) =>
-          b.jobStatus === 'Completed' &&
-          b.paymentStatus === 'Paid' &&
-          b.commissionSettlementStatus === 'Collected'
-      )
-      .reduce((sum, b) => sum + calculateProgressiveCommission(b.laborAmount), 0);
-  });
-
-  // Commission reversed or adjusted
-  readonly commissionAdjustedTotal = computed(() => {
-    return this.filteredCommercialBookings()
-      .filter((b) => b.commissionSettlementStatus === 'Reversed / Adjusted')
-      .reduce((sum, b) => sum + calculateProgressiveCommission(b.laborAmount), 0);
-  });
-
-  // --- RescueLink LK Humanitarian Analytics ---
-  // Server-received SOS reports (STRICTLY EXCLUDES offline unsent drafts!)
-  readonly serverReceivedSosCount = computed(
-    () =>
-      this.filteredSosRecords().filter((s) => s.serverStatus === 'Server Acknowledged').length
-  );
-
-  // Offline SOS drafts (Explicitly labeled "Not sent")
-  readonly offlineDraftsCount = computed(
-    () =>
-      this.filteredSosRecords().filter((s) => s.serverStatus === 'Offline Draft (Not sent)').length
-  );
-
-  // Awaiting human triage review
-  readonly sosAwaitingReviewCount = computed(
-    () =>
-      this.filteredSosRecords().filter(
-        (s) => s.serverStatus === 'Server Acknowledged' && s.reviewStatus === 'Review Pending'
-      ).length
-  );
-
-  // First-responder dispatch initiated
-  readonly sosDispatchInitiatedCount = computed(
-    () =>
-      this.filteredSosRecords().filter(
-        (s) => s.serverStatus === 'Server Acknowledged' && s.reviewStatus === 'Dispatch Initiated'
-      ).length
-  );
-
-  // Verified disaster alerts
-  readonly verifiedAlertsCount = computed(
-    () =>
-      this.filteredAlerts().filter((a) => a.verificationState === 'Verified by Agency').length
-  );
-
-  // Community disaster alerts (unverified)
-  readonly communityAlertsCount = computed(
-    () =>
-      this.filteredAlerts().filter((a) => a.verificationState === 'Community Report').length
-  );
-
-  // Confirmed delivered aid quantity (e.g. food packages, water liters)
-  readonly confirmedDeliveredCount = computed(
-    () => this.filteredDonations().filter((d) => d.isDelivered).length
-  );
-
-  // Pending volunteer delivery confirmations
-  readonly pendingDeliveriesCount = computed(
-    () => this.filteredDeliveries().filter((v) => v.status === 'Pending Confirmation').length
-  );
+  monthLabel(row: NearFixMonthRow): string {
+    return new Date(Date.UTC(row.year, row.month - 1, 1)).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
 
   // UI Actions
   setTab(tab: ReportTab): void {
@@ -276,15 +243,18 @@ export class ReportsAnalyticsComponent {
   }
 
   setDateRange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.selectedDateRange.set(target.value as DateRange);
+    const value = (event.target as HTMLSelectElement).value as DateRange;
+    if (!DATE_RANGES.includes(value)) return;
+    this.selectedDateRange.set(value);
+    this.load();
   }
 
   resetDateRange(): void {
     this.selectedDateRange.set('all');
+    this.load();
   }
+}
 
-  getCommission(laborAmount: number): number {
-    return calculateProgressiveCommission(laborAmount);
-  }
+function loadingSlot<T>(): ReportSlot<T> {
+  return { state: 'loading', data: null, message: null };
 }

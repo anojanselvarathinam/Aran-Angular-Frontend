@@ -89,6 +89,23 @@ export interface HubInventoryItem {
   updatedAt: string;
 }
 
+/** One relief request item group. Quantities are per (category, item, unit) and are never summed across units. */
+export interface ReliefItemSummary {
+  category: string;
+  itemName: string;
+  unit: string;
+  requestLines: number;
+  requestedQuantity: number;
+}
+
+/** ReliefReportDto: requested quantities only; delivered quantities are not reported by the server. */
+export interface ReliefReport {
+  requestCount: number;
+  itemSummary: ReliefItemSummary[];
+  statusSummary: StatusCount[];
+  notes: string;
+}
+
 export type ReliefApiStatus = (typeof RELIEF_STATUSES)[number];
 export type SosApiReviewStatus = (typeof SOS_REVIEW_STATUSES)[number];
 
@@ -278,6 +295,26 @@ export class RescueLinkAdminApi {
       }));
   }
 
+  /** Relief report; `from` / `to` are ISO date-times with offset, `to` exclusive; omit both for all records. */
+  reliefReport(from: string | null, to: string | null): Observable<ReliefReport> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/reports/relief`, { params })
+      .pipe(map(parseReliefReport));
+  }
+
+  /** The server currently answers 501 Not Implemented; no response contract exists for a 200. */
+  sosReport(): Observable<unknown> {
+    return this.client().get<unknown>(`${API_BASE}/rescuelink/admin/reports/sos`);
+  }
+
+  /** The server currently answers 501 Not Implemented; no response contract exists for a 200. */
+  donationsDeliveriesReport(): Observable<unknown> {
+    return this.client().get<unknown>(`${API_BASE}/rescuelink/admin/reports/donations-deliveries`);
+  }
+
   private client(): HttpClient {
     if (!this.http) throw new Error('HttpClient is not available.');
     return this.http;
@@ -443,5 +480,28 @@ export function parseInventoryItem(body: unknown): HubInventoryItem {
     reservedQuantity: quantity(record, 'reservedQuantity', 'inventory item'),
     distributedQuantity: quantity(record, 'distributedQuantity', 'inventory item'),
     updatedAt: text(record, 'updatedAtUtc', 'inventory item'),
+  };
+}
+
+export function parseReliefReport(body: unknown): ReliefReport {
+  const record = asRecord(body, 'relief report');
+  if (!isCount(record['requestCount'])) throw new Error('Unexpected relief report requestCount.');
+  if (!Array.isArray(record['itemSummary'])) throw new Error('Unexpected relief report itemSummary.');
+  const notes = record['notes'];
+  return {
+    requestCount: record['requestCount'],
+    itemSummary: record['itemSummary'].map((row) => {
+      const item = asRecord(row, 'relief item summary');
+      if (!isCount(item['requestLines'])) throw new Error('Unexpected relief item requestLines.');
+      return {
+        category: text(item, 'category', 'relief item'),
+        itemName: text(item, 'itemName', 'relief item'),
+        unit: text(item, 'unit', 'relief item'),
+        requestLines: item['requestLines'],
+        requestedQuantity: quantity(item, 'requestedQuantity', 'relief item'),
+      };
+    }),
+    statusSummary: parseCounts(record['statusSummary']),
+    notes: typeof notes === 'string' ? notes : '',
   };
 }

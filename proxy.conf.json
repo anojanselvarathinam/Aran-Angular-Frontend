@@ -1,6 +1,7 @@
 {
   "/api/**": {
-    "target": "https://localhost:7193",
-    "secure": false
+    "target": "https://olympus-backend-0vcq.onrender.com",
+    "secure": true,
+    "changeOrigin": true
   }
 }

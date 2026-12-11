@@ -160,6 +160,124 @@ export function statusCount(counts: readonly StatusCount[], status: string): num
   return counts.find((entry) => entry.status === status)?.count ?? 0;
 }
 
+export type VolunteerApplicationStatus = 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn';
+export const VOLUNTEER_TASK_STAGES = [
+  'Open',
+  'Accepted',
+  'ArrivedAtPickup',
+  'Collected',
+  'OnTheWay',
+  'ArrivedAtDestination',
+  'Delivered',
+  'Cancelled',
+] as const;
+export type VolunteerTaskStage = (typeof VOLUNTEER_TASK_STAGES)[number];
+export type VolunteerTaskConfirmationStatus = 'NotConfirmed' | 'Confirmed' | 'PartiallyConfirmed';
+
+export interface AdminVolunteerApplication {
+  applicationId: string;
+  userId: string;
+  displayName: string | null;
+  accountStatus: string | null;
+  applicationStatus: VolunteerApplicationStatus | string;
+  isLatestApplication: boolean;
+  hasVolunteerRole: boolean;
+  submittedAtUtc: string;
+  reviewedAtUtc: string | null;
+  applicantDeclared: {
+    district: string | null;
+    availability: string | null;
+  } | null;
+  isOnline: boolean;
+  lastSeenAtUtc: string | null;
+  activeTaskId: string | null;
+  completedTaskCount: number;
+}
+
+export interface AdminVolunteersPage {
+  items: AdminVolunteerApplication[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  distinctVolunteerCount: number;
+}
+
+export interface AdminVolunteerTaskSummary {
+  taskId: string;
+  taskCode: string;
+  stage: VolunteerTaskStage | string;
+  isOpen: boolean;
+  donationId: string;
+  reliefRequestId: string | null;
+  pickupArea: string | null;
+  dropoffArea: string | null;
+  volunteerUserId: string | null;
+  volunteerDisplayName: string | null;
+  createdAtUtc: string;
+  acceptedAtUtc: string | null;
+  collectByUtc: string | null;
+  collectionOverdue: boolean;
+  pickedUpAtUtc: string | null;
+  deliveredAtUtc: string | null;
+  itemCount: number;
+  isPartialDelivery: boolean;
+  receiverConfirmation: VolunteerTaskConfirmationStatus | string;
+}
+
+export interface AdminVolunteerTasksPage {
+  items: AdminVolunteerTaskSummary[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface AdminVolunteerTaskItem {
+  deliveryItemId: string;
+  name: string;
+  category: string;
+  unit: string;
+  plannedQuantity: number;
+  pickedUpQuantity: number | null;
+  confirmedQuantity: number | null;
+  missingQuantity: number | null;
+}
+
+export interface AdminVolunteerTaskAssignment {
+  assignmentId: string;
+  volunteerUserId: string;
+  volunteerDisplayName: string | null;
+  status: string;
+  isCurrent: boolean;
+  assignedAtUtc: string;
+  respondedAtUtc: string | null;
+  endReason: string | null;
+}
+
+export interface AdminVolunteerTaskHistory {
+  previousStatus: string | null;
+  newStatus: string;
+  reason: string | null;
+  actorRole: string;
+  timestampUtc: string;
+}
+
+export interface AdminVolunteerTaskDetail {
+  summary: AdminVolunteerTaskSummary;
+  updatedAtUtc: string;
+  pickupArrivedAtUtc: string | null;
+  destinationArrivedAtUtc: string | null;
+  items: AdminVolunteerTaskItem[];
+  assignments: AdminVolunteerTaskAssignment[];
+  history: AdminVolunteerTaskHistory[];
+  receiverConfirmation: {
+    status: VolunteerTaskConfirmationStatus | string;
+    confirmedAtUtc: string | null;
+    confirmedItemCount: number;
+    totalConfirmedQuantity: number;
+    totalMissingQuantity: number;
+  } | null;
+}
+
 export interface SosPage {
   page: number;
   pageSize: number;
@@ -313,6 +431,31 @@ export class RescueLinkAdminApi {
   /** The server currently answers 501 Not Implemented; no response contract exists for a 200. */
   donationsDeliveriesReport(): Observable<unknown> {
     return this.client().get<unknown>(`${API_BASE}/rescuelink/admin/reports/donations-deliveries`);
+  }
+
+  /** Paginated volunteer applications with profile, declared district/availability, and stored online status. */
+  volunteers(applicationStatus: VolunteerApplicationStatus | null, page = 1, pageSize = 20): Observable<AdminVolunteersPage> {
+    let params = new HttpParams().set('page', String(page)).set('pageSize', String(pageSize));
+    if (applicationStatus) params = params.set('applicationStatus', applicationStatus);
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/volunteers`, { params })
+      .pipe(map(parseVolunteersPage));
+  }
+
+  /** Paginated volunteer collection tasks with optional stage filter. */
+  volunteerTasks(stage: VolunteerTaskStage | null, page = 1, pageSize = 20): Observable<AdminVolunteerTasksPage> {
+    let params = new HttpParams().set('page', String(page)).set('pageSize', String(pageSize));
+    if (stage) params = params.set('stage', stage);
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/volunteer-tasks`, { params })
+      .pipe(map(parseVolunteerTasksPage));
+  }
+
+  /** Full detail for one volunteer collection task. */
+  volunteerTaskDetail(id: string): Observable<AdminVolunteerTaskDetail> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/volunteer-tasks/${encodeURIComponent(id)}`)
+      .pipe(map(parseVolunteerTaskDetail));
   }
 
   private client(): HttpClient {
@@ -503,5 +646,137 @@ export function parseReliefReport(body: unknown): ReliefReport {
     }),
     statusSummary: parseCounts(record['statusSummary']),
     notes: typeof notes === 'string' ? notes : '',
+  };
+}
+
+function parseVolunteersPage(body: unknown): AdminVolunteersPage {
+  const record = asRecord(body, 'volunteers page');
+  if (
+    !isCount(record['page']) ||
+    !isCount(record['pageSize']) ||
+    !isCount(record['totalCount']) ||
+    !isCount(record['distinctVolunteerCount'])
+  ) {
+    throw new Error('Unexpected volunteers paging values.');
+  }
+  const items = asRecords(record['items'], 'volunteers list').map((row): AdminVolunteerApplication => {
+    const declared = row['applicantDeclared'] && typeof row['applicantDeclared'] === 'object'
+      ? (row['applicantDeclared'] as Record<string, unknown>)
+      : null;
+    return {
+      applicationId: text(row, 'applicationId', 'volunteer'),
+      userId: text(row, 'userId', 'volunteer'),
+      displayName: optText(row, 'displayName', 'volunteer'),
+      accountStatus: optText(row, 'accountStatus', 'volunteer'),
+      applicationStatus: text(row, 'applicationStatus', 'volunteer'),
+      isLatestApplication: flag(row, 'isLatestApplication', 'volunteer'),
+      hasVolunteerRole: flag(row, 'hasVolunteerRole', 'volunteer'),
+      submittedAtUtc: text(row, 'submittedAtUtc', 'volunteer'),
+      reviewedAtUtc: optionalDate(row, 'reviewedAtUtc'),
+      applicantDeclared: declared
+        ? {
+            district: optText(declared, 'district', 'volunteer declared'),
+            availability: optText(declared, 'availability', 'volunteer declared'),
+          }
+        : null,
+      isOnline: flag(row, 'isOnline', 'volunteer'),
+      lastSeenAtUtc: optionalDate(row, 'lastSeenAtUtc'),
+      activeTaskId: optText(row, 'activeTaskId', 'volunteer'),
+      completedTaskCount: isCount(row['completedTaskCount']) ? row['completedTaskCount'] : 0,
+    };
+  });
+  return {
+    items,
+    page: record['page'],
+    pageSize: record['pageSize'],
+    totalCount: record['totalCount'],
+    distinctVolunteerCount: record['distinctVolunteerCount'],
+  };
+}
+
+function parseVolunteerTaskSummary(body: unknown): AdminVolunteerTaskSummary {
+  const row = asRecord(body, 'volunteer task');
+  return {
+    taskId: text(row, 'taskId', 'volunteer task'),
+    taskCode: text(row, 'taskCode', 'volunteer task'),
+    stage: text(row, 'stage', 'volunteer task'),
+    isOpen: flag(row, 'isOpen', 'volunteer task'),
+    donationId: text(row, 'donationId', 'volunteer task'),
+    reliefRequestId: optText(row, 'reliefRequestId', 'volunteer task'),
+    pickupArea: optText(row, 'pickupArea', 'volunteer task'),
+    dropoffArea: optText(row, 'dropoffArea', 'volunteer task'),
+    volunteerUserId: optText(row, 'volunteerUserId', 'volunteer task'),
+    volunteerDisplayName: optText(row, 'volunteerDisplayName', 'volunteer task'),
+    createdAtUtc: text(row, 'createdAtUtc', 'volunteer task'),
+    acceptedAtUtc: optionalDate(row, 'acceptedAtUtc'),
+    collectByUtc: optionalDate(row, 'collectByUtc'),
+    collectionOverdue: flag(row, 'collectionOverdue', 'volunteer task'),
+    pickedUpAtUtc: optionalDate(row, 'pickedUpAtUtc'),
+    deliveredAtUtc: optionalDate(row, 'deliveredAtUtc'),
+    itemCount: isCount(row['itemCount']) ? row['itemCount'] : 0,
+    isPartialDelivery: flag(row, 'isPartialDelivery', 'volunteer task'),
+    receiverConfirmation: text(row, 'receiverConfirmation', 'volunteer task'),
+  };
+}
+
+function parseVolunteerTasksPage(body: unknown): AdminVolunteerTasksPage {
+  const record = asRecord(body, 'volunteer tasks page');
+  if (!isCount(record['page']) || !isCount(record['pageSize']) || !isCount(record['totalCount'])) {
+    throw new Error('Unexpected volunteer tasks paging values.');
+  }
+  return {
+    items: asRecords(record['items'], 'volunteer tasks list').map(parseVolunteerTaskSummary),
+    page: record['page'],
+    pageSize: record['pageSize'],
+    totalCount: record['totalCount'],
+  };
+}
+
+function parseVolunteerTaskDetail(body: unknown): AdminVolunteerTaskDetail {
+  const record = asRecord(body, 'volunteer task detail');
+  const confirmation = record['receiverConfirmation'] && typeof record['receiverConfirmation'] === 'object'
+    ? (record['receiverConfirmation'] as Record<string, unknown>)
+    : null;
+  return {
+    summary: parseVolunteerTaskSummary(record['summary']),
+    updatedAtUtc: text(record, 'updatedAtUtc', 'volunteer task detail'),
+    pickupArrivedAtUtc: optionalDate(record, 'pickupArrivedAtUtc'),
+    destinationArrivedAtUtc: optionalDate(record, 'destinationArrivedAtUtc'),
+    items: asRecords(record['items'] ?? [], 'volunteer task items').map((item) => ({
+      deliveryItemId: text(item, 'deliveryItemId', 'task item'),
+      name: text(item, 'name', 'task item'),
+      category: text(item, 'category', 'task item'),
+      unit: text(item, 'unit', 'task item'),
+      plannedQuantity: quantity(item, 'plannedQuantity', 'task item'),
+      pickedUpQuantity: typeof item['pickedUpQuantity'] === 'number' ? item['pickedUpQuantity'] : null,
+      confirmedQuantity: typeof item['confirmedQuantity'] === 'number' ? item['confirmedQuantity'] : null,
+      missingQuantity: typeof item['missingQuantity'] === 'number' ? item['missingQuantity'] : null,
+    })),
+    assignments: asRecords(record['assignments'] ?? [], 'volunteer task assignments').map((asg) => ({
+      assignmentId: text(asg, 'assignmentId', 'task assignment'),
+      volunteerUserId: text(asg, 'volunteerUserId', 'task assignment'),
+      volunteerDisplayName: optText(asg, 'volunteerDisplayName', 'task assignment'),
+      status: text(asg, 'status', 'task assignment'),
+      isCurrent: flag(asg, 'isCurrent', 'task assignment'),
+      assignedAtUtc: text(asg, 'assignedAtUtc', 'task assignment'),
+      respondedAtUtc: optionalDate(asg, 'respondedAtUtc'),
+      endReason: optText(asg, 'endReason', 'task assignment'),
+    })),
+    history: asRecords(record['history'] ?? [], 'volunteer task history').map((entry) => ({
+      previousStatus: optText(entry, 'previousStatus', 'task history'),
+      newStatus: text(entry, 'newStatus', 'task history'),
+      reason: optText(entry, 'reason', 'task history'),
+      actorRole: text(entry, 'actorRole', 'task history'),
+      timestampUtc: text(entry, 'timestampUtc', 'task history'),
+    })),
+    receiverConfirmation: confirmation
+      ? {
+          status: text(confirmation, 'status', 'receiver confirmation'),
+          confirmedAtUtc: optionalDate(confirmation, 'confirmedAtUtc'),
+          confirmedItemCount: isCount(confirmation['confirmedItemCount']) ? confirmation['confirmedItemCount'] : 0,
+          totalConfirmedQuantity: quantity(confirmation, 'totalConfirmedQuantity', 'receiver confirmation'),
+          totalMissingQuantity: quantity(confirmation, 'totalMissingQuantity', 'receiver confirmation'),
+        }
+      : null,
   };
 }

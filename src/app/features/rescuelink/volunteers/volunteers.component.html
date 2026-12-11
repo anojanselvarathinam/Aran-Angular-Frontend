@@ -14,18 +14,12 @@
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4]">
             Volunteers
           </h1>
-          @if (isLiveData()) {
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs" data-testid="volunteers-data-badge">
-              Live registration data · assignments unavailable
-            </span>
-          } @else {
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs" data-testid="volunteers-data-badge">
-              Proposed workflow · Demo data only
-            </span>
-          }
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs" data-testid="volunteers-data-badge">
+            Live volunteer &amp; task data
+          </span>
         </div>
         <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#B5C0CD] mt-0.5">
-          Review volunteer registrations, verify identity documents, and monitor delivery assignments. Free, non-commercial coordination.
+          Review volunteer registrations, verify identity documents, and monitor delivery tasks. Free, non-commercial coordination.
         </p>
       </div>
     </div>
@@ -91,23 +85,21 @@
       </div>
     }
 
-    @if (isLiveData()) {
-      @if (approvalLoadState() === 'loading') {
-        <div role="status" data-testid="volunteers-loading" class="relative z-10 p-3 rounded-xl border border-sky-100 dark:border-[#354150] bg-sky-50 dark:bg-[#232D39] text-sm text-slate-700 dark:text-[#EDF0F4]">
-          Loading volunteer registrations from the server…
-        </div>
-      } @else if (approvalLoadState() === 'error') {
-        <div role="alert" data-testid="volunteers-load-error" class="relative z-10 p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
-          <span>{{ approvalLoadError() }}</span>
-          <button type="button" (click)="loadVolunteers()" class="text-xs font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer">Retry</button>
-        </div>
-      }
+    @if (approvalLoadState() === 'loading') {
+      <div role="status" data-testid="volunteers-loading" class="relative z-10 p-3 rounded-xl border border-sky-100 dark:border-[#354150] bg-sky-50 dark:bg-[#232D39] text-sm text-slate-700 dark:text-[#EDF0F4]">
+        Loading volunteer registrations from the server…
+      </div>
+    } @else if (approvalLoadState() === 'error') {
+      <div role="alert" data-testid="volunteers-load-error" class="relative z-10 p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+        <span>{{ approvalLoadError() }}</span>
+        <button type="button" (click)="loadVolunteers()" class="text-xs font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer">Retry</button>
+      </div>
     }
 
     @if (!isVolunteerDetailView()) {
-      <!-- 4 Summary KPI Cards -->
+      <!-- 4 Summary KPI Cards (server totals) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
-        <!-- Card 1: Total Volunteers -->
+        <!-- Card 1: Total Applications (+ distinct accounts subtitle) -->
         <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
           <div class="w-12 h-12 rounded-xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150] flex items-center justify-center shrink-0">
             <svg class="w-6 h-6 text-[#1976d2] dark:text-[#88AFD6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -118,6 +110,9 @@
             <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Applications</span>
             <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight" data-testid="kpi-total-volunteers">
               {{ totalVolunteersCount() }}
+            </span>
+            <span class="block text-[11px] text-slate-400 dark:text-[#98A6B6]" data-testid="kpi-distinct-volunteers">
+              {{ distinctVolunteerCount() }} unique account(s)
             </span>
           </div>
         </div>
@@ -245,14 +240,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-          <!-- Search Input -->
           <div class="relative flex-1 min-w-[220px]">
             <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <input
               type="text"
-              placeholder="Search by Volunteer ID, name, or district..."
+              placeholder="Search current page by Volunteer ID, name, or declared district..."
               [value]="approvalSearch()"
               (input)="onApprovalSearch($event)"
               data-testid="volunteer-approval-search"
@@ -260,17 +254,16 @@
             />
           </div>
 
-          <!-- District Filter (only shown when supported by loaded data) -->
           @if (districtOptions().length > 0) {
             <div class="w-auto min-w-[160px]">
               <select
                 [value]="selectedDistrict()"
                 (change)="onDistrictChange($event)"
                 data-testid="volunteer-district-filter"
-                aria-label="Filter by district"
+                aria-label="Filter by applicant-declared district"
                 class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white dark:focus:bg-[#1C242F] transition cursor-pointer"
               >
-                <option value="all">All Districts</option>
+                <option value="all">All Districts (Declared)</option>
                 @for (district of districtOptions(); track district) {
                   <option [value]="district">{{ district }}</option>
                 }
@@ -285,7 +278,9 @@
         <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
           <div>
             <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">Volunteer Registrations</h2>
-            <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">Showing {{ paginatedVolunteers().length }} of {{ sortedVolunteers().length }} application(s)</p>
+            <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">
+              Showing {{ paginatedVolunteers().length }} on this page &bull; {{ approvalFilteredServerTotal() ?? '—' }} total matching application(s)
+            </p>
           </div>
         </div>
 
@@ -311,7 +306,7 @@
                 </th>
                 <th class="px-4 py-3" [attr.aria-sort]="approvalSortColumn() === 'district' ? (approvalSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
                   <button type="button" (click)="toggleApprovalSort('district')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
-                    District
+                    District (Declared)
                     @if (approvalSortColumn() === 'district') {
                       <span class="text-[10px]">{{ approvalSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                     }
@@ -343,11 +338,19 @@
                   [ngClass]="selectedVolunteerApplicationId() === volunteer.applicationId ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6]' : ''"
                 >
                   <td class="px-4 py-3 font-semibold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap">
-                    <div>{{ volunteer.id }}</div>
+                    <div class="flex items-center gap-1.5">
+                      <span>{{ volunteer.id }}</span>
+                      @if (volunteer.isLatestApplication) {
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150]">Latest</span>
+                      }
+                    </div>
                     <div class="text-[11px] font-mono text-slate-400 dark:text-[#98A6B6]">{{ volunteer.applicationId }}</div>
                   </td>
                   <td class="px-4 py-3 text-slate-700 dark:text-[#EDF0F4] font-medium whitespace-nowrap">
-                    {{ volunteer.name === '—' ? '—' : themeService.maskPrivateValue(volunteer.name) }}
+                    <div>{{ volunteer.name === '—' ? '—' : themeService.maskPrivateValue(volunteer.name) }}</div>
+                    <div class="text-[11px] text-slate-400 dark:text-[#98A6B6]">
+                      Stored status: {{ volunteer.isOnline ? 'Online' : 'Offline' }}
+                    </div>
                   </td>
                   <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD] whitespace-nowrap">
                     {{ volunteer.district }}
@@ -429,8 +432,8 @@
           </table>
         </div>
 
-        <!-- Pagination Footer -->
-        @if (approvalTotalPages() > 1) {
+        <!-- Server Pagination Footer -->
+        @if (approvalTotalPages() > 1 || (approvalFilteredServerTotal() ?? 0) > 0) {
           <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 dark:border-[#354150] text-xs">
             <div class="flex items-center gap-2">
               <label for="volunteer-page-size" class="text-slate-500 dark:text-[#A8B5C5] font-medium">Rows per page:</label>
@@ -441,7 +444,7 @@
                 class="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] text-xs focus:outline-none focus:ring-2 focus:ring-[#1976d2]"
               >
                 <option [value]="10">10</option>
-                <option [value]="25">25</option>
+                <option [value]="20">20</option>
                 <option [value]="50">50</option>
               </select>
             </div>
@@ -461,7 +464,7 @@
                 <button
                   type="button"
                   (click)="nextApprovalPage()"
-                  [disabled]="approvalCurrentPage() === approvalTotalPages()"
+                  [disabled]="approvalCurrentPage() >= approvalTotalPages()"
                   class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#2B3745] transition cursor-pointer"
                 >
                   Next
@@ -474,7 +477,6 @@
     } @else if (selectedVolunteer(); as volunteer) {
       <!-- Full-Page Volunteer Approval Details Workspace -->
       <div class="space-y-4 relative z-10">
-        <!-- Level 1: Navigation Row -->
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
           <button
             type="button"
@@ -490,10 +492,7 @@
           </button>
 
           <div class="flex items-center gap-3">
-            <span
-              class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
-              data-testid="record-counter"
-            >
+            <span class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]" data-testid="record-counter">
               {{ currentVolunteerIndex() + 1 }} / {{ sortedVolunteers().length }}
             </span>
             <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
@@ -501,7 +500,7 @@
                 type="button"
                 (click)="selectPreviousVolunteer()"
                 [disabled]="!canNavigatePreviousVolunteer()"
-                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed border-r border-slate-200 dark:border-[#354150] cursor-pointer"
                 aria-label="Previous record"
                 data-testid="prev-record-btn"
               >
@@ -513,7 +512,7 @@
                 type="button"
                 (click)="selectNextVolunteer()"
                 [disabled]="!canNavigateNextVolunteer()"
-                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                 aria-label="Next record"
                 data-testid="next-record-btn"
               >
@@ -525,7 +524,6 @@
           </div>
         </div>
 
-        <!-- Level 2: Record Heading Row -->
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
           <div>
             <div class="flex flex-wrap items-center gap-2.5">
@@ -537,7 +535,8 @@
                 [ngClass]="{
                   'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40': volunteer.status === 'Pending',
                   'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': volunteer.status === 'Approved',
-                  'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/40': volunteer.status === 'Rejected'
+                  'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/40': volunteer.status === 'Rejected',
+                  'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border-[#354150]': volunteer.status === 'Withdrawn'
                 }"
                 data-testid="detail-volunteer-status"
               >
@@ -550,7 +549,6 @@
           </div>
         </div>
 
-        <!-- Main Details Content -->
         <section
           class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4"
           aria-labelledby="volunteer-details-heading"
@@ -564,24 +562,39 @@
                   <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.id }}</span>
                 </div>
                 <div>
-                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Name</span>
-                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.name === '—' ? '—' : themeService.maskPrivateValue(volunteer.name) }}</span>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Display Name</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                    {{ volunteer.name === '—' ? 'Not available' : themeService.maskPrivateValue(volunteer.name) }}
+                  </span>
                 </div>
                 <div>
                   <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Registration Date</span>
                   <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-registration-date">{{ formatTimestamp(volunteer.submittedOn) }}</span>
                 </div>
                 <div>
-                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">District</span>
-                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.district }}</span>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Applicant-declared District</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-declared-district">{{ volunteer.district }}</span>
                 </div>
                 <div>
-                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Availability</span>
-                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.availability }}</span>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Applicant-declared Availability</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-declared-availability">{{ volunteer.availability }}</span>
                 </div>
                 <div>
-                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Skills / Preferences</span>
-                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.skillsOrPreferences }}</span>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Stored Online Status</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-online-status">
+                    {{ volunteer.isOnline ? 'Online' : 'Offline' }}
+                    @if (volunteer.lastSeenAtUtc) {
+                      <span class="text-xs text-slate-500 dark:text-[#B5C0CD]">(Last seen: {{ formatTimestamp(volunteer.lastSeenAtUtc) }})</span>
+                    }
+                  </span>
+                </div>
+                <div>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Completed Tasks (Account)</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.completedTaskCount }}</span>
+                </div>
+                <div>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Active Task (Account)</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4] font-mono text-xs">{{ volunteer.activeTaskId || 'None' }}</span>
                 </div>
               </div>
 
@@ -647,18 +660,20 @@
                 </div>
                 <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
                   <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Account Status:</span>
-                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ accountStatuses()[volunteer.id] || '—' }}</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.accountStatus }}</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                  <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Volunteer Role Active:</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.hasVolunteerRole ? 'Yes' : 'No' }}</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                  <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Latest Application:</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.isLatestApplication ? 'Yes' : 'No' }}</span>
                 </div>
                 @if (volunteer.reviewedAt) {
                   <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
                     <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Reviewed At:</span>
                     <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-reviewed-at">{{ formatTimestamp(volunteer.reviewedAt) }}</span>
-                  </div>
-                }
-                @if (volunteer.reviewNotes) {
-                  <div class="py-1">
-                    <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Review Notes:</span>
-                    <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.reviewNotes }}</span>
                   </div>
                 }
               </div>
@@ -668,7 +683,7 @@
                   @if (identity()?.status === 'Submitted') {
                     <button
                       type="button"
-                      [disabled]="busy() || !isLiveData()"
+                      [disabled]="busy()"
                       (click)="approveIdentity(volunteer)"
                       data-testid="approve-identity-btn"
                       class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold bg-[#1976d2] text-white shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
@@ -698,7 +713,7 @@
                       <button
                         type="button"
                         data-testid="approve-volunteer-btn"
-                        [disabled]="busy() || !isLiveData()"
+                        [disabled]="busy()"
                         (click)="requestConfirmAction('approve', volunteer)"
                         class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
@@ -707,7 +722,7 @@
                       <button
                         type="button"
                         data-testid="reject-volunteer-btn"
-                        [disabled]="busy() || !isLiveData() || !reviewReason().trim()"
+                        [disabled]="busy() || !reviewReason().trim()"
                         (click)="requestConfirmAction('reject', volunteer)"
                         class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl text-sm font-bold border border-rose-300 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 bg-white dark:bg-[#1C242F] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
@@ -742,12 +757,6 @@
                       </div>
                     </div>
                   }
-
-                  @if (!isLiveData()) {
-                    <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">
-                      Demo mode: approval and rejection actions require a live administrator backend connection.
-                    </p>
-                  }
                 </div>
               }
             </div>
@@ -758,16 +767,21 @@
   }
 
   <!-- ======================================================================= -->
-  <!-- TAB 2: VOLUNTEER ASSIGNMENTS                                            -->
+  <!-- TAB 2: VOLUNTEER ASSIGNMENTS / TASKS                                    -->
   <!-- ======================================================================= -->
   @if (activeTab() === 'assignments') {
-    @if (!volunteerDataAvailable()) {
-      <div role="note" data-testid="volunteer-data-unavailable" class="relative z-10 p-3 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50 dark:bg-[#232D39] text-sm text-slate-700 dark:text-[#B5C0CD]">
-        Volunteer assignment records are not available in the admin panel: the backend volunteer task API is limited to volunteer accounts and has no administrator listing. No assignment records are shown.
+    @if (tasksLoadState() === 'loading') {
+      <div role="status" data-testid="tasks-loading" class="relative z-10 p-3 rounded-xl border border-sky-100 dark:border-[#354150] bg-sky-50 dark:bg-[#232D39] text-sm text-slate-700 dark:text-[#EDF0F4]">
+        Loading volunteer collection tasks from the server…
+      </div>
+    } @else if (tasksLoadState() === 'error') {
+      <div role="alert" data-testid="tasks-load-error" class="relative z-10 p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+        <span>{{ tasksLoadError() }}</span>
+        <button type="button" (click)="loadVolunteerTasks()" class="text-xs font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer">Retry</button>
       </div>
     }
 
-    <!-- 4 KPI Summary Cards -->
+    <!-- 4 KPI Summary Cards (server totals) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
       <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
         <div class="w-12 h-12 rounded-xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150] flex items-center justify-center shrink-0">
@@ -776,10 +790,25 @@
           </svg>
         </div>
         <div>
-          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Assignments</span>
+          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Tasks</span>
           <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight" data-testid="kpi-total-assignments">
             {{ totalAssignmentsCount() ?? '—' }}
           </span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-[#E5B567] border border-amber-100 dark:border-amber-800/40 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-600 dark:text-[#E5B567]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Open Tasks</span>
+          <span class="block text-2xl font-black text-amber-600 dark:text-[#E5B567] tracking-tight" data-testid="kpi-open-tasks">
+            {{ openTasksCount() ?? '—' }}
+          </span>
+          <span class="block text-[11px] text-slate-400 dark:text-[#98A6B6]">Unaccepted</span>
         </div>
       </div>
 
@@ -794,20 +823,7 @@
           <span class="block text-2xl font-black text-[#1976d2] dark:text-[#88AFD6] tracking-tight" data-testid="kpi-in-progress-assignments">
             {{ inProgressAssignmentsCount() ?? '—' }}
           </span>
-        </div>
-      </div>
-
-      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-[#E5B567] border border-amber-100 dark:border-amber-800/40 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6 text-amber-600 dark:text-[#E5B567]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-        <div>
-          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Pending Confirmation</span>
-          <span class="block text-2xl font-black text-amber-600 dark:text-[#E5B567] tracking-tight" data-testid="kpi-pending-confirmation-assignments">
-            {{ pendingConfirmationAssignmentsCount() ?? '—' }}
-          </span>
+          <span class="block text-[11px] text-slate-400 dark:text-[#98A6B6]">Accepted &amp; active</span>
         </div>
       </div>
 
@@ -818,10 +834,11 @@
           </svg>
         </div>
         <div>
-          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Receiver Confirmed</span>
+          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Delivered</span>
           <span class="block text-2xl font-black text-emerald-600 dark:text-[#96C1A8] tracking-tight" data-testid="kpi-confirmed-assignments">
-            {{ confirmedAssignmentsCount() ?? '—' }}
+            {{ deliveredTasksCount() ?? '—' }}
           </span>
+          <span class="block text-[11px] text-slate-400 dark:text-[#98A6B6]">Confirmation tracked per task</span>
         </div>
       </div>
     </div>
@@ -836,29 +853,27 @@
             </svg>
             <input
               type="text"
-              placeholder="Search by assignment ID, donation ID, item, district..."
+              placeholder="Search current page by task code, donation ID, area, or volunteer..."
               [value]="assignmentSearch()"
-              [disabled]="!volunteerDataAvailable()"
+              [disabled]="tasksLoadState() !== 'ready'"
               (input)="onAssignmentSearch($event)"
               data-testid="assignment-search-input"
               class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white dark:focus:bg-[#1C242F] transition disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </div>
 
-          <div class="w-auto min-w-[150px]">
+          <div class="w-auto min-w-[170px]">
             <select
               [value]="assignmentStageFilter()"
-              [disabled]="!volunteerDataAvailable()"
+              [disabled]="tasksLoadState() === 'loading'"
               (change)="onAssignmentStageFilter($event)"
               data-testid="assignment-stage-filter"
               class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white dark:focus:bg-[#1C242F] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <option value="all">All Stages</option>
-              <option value="Proposed">Proposed</option>
-              <option value="Assigned">Assigned</option>
-              <option value="Picked up">Picked up</option>
-              <option value="Delivered">Delivered</option>
-              <option value="Receiver confirmed">Receiver confirmed</option>
+              @for (stage of taskStageOptions; track stage) {
+                <option [value]="stage">{{ formatStageLabel(stage) }}</option>
+              }
             </select>
           </div>
         </div>
@@ -876,12 +891,14 @@
     </div>
 
     @if (!isAssignmentDetailView()) {
-      <!-- Full-Width Assignments Table -->
+      <!-- Full-Width Tasks Table -->
       <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
         <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">Volunteer Delivery Assignments</h2>
-            <p class="text-sm text-slate-500 dark:text-[#B5C0CD]">Showing {{ paginatedAssignments().length }} of {{ totalAssignmentsCount() ?? '—' }} assignment(s)</p>
+            <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">Volunteer Collection Tasks</h2>
+            <p class="text-sm text-slate-500 dark:text-[#B5C0CD]">
+              Showing {{ paginatedAssignments().length }} on this page &bull; {{ tasksFilteredServerTotal() ?? '—' }} total matching task(s)
+            </p>
           </div>
         </div>
 
@@ -889,35 +906,35 @@
           <table class="w-full text-left text-base border-collapse">
             <thead>
               <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-sm">
-                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'id' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                  <button type="button" (click)="toggleAssignmentSort('id')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
-                    Assignment ID
-                    @if (assignmentSortColumn() === 'id') {
+                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'taskCode' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleAssignmentSort('taskCode')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Task Code
+                    @if (assignmentSortColumn() === 'taskCode') {
                       <span class="text-sm">{{ assignmentSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                     }
                   </button>
                 </th>
                 <th class="px-4 py-3">Linked Donation</th>
-                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'itemName' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                  <button type="button" (click)="toggleAssignmentSort('itemName')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
-                    Item &amp; Total
-                    @if (assignmentSortColumn() === 'itemName') {
+                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'itemCount' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleAssignmentSort('itemCount')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Items
+                    @if (assignmentSortColumn() === 'itemCount') {
                       <span class="text-sm">{{ assignmentSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                     }
                   </button>
                 </th>
-                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'district' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                  <button type="button" (click)="toggleAssignmentSort('district')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
-                    District
-                    @if (assignmentSortColumn() === 'district') {
+                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'dropoffArea' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleAssignmentSort('dropoffArea')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Route Areas
+                    @if (assignmentSortColumn() === 'dropoffArea') {
                       <span class="text-sm">{{ assignmentSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                     }
                   </button>
                 </th>
-                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'currentStage' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                  <button type="button" (click)="toggleAssignmentSort('currentStage')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
-                    Current Stage
-                    @if (assignmentSortColumn() === 'currentStage') {
+                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'stage' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleAssignmentSort('stage')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Stage &amp; Confirmation
+                    @if (assignmentSortColumn() === 'stage') {
                       <span class="text-sm">{{ assignmentSortDirection() === 'asc' ? '▲' : '▼' }}</span>
                     }
                   </button>
@@ -926,57 +943,71 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
-              @for (assignment of paginatedAssignments(); track assignment.id) {
+              @for (task of paginatedAssignments(); track task.taskId) {
                 <tr
                   class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
-                  [ngClass]="selectedAssignmentId() === assignment.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6]' : ''"
+                  [ngClass]="selectedAssignmentId() === task.taskId ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6]' : ''"
                 >
                   <td class="px-4 py-3 font-semibold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap">
-                    <div>{{ assignment.id }}</div>
-                    <div class="text-sm text-slate-400 dark:text-[#98A6B6]">{{ themeService.maskPrivateValue(assignment.volunteerTeamPseudonym) }}</div>
+                    <div>{{ task.taskCode }}</div>
+                    <div class="text-xs text-slate-400 dark:text-[#98A6B6]">
+                      @if (task.isOpen) {
+                        Open (Unaccepted)
+                      } @else {
+                        {{ task.volunteerDisplayName ? themeService.maskPrivateValue(task.volunteerDisplayName) : 'Accepted (Name unavailable)' }}
+                      }
+                    </div>
                   </td>
                   <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD] font-medium whitespace-nowrap">
-                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-mono text-sm border border-slate-200 dark:border-[#354150]">
-                      {{ assignment.linkedDonationId }}
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-mono text-xs border border-slate-200 dark:border-[#354150]">
+                      {{ task.donationId }}
                     </span>
                   </td>
                   <td class="px-4 py-3 text-slate-800 dark:text-[#EDF0F4]">
-                    <div class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ assignment.itemName }}</div>
-                    <div class="text-sm text-slate-500 dark:text-[#B5C0CD]">{{ assignment.totalQuantity }} {{ assignment.unit }}</div>
+                    <div class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ task.itemCount }} item(s)</div>
+                    @if (task.isPartialDelivery) {
+                      <div class="text-xs text-sky-600 dark:text-[#88AFD6] font-medium">Partial delivery</div>
+                    }
                   </td>
                   <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD]">
-                    <div class="font-semibold text-slate-700 dark:text-[#EDF0F4]">{{ assignment.district }}</div>
-                    <div class="text-sm text-slate-400 dark:text-[#98A6B6]">{{ assignment.targetDestination }}</div>
+                    <div class="font-semibold text-slate-700 dark:text-[#EDF0F4]">{{ task.dropoffArea || 'Not available' }}</div>
+                    <div class="text-xs text-slate-400 dark:text-[#98A6B6]">Pickup: {{ task.pickupArea || 'Not available' }}</div>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
-                    <span
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-semibold"
+                        [ngClass]="{
+                          'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': task.stage === 'Open' || task.stage === 'Cancelled',
+                          'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': task.stage === 'Accepted' || task.stage === 'ArrivedAtPickup' || task.stage === 'Collected' || task.stage === 'OnTheWay' || task.stage === 'ArrivedAtDestination',
+                          'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': task.stage === 'Delivered'
+                        }"
+                      >
+                        {{ formatStageLabel(task.stage) }}
+                      </span>
+                      @if (task.collectionOverdue) {
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                          Collection overdue
+                        </span>
+                      }
+                    </div>
+                    <div class="text-xs mt-0.5 font-medium"
                       [ngClass]="{
-                        'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': assignment.currentStage === 'Proposed',
-                        'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': assignment.currentStage === 'Assigned',
-                        'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-[#A4B8DC] dark:border dark:border-indigo-800/40': assignment.currentStage === 'Picked up',
-                        'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': assignment.currentStage === 'Delivered',
-                        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': assignment.currentStage === 'Receiver confirmed'
+                        'text-emerald-600 dark:text-[#96C1A8]': task.receiverConfirmation === 'Confirmed',
+                        'text-sky-600 dark:text-[#88AFD6]': task.receiverConfirmation === 'PartiallyConfirmed',
+                        'text-amber-600 dark:text-[#E5B567]': task.receiverConfirmation === 'NotConfirmed'
                       }"
                     >
-                      {{ assignment.currentStage }}
-                    </span>
-                    @if (assignment.receiverConfirmationState === 'Receiver confirmation pending') {
-                      <div class="text-sm text-amber-600 dark:text-[#E5B567] font-medium mt-0.5">Confirmation pending</div>
-                    }
-                    @if (assignment.receiverConfirmationState === 'Partial confirmation') {
-                      <div class="text-sm text-sky-600 dark:text-[#88AFD6] font-medium mt-0.5">
-                        Partial ({{ assignment.confirmedReceivedQuantity }}/{{ assignment.totalQuantity }})
-                      </div>
-                    }
+                      Receiver: {{ formatConfirmationLabel(task.receiverConfirmation) }}
+                    </div>
                   </td>
                   <td class="px-4 py-3 text-center whitespace-nowrap">
                     <button
                       type="button"
-                      [attr.data-testid]="'view-details-assignment-' + assignment.id"
-                      (click)="openAssignmentDetails(assignment.id, $event.currentTarget)"
+                      [attr.data-testid]="'view-details-assignment-' + task.taskId"
+                      (click)="openAssignmentDetails(task.taskId, $event.currentTarget)"
                       class="admin-view-details-btn"
-                      [attr.aria-label]="'View details for ' + assignment.id"
+                      [attr.aria-label]="'View details for ' + task.taskCode"
                     >
                       <span>View Details</span>
                       <span aria-hidden="true">&rarr;</span>
@@ -998,7 +1029,7 @@
                       <p class="text-sm text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
                         {{ assignmentEmptyBody() }}
                       </p>
-                      @if (allAssignments().length > 0) {
+                      @if (allTasks().length > 0) {
                         <button
                           type="button"
                           (click)="clearAssignmentFilters()"
@@ -1015,7 +1046,7 @@
           </table>
         </div>
 
-        @if (assignmentTotalPages() > 1) {
+        @if (assignmentTotalPages() > 1 || (tasksFilteredServerTotal() ?? 0) > 0) {
           <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 dark:border-[#354150] text-xs">
             <div class="flex items-center gap-2">
               <label for="assignment-page-size" class="text-slate-500 dark:text-[#A8B5C5] font-medium">Rows per page:</label>
@@ -1026,7 +1057,7 @@
                 class="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] text-xs"
               >
                 <option [value]="10">10</option>
-                <option [value]="25">25</option>
+                <option [value]="20">20</option>
                 <option [value]="50">50</option>
               </select>
             </div>
@@ -1034,14 +1065,14 @@
               <span class="text-slate-500 dark:text-[#A8B5C5] font-medium">Page {{ assignmentCurrentPage() }} of {{ assignmentTotalPages() }}</span>
               <div class="inline-flex items-center gap-1">
                 <button type="button" (click)="prevAssignmentPage()" [disabled]="assignmentCurrentPage() === 1" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 cursor-pointer">Previous</button>
-                <button type="button" (click)="nextAssignmentPage()" [disabled]="assignmentCurrentPage() === assignmentTotalPages()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 cursor-pointer">Next</button>
+                <button type="button" (click)="nextAssignmentPage()" [disabled]="assignmentCurrentPage() >= assignmentTotalPages()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 cursor-pointer">Next</button>
               </div>
             </div>
           </div>
         }
       </div>
-    } @else if (selectedAssignment(); as asg) {
-      <!-- Full Page Assignment Details Workspace -->
+    } @else if (selectedAssignment(); as task) {
+      <!-- Full Page Task Details Workspace -->
       <div class="space-y-4 relative z-10">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
           <button
@@ -1094,107 +1125,178 @@
           <div>
             <div class="flex flex-wrap items-center gap-2.5">
               <h1 id="assignment-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
-                Assignment Details &ndash; <span data-testid="detail-assignment-id">{{ asg.id }}</span>
+                Task Details &ndash; <span data-testid="detail-assignment-id">{{ task.taskCode }}</span>
               </h1>
-              <span
-                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
-                [ngClass]="{
-                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': asg.currentStage === 'Proposed',
-                  'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': asg.currentStage === 'Assigned',
-                  'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-[#A4B8DC] dark:border dark:border-indigo-800/40': asg.currentStage === 'Picked up',
-                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': asg.currentStage === 'Delivered',
-                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': asg.currentStage === 'Receiver confirmed'
-                }"
-                data-testid="detail-assignment-stage"
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-sky-200 dark:border-[#354150]" data-testid="detail-assignment-stage">
+                {{ formatStageLabel(task.stage) }}
+              </span>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold"
+                [ngClass]="task.isOpen ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567]' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8]'"
+                data-testid="detail-task-open-badge"
               >
-                {{ asg.currentStage }}
+                {{ task.isOpen ? 'Open (Unaccepted)' : 'Accepted Assignment' }}
               </span>
             </div>
             <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
-              5-stage volunteer delivery tracker &bull; Linked offer {{ asg.linkedDonationId }}
+              Linked donation {{ task.donationId }} &bull; Created {{ formatTimestamp(task.createdAtUtc) }}
             </p>
           </div>
         </div>
 
-        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
-          <div class="space-y-3" data-testid="stage-stepper">
-            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Progression Stepper</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              @for (stage of workflowStages; track stage; let idx = $index) {
-                <div
-                  class="flex items-center gap-3 p-3 rounded-xl transition"
-                  [ngClass]="{
-                    'bg-emerald-50/80 dark:bg-[#1C242F] border border-emerald-200 dark:border-emerald-800/40 text-emerald-900 dark:text-[#96C1A8]': isStageCompleted(asg.currentStage, stage),
-                    'bg-blue-50/80 dark:bg-[#2B3745] border border-[#1976d2]/30 dark:border-[#88AFD6]/60 text-[#0a192f] dark:text-[#EDF0F4] font-bold': asg.currentStage === stage,
-                    'bg-slate-50/50 dark:bg-[#1C242F] border border-slate-100 dark:border-[#354150] text-slate-400 dark:text-[#98A6B6]': !isStageCompletedOrActive(asg.currentStage, stage)
-                  }"
-                >
-                  <div
-                    class="w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0"
-                    [ngClass]="{
-                      'bg-emerald-600 text-white dark:bg-[#1C242F] dark:text-[#96C1A8] dark:border dark:border-emerald-600/60': isStageCompleted(asg.currentStage, stage),
-                      'bg-[#1976d2] text-white dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#88AFD6]/60': asg.currentStage === stage,
-                      'bg-slate-200 text-slate-500 dark:bg-[#232D39] dark:text-[#98A6B6]': !isStageCompletedOrActive(asg.currentStage, stage)
-                    }"
-                  >
-                    @if (isStageCompleted(asg.currentStage, stage)) {
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    } @else {
-                      <span>{{ idx + 1 }}</span>
+        @if (taskDetailLoadState() === 'loading') {
+          <div role="status" data-testid="task-detail-loading" class="p-3 rounded-xl border border-sky-100 dark:border-[#354150] bg-sky-50 dark:bg-[#232D39] text-sm text-slate-700 dark:text-[#EDF0F4]">
+            Loading full task details…
+          </div>
+        } @else if (taskDetailLoadState() === 'error') {
+          <div role="alert" data-testid="task-detail-error" class="p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-300">
+            {{ taskDetailLoadError() }}
+          </div>
+        } @else if (selectedTaskDetail(); as detail) {
+          <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-5">
+            @if (detail.summary.collectionOverdue) {
+              <div data-testid="collection-overdue-notice" class="p-4 bg-rose-50 dark:bg-rose-950/40 rounded-xl border border-rose-200 dark:border-rose-800/40 text-sm text-rose-900 dark:text-rose-300">
+                <strong>Collection Overdue:</strong> Collect-by window ({{ formatTimestamp(detail.summary.collectByUtc) }}) has elapsed.
+              </div>
+            }
+
+            <!-- Receiver Confirmation Status -->
+            @if (detail.summary.receiverConfirmation === 'PartiallyConfirmed' && detail.receiverConfirmation) {
+              <div data-testid="partial-receipt-notice" class="p-4 bg-sky-50 dark:bg-[#232D39] rounded-xl border border-sky-200 dark:border-sky-800/40 text-[15px] text-sky-900 dark:text-[#88AFD6] space-y-1">
+                <div class="font-bold">Partially Confirmed Delivery</div>
+                <p class="font-semibold">
+                  {{ detail.receiverConfirmation.totalConfirmedQuantity }} confirmed, {{ detail.receiverConfirmation.totalMissingQuantity }} missing
+                  ({{ detail.receiverConfirmation.confirmedItemCount }} item(s) confirmed at {{ formatTimestamp(detail.receiverConfirmation.confirmedAtUtc) }}).
+                </p>
+              </div>
+            } @else if (detail.summary.receiverConfirmation === 'Confirmed' && detail.receiverConfirmation) {
+              <div data-testid="confirmed-receipt-notice" class="p-4 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800/40 text-[15px] text-emerald-900 dark:text-[#96C1A8] space-y-1">
+                <div class="font-bold">Receiver Confirmed</div>
+                <p>Confirmed at {{ formatTimestamp(detail.receiverConfirmation.confirmedAtUtc) }} ({{ detail.receiverConfirmation.totalConfirmedQuantity }} total units).</p>
+              </div>
+            } @else {
+              <div data-testid="receiver-confirmation-pending-notice" class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-[15px] text-amber-900 dark:text-[#E5B567] space-y-1">
+                <div class="font-bold">Not Confirmed by Recipient</div>
+                <p class="text-amber-800/90 dark:text-[#B5C0CD]">Recipient confirmation has not been recorded for this task.</p>
+              </div>
+            }
+
+            <!-- Specifications Grid -->
+            <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
+              <div>
+                <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Assigned Volunteer</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">
+                  @if (detail.summary.isOpen) {
+                    Unassigned (Open task)
+                  } @else {
+                    {{ detail.summary.volunteerDisplayName ? themeService.maskPrivateValue(detail.summary.volunteerDisplayName) : 'Not available' }}
+                  }
+                </span>
+              </div>
+              <div>
+                <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Route Areas</span>
+                <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">
+                  {{ detail.summary.pickupArea || 'Not available' }} &rarr; {{ detail.summary.dropoffArea || 'Not available' }}
+                </span>
+              </div>
+              <div>
+                <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Accepted At</span>
+                <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ formatTimestamp(detail.summary.acceptedAtUtc) }}</span>
+              </div>
+              <div>
+                <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Collect By</span>
+                <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ formatTimestamp(detail.summary.collectByUtc) }}</span>
+              </div>
+              <div>
+                <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Picked Up At</span>
+                <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ formatTimestamp(detail.summary.pickedUpAtUtc) }}</span>
+              </div>
+              <div>
+                <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Delivered At</span>
+                <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ formatTimestamp(detail.summary.deliveredAtUtc) }}</span>
+              </div>
+            </div>
+
+            <!-- Items Breakdown -->
+            <div class="space-y-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Delivery Items ({{ detail.items.length }})</h4>
+              <div class="overflow-x-auto rounded-xl border border-slate-100 dark:border-[#354150]">
+                <table class="w-full text-left text-sm border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 dark:bg-[#232D39] text-slate-500 dark:text-[#B5C0CD] text-xs uppercase font-bold">
+                      <th class="px-3 py-2">Item</th>
+                      <th class="px-3 py-2">Category</th>
+                      <th class="px-3 py-2">Planned</th>
+                      <th class="px-3 py-2">Picked Up</th>
+                      <th class="px-3 py-2">Confirmed</th>
+                      <th class="px-3 py-2">Missing</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
+                    @for (item of detail.items; track item.deliveryItemId) {
+                      <tr>
+                        <td class="px-3 py-2 font-semibold text-[#0a192f] dark:text-[#EDF0F4]">{{ item.name }}</td>
+                        <td class="px-3 py-2 text-slate-600 dark:text-[#B5C0CD]">{{ item.category }}</td>
+                        <td class="px-3 py-2">{{ item.plannedQuantity }} {{ item.unit }}</td>
+                        <td class="px-3 py-2">{{ item.pickedUpQuantity ?? '—' }}</td>
+                        <td class="px-3 py-2 text-emerald-700 dark:text-[#96C1A8] font-semibold">{{ item.confirmedQuantity ?? '—' }}</td>
+                        <td class="px-3 py-2 text-rose-700 dark:text-rose-300 font-semibold">{{ item.missingQuantity ?? '—' }}</td>
+                      </tr>
                     }
-                  </div>
-                  <div class="flex-1 text-[15px]">
-                    <div>{{ stage }}</div>
-                    @if (asg.currentStage === stage) {
-                      <div class="text-xs text-[#1976d2] dark:text-[#88AFD6] font-semibold uppercase">(Current Stage)</div>
-                    }
-                  </div>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Assignment History -->
+            @if (detail.assignments.length > 0) {
+              <div class="space-y-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Assignment History ({{ detail.assignments.length }})</h4>
+                <div class="space-y-2">
+                  @for (asg of detail.assignments; track asg.assignmentId) {
+                    <div class="p-3 rounded-xl border border-slate-100 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-sm flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                          {{ asg.volunteerDisplayName ? themeService.maskPrivateValue(asg.volunteerDisplayName) : asg.volunteerUserId }}
+                        </span>
+                        <span class="ml-2 text-xs px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-[#1C242F] text-slate-700 dark:text-[#B5C0CD]">{{ asg.status }}</span>
+                        @if (asg.isCurrent) {
+                          <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8]">Current</span>
+                        }
+                        @if (asg.endReason) {
+                          <div class="text-xs text-slate-500 dark:text-[#B5C0CD] mt-0.5">Reason: {{ asg.endReason }}</div>
+                        }
+                      </div>
+                      <div class="text-xs text-slate-500 dark:text-[#B5C0CD]">
+                        Assigned: {{ formatTimestamp(asg.assignedAtUtc) }}
+                      </div>
+                    </div>
+                  }
                 </div>
-              }
-            </div>
+              </div>
+            }
+
+            <!-- Stage History -->
+            @if (detail.history.length > 0) {
+              <div class="space-y-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Status History ({{ detail.history.length }})</h4>
+                <div class="space-y-1.5">
+                  @for (entry of detail.history; track entry.timestampUtc + entry.newStatus) {
+                    <div class="p-2.5 rounded-lg border border-slate-100 dark:border-[#354150] bg-slate-50/40 dark:bg-[#232D39] text-xs flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">{{ entry.previousStatus || 'Created' }} &rarr; {{ entry.newStatus }}</span>
+                        <span class="ml-2 text-slate-500 dark:text-[#B5C0CD]">({{ entry.actorRole }})</span>
+                        @if (entry.reason) {
+                          <span class="ml-2 text-slate-500 dark:text-[#B5C0CD]">&bull; {{ entry.reason }}</span>
+                        }
+                      </div>
+                      <span class="text-slate-400 dark:text-[#98A6B6]">{{ formatTimestamp(entry.timestampUtc) }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
           </div>
-
-          @if (asg.receiverConfirmationState === 'Receiver confirmation pending') {
-            <div data-testid="receiver-confirmation-pending-notice" class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-[15px] text-amber-900 dark:text-[#E5B567] space-y-1">
-              <div class="font-bold">Delivered · Receiver confirmation pending</div>
-              <p class="text-[15px] text-amber-800/90 dark:text-[#B5C0CD]">
-                Consignment unloaded at destination. Physical sign-off by shelter receiver is pending. Not counted as confirmed receipt.
-              </p>
-            </div>
-          }
-
-          @if (asg.receiverConfirmationState === 'Partial confirmation') {
-            <div data-testid="partial-receipt-notice" class="p-4 bg-sky-50 dark:bg-[#232D39] rounded-xl border border-sky-200 dark:border-sky-800/40 text-[15px] text-sky-900 dark:text-[#88AFD6] space-y-1">
-              <div class="font-bold">Partial Receipt Verified</div>
-              <p class="font-semibold">{{ asg.confirmedReceivedQuantity }} of {{ asg.totalQuantity }} {{ asg.unit }} confirmed received on site.</p>
-            </div>
-          }
-
-          <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
-            <div>
-              <span class="text-slate-500 dark:text-[#B5C0CD] block">Volunteer Team:</span>
-              <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">{{ themeService.maskPrivateValue(asg.volunteerTeamPseudonym) }}</span>
-            </div>
-            <div>
-              <span class="text-slate-500 dark:text-[#B5C0CD] block">Item Consignment:</span>
-              <span class="font-bold text-[#1976d2] dark:text-[#88AFD6]">{{ asg.totalQuantity }} {{ asg.unit }} ({{ asg.itemName }})</span>
-            </div>
-            <div class="md:col-span-2">
-              <span class="text-slate-500 dark:text-[#B5C0CD] block">Destination:</span>
-              <span class="font-semibold text-slate-800 dark:text-[#EDF0F4]">{{ asg.targetDestination }} ({{ asg.district }})</span>
-            </div>
-            <div>
-              <span class="text-slate-500 dark:text-[#B5C0CD] block">Pickup Window:</span>
-              <span class="font-medium text-slate-700 dark:text-[#EDF0F4]">{{ asg.plannedPickup }}</span>
-            </div>
-            <div>
-              <span class="text-slate-500 dark:text-[#B5C0CD] block">Delivery Window:</span>
-              <span class="font-medium text-slate-700 dark:text-[#EDF0F4]">{{ asg.plannedDelivery }}</span>
-            </div>
-          </div>
-        </div>
+        }
       </div>
     }
   }

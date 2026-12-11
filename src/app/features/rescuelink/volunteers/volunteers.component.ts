@@ -1,73 +1,45 @@
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { EMPTY, Subscription, catchError, expand, forkJoin, of, reduce, tap, timeout } from 'rxjs';
+import { Subscription, catchError, forkJoin, of, timeout } from 'rxjs';
 import { API_BASE } from '../../../core/config/api.config';
 import { describeAdminHttpError } from '../../../core/services/admin-http-error';
 import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
-import { RescueLinkAdminApi } from '../rescuelink-admin-api.service';
+import {
+  AdminVolunteerApplication,
+  AdminVolunteerTaskDetail,
+  AdminVolunteerTaskSummary,
+  RescueLinkAdminApi,
+  VOLUNTEER_TASK_STAGES,
+  VolunteerApplicationStatus,
+  VolunteerTaskStage,
+} from '../rescuelink-admin-api.service';
 
 export type VolunteerWorkspaceTab = 'approval' | 'assignments';
 export type VolunteerApprovalFilter = 'all' | 'queue' | 'approved' | 'rejected' | 'withdrawn';
-export type VolunteerStage = 'Proposed' | 'Assigned' | 'Picked up' | 'Delivered' | 'Receiver confirmed';
 
 export interface VolunteerApplicationRecord {
   id: string;
   applicationId: string;
   name: string;
+  accountStatus: string;
   district: string;
   availability: string;
-  skillsOrPreferences: string;
   submittedOn: string;
-  status: string;
-  tabGroup: 'queue' | 'approved' | 'rejected' | 'withdrawn' | 'other';
-  reviewNotes: string | null;
   reviewedAt: string | null;
-  reviewedBy: string | null;
-}
-
-export interface VolunteerAssignment {
-  id: string;
-  linkedDonationId: string;
-  itemName: string;
-  totalQuantity: number;
-  confirmedReceivedQuantity: number;
-  unit: string;
-  district: string;
-  targetDestination: string;
-  volunteerTeamPseudonym: string;
-  currentStage: VolunteerStage;
-  receiverConfirmationState: 'Receiver confirmation pending' | 'Partial confirmation' | 'Confirmed Received' | 'Pending';
-  plannedPickup: string;
-  plannedDelivery: string;
-  notes: string;
+  status: string;
+  isLatestApplication: boolean;
+  hasVolunteerRole: boolean;
+  isOnline: boolean;
+  lastSeenAtUtc: string | null;
+  activeTaskId: string | null;
+  completedTaskCount: number;
 }
 
 interface RoleApplicationDto {
   applicationId: string;
   userId: string;
-  roleCode: string;
-  scope: string;
   status: string;
-  createdAt: string;
-  reason?: string | null;
-  reviewNotes?: string | null;
-  reviewedAt?: string | null;
-  reviewedBy?: string | null;
-  fullName?: string | null;
-  displayName?: string | null;
-  district?: string | null;
-  serviceArea?: string | null;
-  availability?: string | null;
-  specialization?: string | null;
-  professionalDescription?: string | null;
-}
-
-interface RoleApplicationPage {
-  items: RoleApplicationDto[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
 }
 
 interface IdentityDto {
@@ -76,13 +48,6 @@ interface IdentityDto {
   frontUploaded: boolean;
   backUploaded: boolean;
   faceUploaded?: boolean;
-}
-
-interface AccountPage {
-  items: { userId: string; accountStatus: string }[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
 }
 
 @Component({
@@ -99,33 +64,43 @@ export class VolunteersComponent implements OnInit, OnDestroy {
 
   private detailRequest?: Subscription;
   private documentRequest?: Subscription;
+  private taskDetailRequest?: Subscription;
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
+  private approvalLoadGen = 0;
+  private tasksLoadGen = 0;
 
   // Primary Workspace Tab: Volunteer Approval (default) | Volunteer Assignments
   readonly activeTab = signal<VolunteerWorkspaceTab>('approval');
-  readonly isLiveData = signal<boolean>(false);
 
   // =========================================================================
-  // TAB 1: VOLUNTEER APPROVAL STATE
+  // TAB 1: VOLUNTEER APPROVAL STATE (GET /api/rescuelink/admin/volunteers)
   // =========================================================================
   readonly approvalLoadState = signal<'loading' | 'error' | 'ready'>('loading');
   readonly approvalLoadError = signal<string | null>(null);
   readonly allVolunteers = signal<VolunteerApplicationRecord[]>([]);
-  readonly accountStatuses = signal<Record<string, string>>({});
+
+  // Server totals (never derived from current page length)
+  readonly totalApplicationsServerCount = signal<number | null>(null);
+  readonly distinctVolunteerServerCount = signal<number | null>(null);
+  readonly pendingServerCount = signal<number | null>(null);
+  readonly approvedServerCount = signal<number | null>(null);
+  readonly rejectedServerCount = signal<number | null>(null);
+  readonly withdrawnServerCount = signal<number | null>(null);
+  readonly approvalFilteredServerTotal = signal<number | null>(null);
 
   readonly approvalTabFilter = signal<VolunteerApprovalFilter>('queue');
   readonly approvalSearch = signal<string>('');
   readonly selectedDistrict = signal<string>('all');
   readonly approvalSortColumn = signal<'id' | 'name' | 'district' | 'submittedOn' | 'status'>('submittedOn');
   readonly approvalSortDirection = signal<'asc' | 'desc'>('desc');
-  readonly approvalPageSize = signal<number>(10);
+  readonly approvalPageSize = signal<number>(20);
   readonly approvalCurrentPage = signal<number>(1);
 
   readonly isVolunteerDetailView = signal<boolean>(false);
   readonly selectedVolunteerApplicationId = signal<string>('');
 
-  // Identity & Review State
+  // Identity & Review State (/api/admin/role-applications/*)
   readonly identity = signal<IdentityDto | null>(null);
   readonly identityMessage = signal<string>('');
   readonly frontUrl = signal<string | null>(null);
@@ -137,26 +112,32 @@ export class VolunteersComponent implements OnInit, OnDestroy {
   readonly operationMessage = signal<string | null>(null);
   readonly operationError = signal<string | null>(null);
 
-  // Derived Approval KPI Counts (never 0 while loading or errored)
+  // Derived Approval KPI Counts from server totals
   readonly totalVolunteersCount = computed<number | string>(() =>
-    this.approvalLoadState() === 'ready' ? this.allVolunteers().length : '—'
+    this.approvalLoadState() === 'ready' && this.totalApplicationsServerCount() !== null
+      ? this.totalApplicationsServerCount()!
+      : '—'
+  );
+  readonly distinctVolunteerCount = computed<number | string>(() =>
+    this.approvalLoadState() === 'ready' && this.distinctVolunteerServerCount() !== null
+      ? this.distinctVolunteerServerCount()!
+      : '—'
   );
   readonly pendingApprovalCount = computed<number | string>(() =>
-    this.approvalLoadState() === 'ready' ? this.allVolunteers().filter((v) => v.status === 'Pending').length : '—'
+    this.approvalLoadState() === 'ready' && this.pendingServerCount() !== null ? this.pendingServerCount()! : '—'
   );
   readonly approvedVolunteersCount = computed<number | string>(() =>
-    this.approvalLoadState() === 'ready' ? this.allVolunteers().filter((v) => v.status === 'Approved').length : '—'
+    this.approvalLoadState() === 'ready' && this.approvedServerCount() !== null ? this.approvedServerCount()! : '—'
   );
   readonly rejectedApplicationsCount = computed<number | string>(() =>
-    this.approvalLoadState() === 'ready' ? this.allVolunteers().filter((v) => v.status === 'Rejected').length : '—'
+    this.approvalLoadState() === 'ready' && this.rejectedServerCount() !== null ? this.rejectedServerCount()! : '—'
   );
   readonly withdrawnApplicationsCount = computed<number | string>(() =>
-    this.approvalLoadState() === 'ready' ? this.allVolunteers().filter((v) => v.status === 'Withdrawn').length : '—'
+    this.approvalLoadState() === 'ready' && this.withdrawnServerCount() !== null ? this.withdrawnServerCount()! : '—'
   );
 
-  // District filter options — only populated when backend data actually includes districts
   readonly districtOptions = computed(() =>
-    [...new Set(this.allVolunteers().map((v) => v.district).filter((d) => d && d !== 'Not recorded' && d !== '—'))].sort((a, b) =>
+    [...new Set(this.allVolunteers().map((v) => v.district).filter((d) => d && d !== 'Not available' && d !== '—'))].sort((a, b) =>
       a.localeCompare(b)
     )
   );
@@ -166,25 +147,17 @@ export class VolunteersComponent implements OnInit, OnDestroy {
   );
 
   readonly filteredVolunteers = computed(() => {
-    const tab = this.approvalTabFilter();
     const query = this.approvalSearch().trim().toLowerCase();
     const district = this.selectedDistrict();
 
     return this.allVolunteers().filter((v) => {
-      if (tab === 'queue' && v.tabGroup !== 'queue') return false;
-      if (tab === 'approved' && v.tabGroup !== 'approved') return false;
-      if (tab === 'rejected' && v.tabGroup !== 'rejected') return false;
-      if (tab === 'withdrawn' && v.tabGroup !== 'withdrawn') return false;
-
       if (district !== 'all' && v.district !== district) return false;
-
       if (query) {
         const matches =
           v.id.toLowerCase().includes(query) ||
           v.applicationId.toLowerCase().includes(query) ||
           v.name.toLowerCase().includes(query) ||
-          v.district.toLowerCase().includes(query) ||
-          v.skillsOrPreferences.toLowerCase().includes(query);
+          v.district.toLowerCase().includes(query);
         if (!matches) return false;
       }
       return true;
@@ -204,13 +177,12 @@ export class VolunteersComponent implements OnInit, OnDestroy {
     });
   });
 
-  readonly approvalTotalPages = computed(() => Math.max(1, Math.ceil(this.sortedVolunteers().length / this.approvalPageSize())));
+  readonly approvalTotalPages = computed(() =>
+    Math.max(1, Math.ceil((this.approvalFilteredServerTotal() ?? 0) / this.approvalPageSize()))
+  );
 
-  readonly paginatedVolunteers = computed(() => {
-    const page = Math.min(this.approvalCurrentPage(), this.approvalTotalPages());
-    const size = this.approvalPageSize();
-    return this.sortedVolunteers().slice((page - 1) * size, page * size);
-  });
+  // Server returns the requested page directly
+  readonly paginatedVolunteers = computed(() => this.sortedVolunteers());
 
   readonly selectedVolunteer = computed(() => {
     const list = this.sortedVolunteers();
@@ -230,70 +202,79 @@ export class VolunteersComponent implements OnInit, OnDestroy {
   });
 
   // =========================================================================
-  // TAB 2: VOLUNTEER ASSIGNMENTS STATE
+  // TAB 2: VOLUNTEER TASKS / ASSIGNMENTS (GET /api/rescuelink/admin/volunteer-tasks)
   // =========================================================================
-  readonly allAssignments = signal<VolunteerAssignment[]>([]);
-  /** No administrator endpoint lists volunteer assignments; volunteer task APIs are volunteer-only. */
-  readonly volunteerDataAvailable = computed(() => !this.isLiveData());
+  readonly tasksLoadState = signal<'loading' | 'error' | 'ready'>('loading');
+  readonly tasksLoadError = signal<string | null>(null);
+  readonly allTasks = signal<AdminVolunteerTaskSummary[]>([]);
+  readonly tasksFilteredServerTotal = signal<number | null>(null);
+
+  // Server task totals
+  readonly totalTasksServerCount = signal<number | null>(null);
+  readonly openTasksServerCount = signal<number | null>(null);
+  readonly deliveredTasksServerCount = signal<number | null>(null);
+  readonly cancelledTasksServerCount = signal<number | null>(null);
 
   readonly assignmentSearch = signal<string>('');
   readonly assignmentStageFilter = signal<string>('all');
-  readonly assignmentSortColumn = signal<'id' | 'itemName' | 'totalQuantity' | 'district' | 'currentStage'>('id');
+  readonly assignmentSortColumn = signal<'taskCode' | 'itemCount' | 'dropoffArea' | 'stage'>('taskCode');
   readonly assignmentSortDirection = signal<'asc' | 'desc'>('asc');
-  readonly assignmentPageSize = signal<number>(10);
+  readonly assignmentPageSize = signal<number>(20);
   readonly assignmentCurrentPage = signal<number>(1);
   readonly isAssignmentDetailView = signal<boolean>(false);
   readonly selectedAssignmentId = signal<string>('');
 
-  readonly totalAssignmentsCount = computed(() => (this.volunteerDataAvailable() ? this.allAssignments().length : null));
-  readonly inProgressAssignmentsCount = computed(() =>
-    !this.volunteerDataAvailable()
-      ? null
-      : this.allAssignments().filter((a) => a.currentStage === 'Assigned' || a.currentStage === 'Picked up' || a.currentStage === 'Delivered')
-          .length
+  // Task Detail State (GET /api/rescuelink/admin/volunteer-tasks/{id})
+  readonly taskDetailLoadState = signal<'idle' | 'loading' | 'error' | 'ready'>('idle');
+  readonly taskDetailLoadError = signal<string | null>(null);
+  readonly selectedTaskDetail = signal<AdminVolunteerTaskDetail | null>(null);
+
+  readonly taskStageOptions = VOLUNTEER_TASK_STAGES;
+
+  readonly totalAssignmentsCount = computed(() =>
+    this.tasksLoadState() === 'ready' ? this.totalTasksServerCount() : null
   );
-  readonly pendingConfirmationAssignmentsCount = computed(() =>
-    !this.volunteerDataAvailable()
-      ? null
-      : this.allAssignments().filter(
-          (a) => a.receiverConfirmationState === 'Receiver confirmation pending' || a.receiverConfirmationState === 'Partial confirmation'
-        ).length
+  readonly openTasksCount = computed(() =>
+    this.tasksLoadState() === 'ready' ? this.openTasksServerCount() : null
   );
-  readonly confirmedAssignmentsCount = computed(() =>
-    !this.volunteerDataAvailable() ? null : this.allAssignments().filter((a) => a.currentStage === 'Receiver confirmed').length
+  readonly inProgressAssignmentsCount = computed(() => {
+    if (this.tasksLoadState() !== 'ready') return null;
+    const total = this.totalTasksServerCount();
+    const open = this.openTasksServerCount();
+    const delivered = this.deliveredTasksServerCount();
+    const cancelled = this.cancelledTasksServerCount();
+    if (total === null || open === null || delivered === null || cancelled === null) return null;
+    return Math.max(0, total - open - delivered - cancelled);
+  });
+  readonly deliveredTasksCount = computed(() =>
+    this.tasksLoadState() === 'ready' ? this.deliveredTasksServerCount() : null
   );
 
   readonly assignmentEmptyTitle = computed(() => {
-    if (!this.volunteerDataAvailable()) return 'Volunteer assignments unavailable';
-    return this.allAssignments().length === 0 ? 'No volunteer assignments available' : 'No volunteer assignments match your criteria';
+    if (this.tasksLoadState() === 'loading') return 'Loading volunteer tasks…';
+    if (this.tasksLoadState() === 'error') return 'Volunteer tasks could not be loaded';
+    return this.allTasks().length === 0 ? 'No volunteer tasks available' : 'No volunteer tasks match your criteria';
   });
   readonly assignmentEmptyBody = computed(() => {
-    if (!this.volunteerDataAvailable()) return 'The backend does not provide an administrator listing of volunteer assignments.';
-    return this.allAssignments().length === 0
-      ? 'There are currently no volunteer assignments recorded.'
-      : 'Try adjusting your search query or assignment stage filter.';
+    if (this.tasksLoadState() !== 'ready') return 'No task records are shown until the server responds.';
+    return this.allTasks().length === 0
+      ? 'There are currently no volunteer collection tasks recorded for this filter.'
+      : 'Try adjusting your search query or stage filter.';
   });
 
   readonly filteredAssignments = computed(() => {
-    let list = this.allAssignments();
     const query = this.assignmentSearch().trim().toLowerCase();
+    if (!query) return this.allTasks();
 
-    if (query) {
-      list = list.filter(
-        (a) =>
-          a.id.toLowerCase().includes(query) ||
-          a.linkedDonationId.toLowerCase().includes(query) ||
-          a.itemName.toLowerCase().includes(query) ||
-          a.district.toLowerCase().includes(query)
-      );
-    }
-
-    const stage = this.assignmentStageFilter();
-    if (stage !== 'all') {
-      list = list.filter((a) => a.currentStage === stage);
-    }
-
-    return list;
+    return this.allTasks().filter(
+      (t) =>
+        t.taskCode.toLowerCase().includes(query) ||
+        t.taskId.toLowerCase().includes(query) ||
+        t.donationId.toLowerCase().includes(query) ||
+        (t.pickupArea ?? '').toLowerCase().includes(query) ||
+        (t.dropoffArea ?? '').toLowerCase().includes(query) ||
+        (t.volunteerDisplayName ?? '').toLowerCase().includes(query)
+    );
   });
 
   readonly sortedAssignments = computed(() => {
@@ -302,39 +283,33 @@ export class VolunteersComponent implements OnInit, OnDestroy {
     const dir = this.assignmentSortDirection();
 
     return list.sort((a, b) => {
-      if (col === 'id') {
-        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
-        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
-        return dir === 'asc' ? numA - numB : numB - numA;
+      if (col === 'itemCount') {
+        return dir === 'asc' ? a.itemCount - b.itemCount : b.itemCount - a.itemCount;
       }
-      if (col === 'totalQuantity') {
-        return dir === 'asc' ? a.totalQuantity - b.totalQuantity : b.totalQuantity - a.totalQuantity;
-      }
-      const valA = a[col] || '';
-      const valB = b[col] || '';
+      const valA = (a[col] ?? '') as string;
+      const valB = (b[col] ?? '') as string;
       const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
       return dir === 'asc' ? cmp : -cmp;
     });
   });
 
-  readonly assignmentTotalPages = computed(() => Math.max(1, Math.ceil(this.sortedAssignments().length / this.assignmentPageSize())));
+  readonly assignmentTotalPages = computed(() =>
+    Math.max(1, Math.ceil((this.tasksFilteredServerTotal() ?? 0) / this.assignmentPageSize()))
+  );
 
-  readonly paginatedAssignments = computed(() => {
-    const page = Math.min(this.assignmentCurrentPage(), this.assignmentTotalPages());
-    const size = this.assignmentPageSize();
-    return this.sortedAssignments().slice((page - 1) * size, page * size);
-  });
+  // Server returns the requested page directly
+  readonly paginatedAssignments = computed(() => this.sortedAssignments());
 
   readonly selectedAssignment = computed(() => {
     const list = this.sortedAssignments();
     const id = this.selectedAssignmentId();
-    return list.find((a) => a.id === id) ?? (list.length > 0 ? list[0] : null);
+    return list.find((a) => a.taskId === id) ?? (list.length > 0 ? list[0] : null);
   });
 
   readonly currentAssignmentIndex = computed(() => {
     const list = this.sortedAssignments();
     const currentId = this.selectedAssignmentId();
-    return list.findIndex((a) => a.id === currentId);
+    return list.findIndex((a) => a.taskId === currentId);
   });
   readonly canNavigatePreviousAssignment = computed(() => this.currentAssignmentIndex() > 0);
   readonly canNavigateNextAssignment = computed(() => {
@@ -342,238 +317,137 @@ export class VolunteersComponent implements OnInit, OnDestroy {
     return idx >= 0 && idx < this.sortedAssignments().length - 1;
   });
 
-  readonly workflowStages: VolunteerStage[] = ['Proposed', 'Assigned', 'Picked up', 'Delivered', 'Receiver confirmed'];
-
   ngOnInit(): void {
-    if (!this.api.available || !this.http) {
-      if (!this.api.available) {
-        // Demo mode fixtures for isolated UI tests only.
-        this.approvalLoadState.set('ready');
-        this.allVolunteers.set([
-          {
-            id: 'USR-VOL-101',
-            applicationId: 'APP-VOL-101',
-            name: 'Volunteer Applicant #101',
-            district: 'Colombo',
-            availability: 'Weekends',
-            skillsOrPreferences: 'First Aid & Distribution',
-            submittedOn: '2026-12-01T09:00:00Z',
-            status: 'Pending',
-            tabGroup: 'queue',
-            reviewNotes: null,
-            reviewedAt: null,
-            reviewedBy: null,
-          },
-          {
-            id: 'USR-VOL-102',
-            applicationId: 'APP-VOL-102',
-            name: 'Volunteer Applicant #102',
-            district: 'Kandy',
-            availability: 'Full-time',
-            skillsOrPreferences: 'Logistics & Transport',
-            submittedOn: '2026-12-02T10:30:00Z',
-            status: 'Approved',
-            tabGroup: 'approved',
-            reviewNotes: 'Verified',
-            reviewedAt: '2026-12-03T08:00:00Z',
-            reviewedBy: 'admin-1',
-          },
-          {
-            id: 'USR-VOL-103',
-            applicationId: 'APP-VOL-103',
-            name: 'Volunteer Applicant #103',
-            district: 'Galle',
-            availability: 'Evenings',
-            skillsOrPreferences: 'Medical Support',
-            submittedOn: '2026-12-03T11:15:00Z',
-            status: 'Rejected',
-            tabGroup: 'rejected',
-            reviewNotes: 'Incomplete ID submission',
-            reviewedAt: '2026-12-04T09:00:00Z',
-            reviewedBy: 'admin-1',
-          },
-        ]);
-        this.allAssignments.set([
-          {
-            id: 'ASG-3078',
-            linkedDonationId: 'DON-2041',
-            itemName: 'Dry Ration Food Packs',
-            totalQuantity: 40,
-            confirmedReceivedQuantity: 0,
-            unit: 'packs',
-            district: 'Colombo',
-            targetDestination: 'Shelter A - Colombo',
-            volunteerTeamPseudonym: 'Volunteer Team #04',
-            currentStage: 'Delivered',
-            receiverConfirmationState: 'Receiver confirmation pending',
-            plannedPickup: '2026-11-24',
-            plannedDelivery: '2026-11-24',
-            notes: 'Demo fixture',
-          },
-          {
-            id: 'ASG-3079',
-            linkedDonationId: 'DON-2042',
-            itemName: 'Drinking Water',
-            totalQuantity: 100,
-            confirmedReceivedQuantity: 60,
-            unit: 'bottles',
-            district: 'Galle',
-            targetDestination: 'Galle Relief Hub',
-            volunteerTeamPseudonym: 'Volunteer Team #02',
-            currentStage: 'Delivered',
-            receiverConfirmationState: 'Partial confirmation',
-            plannedPickup: '2026-11-25',
-            plannedDelivery: '2026-11-25',
-            notes: 'Demo fixture',
-          },
-          {
-            id: 'ASG-3080',
-            linkedDonationId: 'DON-2043',
-            itemName: 'First Aid Medicine Packs',
-            totalQuantity: 25,
-            confirmedReceivedQuantity: 25,
-            unit: 'packs',
-            district: 'Kandy',
-            targetDestination: 'Peradeniya Community Health Post',
-            volunteerTeamPseudonym: 'Volunteer Team #06',
-            currentStage: 'Receiver confirmed',
-            receiverConfirmationState: 'Confirmed Received',
-            plannedPickup: '2026-11-26',
-            plannedDelivery: '2026-11-26',
-            notes: 'Demo fixture',
-          },
-          {
-            id: 'ASG-3081',
-            linkedDonationId: 'DON-2044',
-            itemName: 'Blankets',
-            totalQuantity: 50,
-            confirmedReceivedQuantity: 50,
-            unit: 'pieces',
-            district: 'Jaffna',
-            targetDestination: 'Jaffna Relief Hub',
-            volunteerTeamPseudonym: 'Volunteer Team #07',
-            currentStage: 'Assigned',
-            receiverConfirmationState: 'Receiver confirmation pending',
-            plannedPickup: '2026-11-27',
-            plannedDelivery: '2026-11-28',
-            notes: 'Demo fixture',
-          },
-        ]);
-      } else {
-        this.isLiveData.set(true);
-        this.approvalLoadState.set('error');
-        this.approvalLoadError.set('Volunteer registration service is unavailable.');
-      }
+    if (!this.api.available) {
+      this.approvalLoadState.set('error');
+      this.approvalLoadError.set('Volunteer monitoring service is unavailable.');
+      this.tasksLoadState.set('error');
+      this.tasksLoadError.set('Volunteer task service is unavailable.');
       return;
     }
 
-    this.isLiveData.set(true);
     this.loadVolunteers();
+    this.loadVolunteerTasks();
   }
 
   ngOnDestroy(): void {
     this.detailRequest?.unsubscribe();
     this.documentRequest?.unsubscribe();
+    this.taskDetailRequest?.unsubscribe();
     this.clearDocuments();
   }
 
+  private mapApprovalFilterToApiStatus(filter: VolunteerApprovalFilter): VolunteerApplicationStatus | null {
+    switch (filter) {
+      case 'queue':
+        return 'Pending';
+      case 'approved':
+        return 'Approved';
+      case 'rejected':
+        return 'Rejected';
+      case 'withdrawn':
+        return 'Withdrawn';
+      default:
+        return null;
+    }
+  }
+
   loadVolunteers(): void {
-    if (!this.api.available || !this.http) {
+    if (!this.api.available) {
       this.approvalLoadState.set('error');
-      this.approvalLoadError.set('Volunteer registration service is unavailable.');
+      this.approvalLoadError.set('Volunteer monitoring service is unavailable.');
       return;
     }
 
+    const gen = ++this.approvalLoadGen;
     this.approvalLoadState.set('loading');
     this.approvalLoadError.set(null);
 
-    const accountPage = (n: number) =>
-      this.http!.get<AccountPage>(`${API_BASE}/admin/accounts`, { params: { page: String(n), pageSize: '100' } }).pipe(
-        timeout({ first: 12000 })
-      );
-    accountPage(1)
-      .pipe(
-        expand((p) => (p.page * p.pageSize < p.totalCount && p.items.length ? accountPage(p.page + 1) : EMPTY)),
-        reduce((items, p) => [...items, ...p.items], [] as AccountPage['items']),
-        catchError(() => of([] as AccountPage['items']))
-      )
-      .subscribe((items) => this.accountStatuses.set(Object.fromEntries(items.map((item) => [item.userId, item.accountStatus]))));
+    const statusParam = this.mapApprovalFilterToApiStatus(this.approvalTabFilter());
+    const page = this.approvalCurrentPage();
+    const pageSize = this.approvalPageSize();
 
-    let expectedTotal: number | null = null;
-    const page = (n: number) =>
-      this.http!
-        .get<RoleApplicationPage>(`${API_BASE}/admin/role-applications`, {
-          params: { roleCode: 'volunteer', page: String(n), pageSize: '100' },
-        })
-        .pipe(
-          timeout({ first: 12000 }),
-          tap((p) => {
-            if (
-              !Array.isArray(p?.items) ||
-              p.page !== n ||
-              !Number.isInteger(p.pageSize) ||
-              p.pageSize < 1 ||
-              !Number.isInteger(p.totalCount) ||
-              p.totalCount < 0 ||
-              (expectedTotal !== null && p.totalCount !== expectedTotal) ||
-              (!p.items.length && (n - 1) * p.pageSize < p.totalCount)
-            ) {
-              throw new Error('Invalid volunteer application page');
-            }
-            expectedTotal = p.totalCount;
-          })
-        );
+    forkJoin({
+      listing: this.api.volunteers(statusParam, page, pageSize).pipe(timeout({ first: 12000 })),
+      allTotal: this.api.volunteers(null, 1, 1).pipe(timeout({ first: 12000 })),
+      pendingTotal: this.api.volunteers('Pending', 1, 1).pipe(timeout({ first: 12000 })),
+      approvedTotal: this.api.volunteers('Approved', 1, 1).pipe(timeout({ first: 12000 })),
+      rejectedTotal: this.api.volunteers('Rejected', 1, 1).pipe(timeout({ first: 12000 })),
+      withdrawnTotal: this.api.volunteers('Withdrawn', 1, 1).pipe(timeout({ first: 12000 })),
+    }).subscribe({
+      next: ({ listing, allTotal, pendingTotal, approvedTotal, rejectedTotal, withdrawnTotal }) => {
+        if (gen !== this.approvalLoadGen) return;
+        this.allVolunteers.set(listing.items.map(mapVolunteerApplication));
+        this.approvalFilteredServerTotal.set(listing.totalCount);
+        this.totalApplicationsServerCount.set(allTotal.totalCount);
+        this.distinctVolunteerServerCount.set(allTotal.distinctVolunteerCount);
+        this.pendingServerCount.set(pendingTotal.totalCount);
+        this.approvedServerCount.set(approvedTotal.totalCount);
+        this.rejectedServerCount.set(rejectedTotal.totalCount);
+        this.withdrawnServerCount.set(withdrawnTotal.totalCount);
+        this.approvalLoadState.set('ready');
+      },
+      error: (error: unknown) => {
+        if (gen !== this.approvalLoadGen) return;
+        this.allVolunteers.set([]);
+        this.approvalFilteredServerTotal.set(null);
+        this.totalApplicationsServerCount.set(null);
+        this.distinctVolunteerServerCount.set(null);
+        this.pendingServerCount.set(null);
+        this.approvedServerCount.set(null);
+        this.rejectedServerCount.set(null);
+        this.withdrawnServerCount.set(null);
+        this.approvalLoadError.set(describeAdminHttpError(error, 'load volunteer registrations'));
+        this.approvalLoadState.set('error');
+      },
+    });
+  }
 
-    page(1)
-      .pipe(
-        expand((p) => (p.page * p.pageSize < p.totalCount && p.items.length ? page(p.page + 1) : EMPTY)),
-        reduce((items, p) => [...items, ...p.items], [] as RoleApplicationDto[])
-      )
-      .subscribe({
-        next: (applications) => {
-          if (applications.length !== expectedTotal) {
-            this.allVolunteers.set([]);
-            this.approvalLoadError.set('Volunteer application list could not be verified.');
-            this.approvalLoadState.set('error');
-            return;
-          }
-          const mapped = applications
-            .filter((a) => a.roleCode === 'volunteer')
-            .map((a): VolunteerApplicationRecord => {
-              const tabGroup: VolunteerApplicationRecord['tabGroup'] =
-                a.status === 'Pending'
-                  ? 'queue'
-                  : a.status === 'Approved'
-                    ? 'approved'
-                    : a.status === 'Rejected'
-                      ? 'rejected'
-                      : a.status === 'Withdrawn'
-                        ? 'withdrawn'
-                        : 'other';
-              return {
-                id: a.userId,
-                applicationId: a.applicationId,
-                name: a.fullName?.trim() || a.displayName?.trim() || '—',
-                district: a.district?.trim() || a.serviceArea?.trim() || 'Not recorded',
-                availability: a.availability?.trim() || 'Not recorded',
-                skillsOrPreferences: a.specialization?.trim() || a.professionalDescription?.trim() || a.reason?.trim() || 'Not recorded',
-                submittedOn: a.createdAt,
-                status: a.status,
-                tabGroup,
-                reviewNotes: a.reviewNotes ?? null,
-                reviewedAt: a.reviewedAt ?? null,
-                reviewedBy: a.reviewedBy ?? null,
-              };
-            });
-          this.allVolunteers.set(mapped);
-          this.approvalLoadState.set('ready');
-        },
-        error: (error: unknown) => {
-          this.allVolunteers.set([]);
-          this.approvalLoadError.set(describeAdminHttpError(error, 'load volunteer registrations'));
-          this.approvalLoadState.set('error');
-        },
-      });
+  loadVolunteerTasks(): void {
+    if (!this.api.available) {
+      this.tasksLoadState.set('error');
+      this.tasksLoadError.set('Volunteer task service is unavailable.');
+      return;
+    }
+
+    const gen = ++this.tasksLoadGen;
+    this.tasksLoadState.set('loading');
+    this.tasksLoadError.set(null);
+
+    const stageFilter = this.assignmentStageFilter();
+    const stageParam = stageFilter === 'all' ? null : (stageFilter as VolunteerTaskStage);
+    const page = this.assignmentCurrentPage();
+    const pageSize = this.assignmentPageSize();
+
+    forkJoin({
+      listing: this.api.volunteerTasks(stageParam, page, pageSize).pipe(timeout({ first: 12000 })),
+      allTotal: this.api.volunteerTasks(null, 1, 1).pipe(timeout({ first: 12000 })),
+      openTotal: this.api.volunteerTasks('Open', 1, 1).pipe(timeout({ first: 12000 })),
+      deliveredTotal: this.api.volunteerTasks('Delivered', 1, 1).pipe(timeout({ first: 12000 })),
+      cancelledTotal: this.api.volunteerTasks('Cancelled', 1, 1).pipe(timeout({ first: 12000 })),
+    }).subscribe({
+      next: ({ listing, allTotal, openTotal, deliveredTotal, cancelledTotal }) => {
+        if (gen !== this.tasksLoadGen) return;
+        this.allTasks.set(listing.items);
+        this.tasksFilteredServerTotal.set(listing.totalCount);
+        this.totalTasksServerCount.set(allTotal.totalCount);
+        this.openTasksServerCount.set(openTotal.totalCount);
+        this.deliveredTasksServerCount.set(deliveredTotal.totalCount);
+        this.cancelledTasksServerCount.set(cancelledTotal.totalCount);
+        this.tasksLoadState.set('ready');
+      },
+      error: (error: unknown) => {
+        if (gen !== this.tasksLoadGen) return;
+        this.allTasks.set([]);
+        this.tasksFilteredServerTotal.set(null);
+        this.totalTasksServerCount.set(null);
+        this.openTasksServerCount.set(null);
+        this.deliveredTasksServerCount.set(null);
+        this.cancelledTasksServerCount.set(null);
+        this.tasksLoadError.set(describeAdminHttpError(error, 'load volunteer tasks'));
+        this.tasksLoadState.set('error');
+      },
+    });
   }
 
   // =========================================================================
@@ -592,23 +466,24 @@ export class VolunteersComponent implements OnInit, OnDestroy {
     this.approvalTabFilter.set(tab);
     this.approvalCurrentPage.set(1);
     this.isVolunteerDetailView.set(false);
+    this.loadVolunteers();
   }
 
   onApprovalSearch(event: Event): void {
     this.approvalSearch.set((event.target as HTMLInputElement).value);
-    this.approvalCurrentPage.set(1);
   }
 
   onDistrictChange(event: Event): void {
     this.selectedDistrict.set((event.target as HTMLSelectElement).value);
-    this.approvalCurrentPage.set(1);
   }
 
   clearApprovalFilters(): void {
     this.approvalSearch.set('');
     this.selectedDistrict.set('all');
+    const changedTab = this.approvalTabFilter() !== 'queue';
     this.approvalTabFilter.set('queue');
     this.approvalCurrentPage.set(1);
+    if (changedTab) this.loadVolunteers();
   }
 
   toggleApprovalSort(column: 'id' | 'name' | 'district' | 'submittedOn' | 'status'): void {
@@ -618,20 +493,26 @@ export class VolunteersComponent implements OnInit, OnDestroy {
       this.approvalSortColumn.set(column);
       this.approvalSortDirection.set('asc');
     }
-    this.approvalCurrentPage.set(1);
   }
 
   onApprovalPageSizeChange(event: Event): void {
     this.approvalPageSize.set(Number((event.target as HTMLSelectElement).value));
     this.approvalCurrentPage.set(1);
+    this.loadVolunteers();
   }
 
   prevApprovalPage(): void {
-    if (this.approvalCurrentPage() > 1) this.approvalCurrentPage.update((p) => p - 1);
+    if (this.approvalCurrentPage() > 1) {
+      this.approvalCurrentPage.update((p) => p - 1);
+      this.loadVolunteers();
+    }
   }
 
   nextApprovalPage(): void {
-    if (this.approvalCurrentPage() < this.approvalTotalPages()) this.approvalCurrentPage.update((p) => p + 1);
+    if (this.approvalCurrentPage() < this.approvalTotalPages()) {
+      this.approvalCurrentPage.update((p) => p + 1);
+      this.loadVolunteers();
+    }
   }
 
   openVolunteerDetails(applicationId: string, triggerBtn?: HTMLElement | EventTarget | null): void {
@@ -911,70 +792,56 @@ export class VolunteersComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================================
-  // VOLUNTEER ASSIGNMENTS METHODS
+  // VOLUNTEER TASKS / ASSIGNMENTS METHODS
   // =========================================================================
-  isStageCompletedOrActive(currentStage: VolunteerStage, checkStage: VolunteerStage): boolean {
-    const stageOrder: Record<VolunteerStage, number> = {
-      Proposed: 1,
-      Assigned: 2,
-      'Picked up': 3,
-      Delivered: 4,
-      'Receiver confirmed': 5,
-    };
-    return stageOrder[currentStage] >= stageOrder[checkStage];
-  }
-
-  isStageCompleted(currentStage: VolunteerStage, checkStage: VolunteerStage): boolean {
-    const stageOrder: Record<VolunteerStage, number> = {
-      Proposed: 1,
-      Assigned: 2,
-      'Picked up': 3,
-      Delivered: 4,
-      'Receiver confirmed': 5,
-    };
-    return stageOrder[currentStage] > stageOrder[checkStage];
-  }
-
-  toggleAssignmentSort(column: 'id' | 'itemName' | 'totalQuantity' | 'district' | 'currentStage'): void {
+  toggleAssignmentSort(column: 'taskCode' | 'itemCount' | 'dropoffArea' | 'stage'): void {
     if (this.assignmentSortColumn() === column) {
       this.assignmentSortDirection.set(this.assignmentSortDirection() === 'asc' ? 'desc' : 'asc');
     } else {
       this.assignmentSortColumn.set(column);
       this.assignmentSortDirection.set('asc');
     }
-    this.assignmentCurrentPage.set(1);
   }
 
   onAssignmentSearch(event: Event): void {
     this.assignmentSearch.set((event.target as HTMLInputElement).value);
-    this.assignmentCurrentPage.set(1);
   }
 
   onAssignmentStageFilter(event: Event): void {
     this.assignmentStageFilter.set((event.target as HTMLSelectElement).value);
     this.assignmentCurrentPage.set(1);
+    this.loadVolunteerTasks();
   }
 
   clearAssignmentFilters(): void {
     this.assignmentSearch.set('');
+    const changedStage = this.assignmentStageFilter() !== 'all';
     this.assignmentStageFilter.set('all');
     this.assignmentCurrentPage.set(1);
+    if (changedStage) this.loadVolunteerTasks();
   }
 
   onAssignmentPageSizeChange(event: Event): void {
     this.assignmentPageSize.set(Number((event.target as HTMLSelectElement).value));
     this.assignmentCurrentPage.set(1);
+    this.loadVolunteerTasks();
   }
 
   prevAssignmentPage(): void {
-    if (this.assignmentCurrentPage() > 1) this.assignmentCurrentPage.update((p) => p - 1);
+    if (this.assignmentCurrentPage() > 1) {
+      this.assignmentCurrentPage.update((p) => p - 1);
+      this.loadVolunteerTasks();
+    }
   }
 
   nextAssignmentPage(): void {
-    if (this.assignmentCurrentPage() < this.assignmentTotalPages()) this.assignmentCurrentPage.update((p) => p + 1);
+    if (this.assignmentCurrentPage() < this.assignmentTotalPages()) {
+      this.assignmentCurrentPage.update((p) => p + 1);
+      this.loadVolunteerTasks();
+    }
   }
 
-  openAssignmentDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+  openAssignmentDetails(taskId: string, triggerBtn?: HTMLElement | EventTarget | null): void {
     if (typeof window !== 'undefined') {
       this.savedScrollPosition = window.scrollY;
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -982,8 +849,9 @@ export class VolunteersComponent implements OnInit, OnDestroy {
     if (triggerBtn instanceof HTMLElement) {
       this.lastTriggerElement = triggerBtn;
     }
-    this.selectedAssignmentId.set(id);
+    this.selectedAssignmentId.set(taskId);
     this.isAssignmentDetailView.set(true);
+    this.loadTaskDetail(taskId);
 
     setTimeout(() => {
       const heading = document.getElementById('assignment-details-heading');
@@ -991,8 +859,37 @@ export class VolunteersComponent implements OnInit, OnDestroy {
     }, 50);
   }
 
+  private loadTaskDetail(taskId: string): void {
+    this.taskDetailRequest?.unsubscribe();
+    this.selectedTaskDetail.set(null);
+    this.taskDetailLoadError.set(null);
+    if (!this.api.available) {
+      this.taskDetailLoadState.set('error');
+      this.taskDetailLoadError.set('Volunteer task service is unavailable.');
+      return;
+    }
+
+    this.taskDetailLoadState.set('loading');
+    this.taskDetailRequest = this.api
+      .volunteerTaskDetail(taskId)
+      .pipe(timeout({ first: 12000 }))
+      .subscribe({
+        next: (detail) => {
+          this.selectedTaskDetail.set(detail);
+          this.taskDetailLoadState.set('ready');
+        },
+        error: (error: unknown) => {
+          this.taskDetailLoadError.set(describeAdminHttpError(error, 'load volunteer task details'));
+          this.taskDetailLoadState.set('error');
+        },
+      });
+  }
+
   backToAssignmentsList(): void {
+    this.taskDetailRequest?.unsubscribe();
     this.isAssignmentDetailView.set(false);
+    this.selectedTaskDetail.set(null);
+    this.taskDetailLoadState.set('idle');
     if (typeof window !== 'undefined') {
       setTimeout(() => {
         window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
@@ -1007,12 +904,50 @@ export class VolunteersComponent implements OnInit, OnDestroy {
   selectPreviousAssignment(): void {
     const list = this.sortedAssignments();
     const idx = this.currentAssignmentIndex();
-    if (idx > 0) this.selectedAssignmentId.set(list[idx - 1].id);
+    if (idx > 0) {
+      const prev = list[idx - 1];
+      this.selectedAssignmentId.set(prev.taskId);
+      this.loadTaskDetail(prev.taskId);
+    }
   }
 
   selectNextAssignment(): void {
     const list = this.sortedAssignments();
     const idx = this.currentAssignmentIndex();
-    if (idx >= 0 && idx < list.length - 1) this.selectedAssignmentId.set(list[idx + 1].id);
+    if (idx >= 0 && idx < list.length - 1) {
+      const next = list[idx + 1];
+      this.selectedAssignmentId.set(next.taskId);
+      this.loadTaskDetail(next.taskId);
+    }
   }
+
+  formatStageLabel(stage: string): string {
+    return stage.replace(/([a-z])([A-Z])/g, '$1 $2');
+  }
+
+  formatConfirmationLabel(status: string): string {
+    if (status === 'PartiallyConfirmed') return 'Partially Confirmed';
+    if (status === 'NotConfirmed') return 'Not Confirmed';
+    return status;
+  }
+}
+
+function mapVolunteerApplication(a: AdminVolunteerApplication): VolunteerApplicationRecord {
+  return {
+    id: a.userId,
+    applicationId: a.applicationId,
+    name: a.displayName ?? '—',
+    accountStatus: a.accountStatus ?? '—',
+    district: a.applicantDeclared?.district ?? 'Not available',
+    availability: a.applicantDeclared?.availability ?? 'Not available',
+    submittedOn: a.submittedAtUtc,
+    reviewedAt: a.reviewedAtUtc,
+    status: a.applicationStatus,
+    isLatestApplication: a.isLatestApplication,
+    hasVolunteerRole: a.hasVolunteerRole,
+    isOnline: a.isOnline,
+    lastSeenAtUtc: a.lastSeenAtUtc,
+    activeTaskId: a.activeTaskId,
+    completedTaskCount: a.completedTaskCount,
+  };
 }

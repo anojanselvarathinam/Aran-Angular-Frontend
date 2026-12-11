@@ -140,7 +140,8 @@
             >
               <option value="all">All Review Statuses</option>
               <option value="Pending">Pending</option>
-              <option value="Under Review">Under Review</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Withdrawn">Withdrawn</option>
               <option value="Approved">Approved</option>
               <option value="No Pending Change">No Pending Change</option>
             </select>
@@ -600,13 +601,14 @@
         </div>
 
         <div *ngIf="account.reviewStatus === 'Pending'" class="flex flex-wrap gap-3 pt-2">
-          <button type="button" (click)="approveSelected()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">
+          <button type="button" data-testid="approve-application-btn" [disabled]="actionBusy()" (click)="approveSelected()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">
             Approve application
           </button>
-          <button type="button" (click)="promptRejectSelected()" class="px-4 py-2 rounded-lg border border-rose-300 text-rose-700 font-bold">
+          <button type="button" data-testid="reject-application-btn" [disabled]="actionBusy()" (click)="promptRejectSelected()" class="px-4 py-2 rounded-lg border border-rose-300 text-rose-700 font-bold">
             Reject application
           </button>
         </div>
+        <p *ngIf="actionError()" role="alert" data-testid="application-action-error" class="p-3 rounded-lg border border-rose-200 bg-rose-50 text-[15px] text-rose-800">{{ actionError() }}</p>
 
         <!-- Audit & Authorization Disclaimer -->
         <div class="pt-2 border-t border-slate-100 dark:border-[#354150] space-y-2">

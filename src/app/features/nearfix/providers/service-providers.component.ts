@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { EMPTY, expand, reduce, timeout, forkJoin, catchError, of, Subscription, tap } from 'rxjs';
 import { API_BASE } from '../../../core/config/api.config';
+import { describeAdminHttpError } from '../../../core/services/admin-http-error';
 
 export type ProviderTabFilter = 'all' | 'queue' | 'verified' | 're-verification';
 
@@ -32,6 +33,9 @@ interface ProviderApplication { applicationId: string; userId: string; roleCode:
 interface Page { items: ProviderApplication[]; page: number; pageSize: number; totalCount: number; }
 interface Identity { applicationId: string; status: string; frontUploaded: boolean; backUploaded: boolean; }
 interface AccountPage { items: {userId: string; accountStatus: string}[]; page: number; pageSize: number; totalCount: number; }
+/** AdminProvider from GET /api/admin/nearfix/providers. Only non-contact fields are read. */
+interface AdminProviderRow { providerId: string; userId: string; displayName: string; isActive: boolean; verificationStatus: string; isAvailable: boolean; }
+interface ProviderPage { items: AdminProviderRow[]; page: number; pageSize: number; totalCount: number; }
 
 @Component({
   selector: 'app-service-providers',
@@ -54,13 +58,22 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
   readonly busy = signal(false);
   readonly reviewReason = signal('');
   readonly accountStatuses = signal<Record<string, string>>({});
+  /** Pending NearFix provider applications (the verification queue). */
   readonly providers = signal<ServiceProvider[]>([]);
+  /** Verified providers, read-only; they have no application to review here. */
+  readonly verifiedProviders = signal<ServiceProvider[]>([]);
+  readonly verifiedState = signal<'loading' | 'error' | 'ready'>('loading');
+  readonly allProviders = computed(() => [...this.providers(), ...this.verifiedProviders()]);
+  /** Specializations present in the loaded applications, for the category filter. */
+  readonly categoryOptions = computed(() =>
+    [...new Set(this.allProviders().map((p) => p.category).filter((c) => c !== '—'))].sort((a, b) => a.localeCompare(b)));
 
   ngOnInit(): void { this.loadProviders(); }
   ngOnDestroy(): void { this.detailRequest?.unsubscribe(); this.documentRequest?.unsubscribe(); this.clearDocuments(); }
 
   private loadProviders(): void {
     this.loadState.set('loading');
+    this.loadVerifiedProviders();
     const accountPage = (n: number) => this.http.get<AccountPage>(`${API_BASE}/admin/accounts`, {params: {page: String(n), pageSize: '100'}}).pipe(timeout({first: 12000}));
     accountPage(1).pipe(
       expand(p => p.page * p.pageSize < p.totalCount && p.items.length ? accountPage(p.page + 1) : EMPTY),
@@ -88,13 +101,38 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
           experience: a.experienceYears, description: a.professionalDescription, evidenceChecks: [
             {id: 'nic-front', name: 'NIC (Front)', status: 'Under Review', details: 'See identity status below.'},
             {id: 'nic-back', name: 'NIC (Back)', status: 'Under Review', details: 'See identity status below.'},
-            {id: 'service-cert', name: 'Experience', status: 'Under Review', details: a.experienceYears == null ? 'Unavailable' : `${a.experienceYears} years`},
-            {id: 'work-sample', name: 'Professional description', status: 'Under Review', details: a.professionalDescription ?? 'Unavailable'},
+            {id: 'service-cert', name: 'Experience', status: a.experienceYears == null ? 'Action Needed' : 'Complete', details: a.experienceYears == null ? 'Unavailable' : `${a.experienceYears} years`},
+            {id: 'work-sample', name: 'Professional description', status: a.professionalDescription ? 'Complete' : 'Action Needed', details: a.professionalDescription ?? 'Unavailable'},
           ],
         })));
         this.loadState.set('ready');
       },
       error: () => this.loadState.set('error'),
+    });
+  }
+
+  private loadVerifiedProviders(): void {
+    this.verifiedState.set('loading');
+    let expected: number | null = null;
+    const page = (n: number) => this.http.get<ProviderPage>(`${API_BASE}/admin/nearfix/providers`, {params: {type: 'Verified', page: String(n), pageSize: '100'}}).pipe(timeout({first: 12000}), tap(p => {
+      if (!Array.isArray(p?.items) || p.page !== n || !Number.isInteger(p.totalCount) || p.totalCount < 0) throw new Error('Invalid provider page');
+      expected = p.totalCount;
+    }));
+    page(1).pipe(
+      expand(p => p.page * p.pageSize < p.totalCount && p.items.length ? page(p.page + 1) : EMPTY),
+      reduce((items, p) => [...items, ...p.items], [] as AdminProviderRow[]),
+    ).subscribe({
+      next: rows => {
+        if (rows.length !== expected) { this.verifiedState.set('error'); return; }
+        this.verifiedProviders.set(rows.map(r => ({
+          id: r.userId, applicationId: '', name: r.displayName || '—', category: '—', declaredArea: '—',
+          availability: r.isActive ? (r.isAvailable ? 'Available' : 'Unavailable') : 'Inactive',
+          submittedOn: '—', status: r.verificationStatus, tabGroup: 'verified' as const,
+          experience: null, description: null, evidenceChecks: [],
+        })));
+        this.verifiedState.set('ready');
+      },
+      error: () => this.verifiedState.set('error'),
     });
   }
 
@@ -105,6 +143,7 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
 
   private loadIdentity(provider: ServiceProvider): void {
     this.detailRequest?.unsubscribe(); this.documentRequest?.unsubscribe(); this.clearDocuments(); this.identity.set(null); this.reviewReason.set(''); this.identityMessage.set('Loading identity status…');
+    if (!provider.applicationId) { this.identityMessage.set('Verified provider: there is no pending application or identity submission to review here.'); return; }
     this.detailRequest = this.http.get<Identity>(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity`).pipe(timeout({first: 12000})).subscribe({
       next: identity => {
         if (identity.applicationId !== provider.applicationId) { this.identityMessage.set('Identity response does not match this application.'); return; }
@@ -141,14 +180,14 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
           else this.identityMessage.set('Application approval could not be confirmed.');
         }
       },
-      error: () => { this.identityMessage.set('Approval could not be confirmed. Reload this page before retrying.'); },
+      error: (error: unknown) => { this.busy.set(false); this.identityMessage.set(describeAdminHttpError(error, 'approve this provider')); },
     });
   }
 
   review(provider: ServiceProvider, action: 'identity/reject' | 'identity/correction' | 'reject'): void {
     const reason = this.reviewReason().trim();
     const identity = this.identity();
-    if (this.busy() || provider.status !== 'Pending' || !reason || reason.length > 1000) return;
+    if (this.busy() || !provider.applicationId || provider.status !== 'Pending' || !reason || reason.length > 1000) return;
     if (action === 'identity/reject' && identity?.status !== 'Submitted') return;
     if (action === 'identity/correction' && identity?.status !== 'Submitted' && identity?.status !== 'Approved') return;
     this.busy.set(true);
@@ -167,7 +206,7 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
           } else this.identityMessage.set('Identity review could not be confirmed.');
         }
       },
-      error: () => this.identityMessage.set('Review could not be confirmed. Reload this page before retrying.'),
+      error: (error: unknown) => { this.busy.set(false); this.identityMessage.set(describeAdminHttpError(error, 'record this review')); },
     });
   }
 
@@ -193,9 +232,9 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
   readonly selectedProviderId = signal<string>('');
 
   // Derived KPI Counts
-  readonly totalProvidersCount = computed(() => this.providers().length);
+  readonly totalProvidersCount = computed(() => this.allProviders().length);
   readonly queueCount = computed(() => this.providers().filter((p) => p.tabGroup === 'queue').length);
-  readonly verifiedCount = computed(() => this.providers().filter((p) => p.tabGroup === 'verified').length);
+  readonly verifiedCount = computed(() => this.verifiedProviders().length);
   readonly reVerificationCount = computed(() => this.providers().filter((p) => p.tabGroup === 're-verification').length);
 
   // Filtered providers list
@@ -204,7 +243,7 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
     const query = this.searchQuery().trim().toLowerCase();
     const cat = this.selectedCategory();
 
-    return this.providers().filter((provider) => {
+    return this.allProviders().filter((provider) => {
       // Tab group match
       if (tab !== 'all' && provider.tabGroup !== tab) {
         return false;
@@ -284,13 +323,13 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
   // Selected provider details
   readonly selectedProvider = computed(() => {
     const id = this.selectedProviderId();
-    const match = this.providers().find((p) => p.id === id);
+    const match = this.allProviders().find((p) => p.id === id);
     if (match) {
       return match;
     }
     // Fallback to first sorted or first overall
     const sorted = this.sortedProviders();
-    return sorted.length > 0 ? sorted[0] : this.providers()[0];
+    return sorted.length > 0 ? sorted[0] : this.allProviders()[0];
   });
 
   readonly currentRecordIndex = computed(() => {
@@ -360,7 +399,7 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
     }
     this.selectedProviderId.set(id);
     this.isDetailView.set(true);
-    const provider = this.providers().find(p => p.id === id);
+    const provider = this.allProviders().find(p => p.id === id);
     if (provider) this.loadIdentity(provider);
 
 

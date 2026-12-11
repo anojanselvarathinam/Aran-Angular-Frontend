@@ -136,9 +136,35 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
           experience: null, description: null, evidenceChecks: [],
         })));
         this.verifiedState.set('ready');
+        this.fillVerifiedDetails();
       },
       error: () => this.verifiedState.set('error'),
     });
+  }
+
+  /** Verified rows carry no contact/application details; fill them from the approved application. */
+  private fillVerifiedDetails(): void {
+    if (!this.verifiedProviders().length) return;
+    this.http.get<Page>(`${API_BASE}/admin/role-applications`, {params: {roleCode: 'service_provider', status: 'Approved', page: '1', pageSize: '100'}})
+      .pipe(timeout({first: 60000}), catchError(() => of(null))).subscribe(page => {
+        const latest = new Map<string, ProviderApplication>();
+        for (const a of page?.items ?? []) {
+          if (a.scope !== 'nearfix') continue;
+          const seen = latest.get(a.userId);
+          if (!seen || Date.parse(a.createdAt) > Date.parse(seen.createdAt)) latest.set(a.userId, a);
+        }
+        if (!latest.size) return;
+        this.verifiedProviders.update(rows => rows.map(r => {
+          const a = latest.get(r.id);
+          return !a ? r : {...r,
+            name: r.name !== '—' ? r.name : (a.applicantName || '—'), phone: a.applicantMobile || '—', email: a.applicantEmail || '—',
+            category: a.specialization ?? '—', declaredArea: a.serviceArea ?? '—', submittedOn: a.createdAt,
+            experience: a.experienceYears, description: a.professionalDescription, evidenceChecks: [
+              {id: 'service-cert', name: 'Experience', status: a.experienceYears == null ? 'Action Needed' : 'Complete', details: a.experienceYears == null ? 'Unavailable' : `${a.experienceYears} years`},
+              {id: 'work-sample', name: 'Professional description', status: a.professionalDescription ? 'Complete' : 'Action Needed', details: a.professionalDescription ?? 'Unavailable'},
+            ]};
+        }));
+      });
   }
 
   private clearDocuments(): void {

@@ -161,7 +161,9 @@ describe('Service providers: verified records and action errors', () => {
     http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 1, items: [{userId: 'verified-user', accountStatus: 'active'}]});
     http.expectOne('/api/admin/nearfix/dashboard/summary').flush({totalProviders: 2, verifiedProviders: 1});
     flushVerified(http, verified);
-    http.expectOne(r => r.url === '/api/admin/role-applications').flush({page: 1, pageSize: 100, totalCount: applications.length, items: applications});
+    if (verified.length) http.expectOne(r => r.url === '/api/admin/role-applications' && r.params.get('status') === 'Approved').flush({page: 1, pageSize: 100, totalCount: 1, items: [
+      {applicationId: 'approved-app', userId: 'verified-user', roleCode: 'service_provider', scope: 'nearfix', status: 'Approved', createdAt: '2026-01-02', specialization: 'Plumbing', experienceYears: 4, serviceArea: 'Galle', professionalDescription: 'Pipes', applicantMobile: '+94770000000', applicantEmail: 'verified@example.test'}]});
+    http.expectOne(r => r.url === '/api/admin/role-applications' && r.params.get('status') === 'Pending').flush({page: 1, pageSize: 100, totalCount: applications.length, items: applications});
     fixture.detectChanges();
     return { fixture, http, component: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
   }
@@ -176,6 +178,8 @@ describe('Service providers: verified records and action errors', () => {
     expect(el.querySelector('[data-testid="kpi-reverification"]')?.textContent?.trim()).toBe('Not available');
     component.selectTab('verified');
     expect(component.sortedProviders().map(p => p.name)).toEqual(['Verified Provider']);
+    const filled = component.verifiedProviders()[0];
+    expect([filled.phone, filled.email, filled.category, filled.declaredArea]).toEqual(['+94770000000', 'verified@example.test', 'Plumbing', 'Galle']);
     component.openDetails('verified-user');
     http.expectNone(r => r.url.includes('/identity'));
     expect(component.identityMessage()).toContain('no pending application');

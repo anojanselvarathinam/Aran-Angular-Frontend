@@ -101,11 +101,18 @@ export const ADMIN_WORKSPACES: WorkspaceItem[] = [
     keywords: ['disaster', 'alerts', 'warnings', 'weather', 'cyclone', 'bulletins', 'hazard'],
   },
   {
-    title: 'Donors & Volunteers',
+    title: 'Donors',
     category: 'RescueLink LK',
-    route: '/admin-preview/rescuelink/donors-volunteers',
-    description: 'Aid donation offers, volunteer transport assignments and 5-stage handover tracking',
-    keywords: ['donors', 'donations', 'volunteers', 'assignments', 'intake', 'delivery', 'tracker'],
+    route: '/admin-preview/rescuelink/donors',
+    description: 'Community donation offers, item quantities and receipt tracking',
+    keywords: ['donors', 'donations', 'offers', 'aid', 'supplies', 'intake'],
+  },
+  {
+    title: 'Volunteers',
+    category: 'RescueLink LK',
+    route: '/admin-preview/rescuelink/volunteers',
+    description: 'Volunteer registration approvals and delivery assignment tracking',
+    keywords: ['volunteers', 'approvals', 'assignments', 'delivery', 'tracker', 'registration'],
   },
   {
     title: 'Shelters & Inventory',

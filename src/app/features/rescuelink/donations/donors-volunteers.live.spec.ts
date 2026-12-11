@@ -75,15 +75,12 @@ describe('DonorsVolunteersComponent (live API)', () => {
     expect(component.totalDonationsCount()).toBe(1);
   });
 
-  it('marks volunteer assignments as unavailable instead of showing fixtures or zero', () => {
+  it('renders only Donors workspace without volunteer assignment tabs or fixtures', () => {
     http.expectOne(LIST).flush([]);
-    component.setTab('volunteers');
     fixture.detectChanges();
-    expect(byTestId('volunteer-data-unavailable')).not.toBeNull();
-    expect(component.allAssignments()).toEqual([]);
-    expect(component.totalAssignmentsCount()).toBeNull();
-    expect(component.confirmedAssignmentsCount()).toBeNull();
+    expect(byTestId('tab-volunteers')).toBeNull();
+    expect(byTestId('kpi-total-assignments')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('ASG-3078');
-    expect(component.volunteerEmptyTitle()).toBe('Volunteer assignments unavailable');
+    expect(fixture.nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Donors');
   });
 });

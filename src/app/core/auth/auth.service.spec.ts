@@ -122,7 +122,14 @@ describe('admin authentication', () => {
     const now = Date.now();
     const mockedClock = vi.spyOn(Date, 'now').mockReturnValue(now + 29 * 60_000);
     auth.recordActivity();
-    http.expectOne('/api/auth/admin/activity').flush({}, { status: 503, statusText: 'Unavailable' });
+    // The 10-minute access token has expired by now, so the interceptor must refresh it before the activity call.
+    const refresh = http.expectOne('/api/auth/admin/refresh');
+    expect(refresh.request.body).toEqual({ refreshToken: 'refresh' });
+    refresh.flush({ accessToken: 'new-access', refreshToken: 'new-refresh', expiresAtUtc: new Date(Date.now() + 600_000).toISOString(),
+      absoluteExpiresAtUtc: new Date(Date.now() + 86_400_000).toISOString() });
+    const activity = http.expectOne('/api/auth/admin/activity');
+    expect(activity.request.headers.get('Authorization')).toBe('Bearer new-access');
+    activity.flush({}, { status: 503, statusText: 'Unavailable' });
     expect(auth.hasSession()).toBe(true);
     mockedClock.mockReturnValue(now + 30 * 60_000);
     expect(auth.hasSession()).toBe(false);

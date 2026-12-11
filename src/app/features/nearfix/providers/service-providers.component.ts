@@ -1,15 +1,11 @@
 import { Component, computed, signal, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { EMPTY, expand, reduce, timeout, forkJoin, catchError, of, Subscription, tap } from 'rxjs';
+import { EMPTY, expand, reduce, timeout, forkJoin, catchError, of, Subscription, tap, switchMap } from 'rxjs';
 import { API_BASE } from '../../../core/config/api.config';
 import { describeAdminHttpError } from '../../../core/services/admin-http-error';
 import { ToastService } from '../../../core/services/toast.service';
 
-/** Applicant-visible reason (also sent in the rejection email) when no NIC photos were submitted. */
-export const MISSING_NIC_REJECTION_REASON = 'Your NIC (National Identity Card) photos were not received, so your service provider registration could not be verified and has been rejected. Please register again and upload clear photos of the front and back of your NIC.';
-/** A registration uploads its NIC right after the application is created; give that time to finish. */
-const MISSING_NIC_GRACE_MS = 30 * 60_000;
 
 export type ProviderTabFilter = 'all' | 'queue' | 'verified' | 're-verification';
 
@@ -153,10 +149,9 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
   private loadIdentity(provider: ServiceProvider): void {
     this.detailRequest?.unsubscribe(); this.documentRequest?.unsubscribe(); this.clearDocuments(); this.identity.set(null); this.reviewReason.set(''); this.identityMessage.set('Loading identity status…');
     if (!provider.applicationId) { this.identityMessage.set('Verified provider: there is no pending application or identity submission to review here.'); return; }
-    this.detailRequest = this.http.get<Identity>(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity`).pipe(timeout({first: 12000})).subscribe({
+    this.detailRequest = this.http.get<Identity>(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity`).pipe(timeout({first: 60000})).subscribe({
       next: identity => {
         if (identity.applicationId !== provider.applicationId) { this.identityMessage.set('Identity response does not match this application.'); return; }
-        if (identity.status === 'Draft' && this.rejectMissingNic(provider)) return;
         this.identity.set(identity); this.identityMessage.set(`Identity: ${identity.status}`);
         if (identity.status !== 'Submitted' && identity.status !== 'Approved') return;
         const document = (side: string, exists: boolean) => exists ? this.http.get(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity/${side}`, {responseType: 'blob'}).pipe(timeout({first: 45000}), catchError(() => of(null))) : of(null);
@@ -166,58 +161,32 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
           if (!front || !back) this.identityMessage.set(`Identity: ${identity.status}. Documents unavailable.`);
         });
       },
-      error: error => {
-        if (error.status === 404 && this.rejectMissingNic(provider)) return;
-        this.identityMessage.set(error.status === 404 ? 'No identity submission found.' : 'Identity status unavailable.');
-      },
+      // NIC photos are optional, so a missing or unreadable identity case never blocks approval.
+      error: error => this.identityMessage.set(error.status === 404 ? 'No NIC photos submitted. You can still approve.' : 'NIC status unavailable. You can still approve.'),
     });
   }
 
   /**
-   * The applicant never submitted NIC photos (no identity case, or only a draft), so the application
-   * can never pass identity approval. Reject it through the normal reject endpoint, which also emails
-   * the applicant. Skipped while a fresh registration may still be uploading its photos.
+   * One-click approval. NIC review is optional: a submitted NIC case is approved first (kept for
+   * the audit trail), then the provider role is approved. Without NIC photos the role is approved directly.
    */
-  private rejectMissingNic(provider: ServiceProvider): boolean {
-    const submittedAt = Date.parse(provider.submittedOn);
-    if (this.busy() || provider.status !== 'Pending' || !provider.applicationId || !Number.isFinite(submittedAt) ||
-        Date.now() - submittedAt < MISSING_NIC_GRACE_MS) return false;
+  approve(provider: ServiceProvider): void {
+    if (this.busy() || provider.status !== 'Pending' || !provider.applicationId) return;
     this.busy.set(true);
-    this.identityMessage.set('NIC photos were not submitted. Rejecting this application automatically…');
-    this.http.patch<ProviderApplication>(`${API_BASE}/admin/role-applications/${provider.applicationId}/reject`, {reviewNotes: MISSING_NIC_REJECTION_REASON}).pipe(timeout({first: 12000})).subscribe({
+    this.identityMessage.set('Approving provider…');
+    const base = `${API_BASE}/admin/role-applications/${provider.applicationId}`;
+    const identityStep = this.identity()?.status === 'Submitted'
+      ? this.http.patch<Identity>(`${base}/identity/approve`, {}).pipe(timeout({first: 60000}), catchError(() => of(null)))
+      : of(null);
+    identityStep.pipe(
+      switchMap(() => this.http.patch<ProviderApplication>(`${base}/approve`, {}).pipe(timeout({first: 60000}))),
+    ).subscribe({
       next: updated => {
         this.busy.set(false);
-        if (updated.applicationId === provider.applicationId && updated.status === 'Rejected') {
-          const who = provider.name !== '—' ? provider.name : 'The applicant';
-          this.toast.show({type: 'warning', title: 'Application rejected automatically',
-            message: `${who} did not submit NIC photos, so the provider registration was rejected. A rejection email is sent to the applicant.`});
+        if (updated.applicationId === provider.applicationId && updated.status === 'Approved') {
+          this.toast.show({type: 'success', title: 'Provider approved', message: `${provider.name !== '—' ? provider.name : 'The provider'} is now approved.`});
           this.backToList(); this.loadProviders();
-        } else this.identityMessage.set('Automatic rejection could not be confirmed.');
-      },
-      error: (error: unknown) => { this.busy.set(false); this.identityMessage.set(describeAdminHttpError(error, 'reject this application automatically')); },
-    });
-    return true;
-  }
-
-  approve(provider: ServiceProvider): void {
-    const identity = this.identity();
-    if (this.busy() || !identity || provider.status !== 'Pending') return;
-    const identityStep = identity.status === 'Submitted';
-    if (!identityStep && identity.status !== 'Approved') return;
-    this.busy.set(true);
-    const path = identityStep ? 'identity/approve' : 'approve';
-    this.http.patch<Identity | ProviderApplication>(`${API_BASE}/admin/role-applications/${provider.applicationId}/${path}`, {}).pipe(timeout({first: 12000})).subscribe({
-      next: result => {
-        this.busy.set(false);
-        if (identityStep) {
-          const updated = result as Identity;
-          if (updated.applicationId === provider.applicationId && updated.status === 'Approved') { this.identity.set(updated); this.identityMessage.set('Identity approved. Review the application before approving the role.'); }
-          else this.identityMessage.set('Identity approval could not be confirmed.');
-        } else {
-          const updated = result as ProviderApplication;
-          if (updated.applicationId === provider.applicationId && updated.status === 'Approved') { this.backToList(); this.loadProviders(); }
-          else this.identityMessage.set('Application approval could not be confirmed.');
-        }
+        } else this.identityMessage.set('Application approval could not be confirmed.');
       },
       error: (error: unknown) => { this.busy.set(false); this.identityMessage.set(describeAdminHttpError(error, 'approve this provider')); },
     });

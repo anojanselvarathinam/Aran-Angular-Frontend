@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { MISSING_NIC_REJECTION_REASON, ServiceProvidersComponent } from './service-providers.component';
+import { ServiceProvidersComponent } from './service-providers.component';
 import { ToastService } from '../../../core/services/toast.service';
 
 const PROVIDERS = '/api/admin/nearfix/providers';
@@ -11,7 +11,7 @@ const flushVerified = (http: HttpTestingController, items: unknown[] = []) =>
 describe('Service provider review', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [ServiceProvidersComponent], providers: [provideHttpClient(), provideHttpClientTesting()] }));
 
-  it('renders pending NearFix applications and requires separate identity and role approvals', async () => {
+  it('renders pending NearFix applications and approves identity then role in one click', async () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const fixture = TestBed.createComponent(ServiceProvidersComponent);
     fixture.detectChanges();
@@ -33,7 +33,6 @@ describe('Service provider review', () => {
     const provider = fixture.componentInstance.selectedProvider()!;
     fixture.componentInstance.approve(provider);
     http.expectOne('/api/admin/role-applications/application-1/identity/approve').flush({applicationId: 'application-1', status: 'Approved', frontUploaded: true, backUploaded: true});
-    fixture.componentInstance.approve(provider);
     http.expectOne('/api/admin/role-applications/application-1/approve').flush({applicationId: 'application-1', status: 'Approved'});
     http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
     http.expectOne('/api/admin/nearfix/dashboard/summary').flush({totalProviders: 4});
@@ -93,27 +92,20 @@ describe('Service provider review', () => {
 
   it.each([
     ['no identity case', (r: ReturnType<HttpTestingController['expectOne']>) => r.flush({}, {status: 404, statusText: 'Not Found'})],
+    ['a failed identity lookup', (r: ReturnType<HttpTestingController['expectOne']>) => r.flush({}, {status: 500, statusText: 'Error'})],
     ['an unsubmitted draft', (r: ReturnType<HttpTestingController['expectOne']>) => r.flush({applicationId: 'application-1', status: 'Draft', frontUploaded: true, backUploaded: false})],
-  ])('rejects automatically with the NIC reason when the applicant has %s', async (_label, identity) => {
+  ])('never auto-rejects and approves the role directly when the applicant has %s', async (_label, identity) => {
     const {fixture, http} = await openPendingWithoutNic(new Date(Date.now() - 31 * 60_000).toISOString(), identity);
-    const reject = http.expectOne('/api/admin/role-applications/application-1/reject');
-    expect(reject.request.method).toBe('PATCH');
-    expect(reject.request.body).toEqual({reviewNotes: MISSING_NIC_REJECTION_REASON});
-    reject.flush({applicationId: 'application-1', status: 'Rejected'});
+    http.expectNone('/api/admin/role-applications/application-1/reject');
+    fixture.componentInstance.approve(fixture.componentInstance.selectedProvider()!);
+    http.expectNone('/api/admin/role-applications/application-1/identity/approve');
+    http.expectOne('/api/admin/role-applications/application-1/approve').flush({applicationId: 'application-1', status: 'Approved'});
     http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
-    http.expectOne('/api/admin/nearfix/dashboard/summary').flush({ totalProviders: 0 });
+    http.expectOne('/api/admin/nearfix/dashboard/summary').flush({ totalProviders: 1 });
     flushVerified(http);
     http.expectOne(r => r.url === '/api/admin/role-applications').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
     expect(fixture.componentInstance.isDetailView()).toBe(false);
     expect(TestBed.inject(ToastService).toasts().some(t => t.message.includes('No Nic'))).toBe(true);
-    http.verify();
-  });
-
-  it('does not auto-reject a registration that may still be uploading its NIC', async () => {
-    const {fixture, http} = await openPendingWithoutNic(new Date(Date.now() - 5 * 60_000).toISOString(),
-      r => r.flush({}, {status: 404, statusText: 'Not Found'}));
-    http.expectNone('/api/admin/role-applications/application-1/reject');
-    expect(fixture.componentInstance.identityMessage()).toBe('No identity submission found.');
     http.verify();
   });
 

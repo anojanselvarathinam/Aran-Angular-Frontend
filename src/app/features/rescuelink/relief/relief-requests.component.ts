@@ -34,6 +34,8 @@ const STATUS_NOTE_MAX = 1000;
 
 export interface ReliefItem {
   name: string;
+  /** Item category from the request (the same value donors see). */
+  category?: string;
   unit: string;
   requested: number;
   /** null when the server does not report received quantities. */
@@ -86,6 +88,7 @@ export function mapReliefRequest(row: Record<string, unknown>): ReliefRequest {
     urgency: urgency ?? undefined,
     items: items.map((item) => ({
       name: item['itemName']?.toString() || 'Unnamed item',
+      category: item['category']?.toString() || undefined,
       unit: item['unit']?.toString() ?? '',
       requested: Number(item['quantity'] ?? 0),
       // The admin API does not report received quantities; never present them as a confirmed zero.

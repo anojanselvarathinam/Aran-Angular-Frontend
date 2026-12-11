@@ -254,7 +254,26 @@ export interface AdminComplaint {
   relatedRatingModerationStatus: string | null;
 }
 
-export type NearFixReportKind = 'bookings' | 'jobs' | 'finance';
+export const REVIEW_MODERATION_STATUSES = ['Clear', 'Reported', 'Hidden'] as const;
+export const REVIEW_DIRECTIONS = ['CustomerToProvider', 'ProviderToCustomer'] as const;
+
+/**
+ * One rating from GET /api/admin/nearfix/reviews. Reviewer, reviewed-user and reporter identifiers in the
+ * server response are deliberately not mapped, so they can never be displayed.
+ */
+export interface AdminReview {
+  ratingId: string;
+  jobId: string;
+  direction: (typeof REVIEW_DIRECTIONS)[number];
+  stars: number;
+  reviewText: string | null;
+  submittedAtUtc: string;
+  /** Null until the rating is published. */
+  publishedAtUtc: string | null;
+  moderationStatus: (typeof REVIEW_MODERATION_STATUSES)[number];
+}
+
+export type NearFixReportKind ='bookings' | 'jobs' | 'finance';
 
 /** One month of a report series, grouped by Sri Lanka calendar month on the server. */
 export interface NearFixMonthly {
@@ -412,6 +431,13 @@ export class NearFixAdminApi {
 
   updateServiceCategory(id: string, name: string, description: string): Observable<AdminServiceCategory> {
     return this.http.put<unknown>(`${SERVICE_CATEGORIES_URL}/${id}`, categoryBody(name, description)).pipe(map(parseServiceCategory));
+  }
+
+  /** Ratings of every moderation state, newest submission first. */
+  reviews(page: number, pageSize: number, status: string | null = null): Observable<AdminPage<AdminReview>> {
+    return this.http
+      .get<unknown>(`${this.base}/reviews`, { params: pageParams(page, pageSize, { status }) })
+      .pipe(map((body) => parsePage(body, parseReview)));
   }
 
   /** Monthly report for Sri Lanka calendar dates [from, toExclusive), both `YYYY-MM-DD`. */
@@ -751,5 +777,23 @@ export function parseReport(body: unknown, kind: NearFixReportKind): NearFixRepo
     toExclusive: str(report['toExclusive']),
     series,
     currentRealOutstandingCommissionLkr: kind === 'finance' ? num(report['currentRealOutstandingCommissionLkr']) : null,
+  };
+}
+
+export function parseReview(body: unknown): AdminReview {
+  const row = record(body);
+  const stars = count(row['stars'], 1);
+  const direction = REVIEW_DIRECTIONS.find((d) => d === row['direction']);
+  const moderationStatus = REVIEW_MODERATION_STATUSES.find((s) => s === row['moderationStatus']);
+  if (stars > 5 || !direction || !moderationStatus) throw new Error('Unexpected NearFix admin response.');
+  return {
+    ratingId: str(row['ratingId']),
+    jobId: str(row['jobId']),
+    direction,
+    stars,
+    reviewText: optString(row['reviewText']),
+    submittedAtUtc: str(row['submittedAtUtc']),
+    publishedAtUtc: optString(row['publishedAtUtc']),
+    moderationStatus,
   };
 }

@@ -111,6 +111,8 @@ describe('HeaderComponent', () => {
       const donorResults = component.searchResults();
       expect(donorResults.some((w) => w.title === 'Donors' && w.route === '/admin-preview/rescuelink/donors')).toBe(true);
       expect(donorResults.some((w) => w.title === 'Donors & Volunteers')).toBe(false);
+
+      expect(ADMIN_WORKSPACES.some((w) => w.title === 'Disaster Alerts' || w.title === 'Complaints & Disputes')).toBe(false);
     });
 
     it('should categorize search results into NearFix, RescueLink LK, and Administration', () => {

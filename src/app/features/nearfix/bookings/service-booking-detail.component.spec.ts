@@ -259,4 +259,18 @@ describe('ServiceBookingDetailComponent (live NearFix admin API)', () => {
     fixture.detectChanges();
     expect(byTestId('tab-bookings')).not.toBeNull();
   });
+
+  it('switches to Cancellation Requests tab and loads cancellation requests', () => {
+    expectGet('bookings').flush(page([]));
+    (byTestId('tab-cancellations') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const req = http.expectOne(
+      (r) => r.url === '/api/admin/nearfix/cancellation-requests' && r.params.get('status') === 'Pending'
+    );
+    req.flush({ items: [], page: 1, pageSize: 50, totalCount: 0 });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-cancellation-requests')).not.toBeNull();
+  });
 });

@@ -18,8 +18,9 @@ import {
   REVIEW_QUEUE_STATUSES,
   StatusHistoryEntry,
 } from '../nearfix-admin-api.service';
+import { CancellationRequestsComponent } from './cancellation-requests.component';
 
-export type BookingsTab = 'bookings' | 'jobs' | 'reviews';
+export type BookingsTab = 'bookings' | 'jobs' | 'reviews' | 'cancellations';
 
 export interface TimelineStep {
   title: string;
@@ -36,7 +37,7 @@ const NOT_RECORDED = 'Not recorded';
 @Component({
   selector: 'app-service-booking-detail',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, CancellationRequestsComponent],
   templateUrl: './service-booking-detail.component.html',
   styleUrl: './service-booking-detail.component.css',
 })
@@ -108,6 +109,7 @@ export class ServiceBookingDetailComponent implements OnInit {
 
   setTab(tab: BookingsTab): void {
     this.tab.set(tab);
+    if (tab === 'cancellations') return;
     const list = this.listFor(tab);
     if (list.total() === null && list.state() !== 'error') list.load();
   }

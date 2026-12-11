@@ -79,6 +79,18 @@ describe('HeaderComponent', () => {
       expect(titleEl?.textContent?.trim()).toBe('SOS Monitoring');
       expect(categoryEl?.textContent?.trim()).toBe('RescueLink LK');
     });
+
+    it('should display Donors and Volunteers titles on their independent routes', () => {
+      component.currentUrl.set('/admin-preview/rescuelink/donors');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="header-workspace-title"]')?.textContent?.trim()).toBe('Donors');
+      expect(fixture.nativeElement.querySelector('[data-testid="header-workspace-category"]')?.textContent?.trim()).toBe('RescueLink LK');
+
+      component.currentUrl.set('/admin-preview/rescuelink/volunteers');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="header-workspace-title"]')?.textContent?.trim()).toBe('Volunteers');
+      expect(fixture.nativeElement.querySelector('[data-testid="header-workspace-category"]')?.textContent?.trim()).toBe('RescueLink LK');
+    });
   });
 
   describe('Functional Workspace Search', () => {
@@ -88,6 +100,17 @@ describe('HeaderComponent', () => {
 
       expect(results.length).toBeGreaterThan(0);
       expect(results.some((w) => w.title === 'SOS Monitoring')).toBe(true);
+    });
+
+    it('should include independent Donors and Volunteers entries in workspace search', () => {
+      component.searchQuery.set('volunteers');
+      const volResults = component.searchResults();
+      expect(volResults.some((w) => w.title === 'Volunteers' && w.route === '/admin-preview/rescuelink/volunteers')).toBe(true);
+
+      component.searchQuery.set('donors');
+      const donorResults = component.searchResults();
+      expect(donorResults.some((w) => w.title === 'Donors' && w.route === '/admin-preview/rescuelink/donors')).toBe(true);
+      expect(donorResults.some((w) => w.title === 'Donors & Volunteers')).toBe(false);
     });
 
     it('should categorize search results into NearFix, RescueLink LK, and Administration', () => {

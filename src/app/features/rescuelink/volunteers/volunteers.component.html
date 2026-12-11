@@ -1,0 +1,1201 @@
+<div class="space-y-6 relative w-full min-w-0 antialiased">
+
+  <!-- Page Header -->
+  <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150] flex items-center justify-center shrink-0">
+        <!-- Users / Volunteers Icon -->
+        <svg class="w-5 h-5 text-[#1976d2] dark:text-[#88AFD6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4]">
+            Volunteers
+          </h1>
+          @if (isLiveData()) {
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs" data-testid="volunteers-data-badge">
+              Live registration data · assignments unavailable
+            </span>
+          } @else {
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs" data-testid="volunteers-data-badge">
+              Proposed workflow · Demo data only
+            </span>
+          }
+        </div>
+        <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#B5C0CD] mt-0.5">
+          Review volunteer registrations, verify identity documents, and monitor delivery assignments. Free, non-commercial coordination.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary Tab Switcher -->
+  <div class="relative z-10 flex items-center border-b border-slate-200 dark:border-[#354150] gap-4 overflow-x-auto" role="tablist" aria-label="Volunteer management sections">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'approval'"
+      (click)="setTab('approval')"
+      data-testid="tab-volunteer-approval"
+      class="pb-3 px-1 text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer whitespace-nowrap focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t"
+      [ngClass]="activeTab() === 'approval' ? 'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]' : 'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-800 dark:hover:text-[#EDF0F4]'"
+    >
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span>Volunteer Approval</span>
+      <span
+        class="text-xs px-2 py-0.5 rounded-full font-semibold"
+        [ngClass]="activeTab() === 'approval' ? 'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]'"
+      >
+        {{ pendingApprovalCount() }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'assignments'"
+      (click)="setTab('assignments')"
+      data-testid="tab-volunteer-assignments"
+      class="pb-3 px-1 text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer whitespace-nowrap focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1976d2] dark:focus-visible:outline-[#88AFD6] focus-visible:outline-offset-2 rounded-t"
+      [ngClass]="activeTab() === 'assignments' ? 'border-[#1976d2] text-[#1976d2] dark:border-[#88AFD6] dark:text-[#88AFD6]' : 'border-transparent text-slate-500 dark:text-[#B5C0CD] hover:text-slate-800 dark:hover:text-[#EDF0F4]'"
+    >
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+      <span>Volunteer Assignments</span>
+      <span
+        class="text-xs px-2 py-0.5 rounded-full font-semibold"
+        [ngClass]="activeTab() === 'assignments' ? 'bg-sky-100 text-[#1976d2] dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#354150]' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]'"
+      >
+        {{ totalAssignmentsCount() ?? '—' }}
+      </span>
+    </button>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- TAB 1: VOLUNTEER APPROVAL                                               -->
+  <!-- ======================================================================= -->
+  @if (activeTab() === 'approval') {
+    @if (operationMessage()) {
+      <div role="status" data-testid="operation-success" class="relative z-10 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-950/40 text-sm font-medium text-emerald-800 dark:text-[#96C1A8]">
+        {{ operationMessage() }}
+      </div>
+    }
+    @if (operationError()) {
+      <div role="alert" data-testid="operation-error" class="relative z-10 p-3 rounded-xl border border-rose-200 dark:border-rose-800/40 bg-rose-50 dark:bg-rose-950/40 text-sm font-medium text-rose-800 dark:text-rose-300">
+        {{ operationError() }}
+      </div>
+    }
+
+    @if (isLiveData()) {
+      @if (approvalLoadState() === 'loading') {
+        <div role="status" data-testid="volunteers-loading" class="relative z-10 p-3 rounded-xl border border-sky-100 dark:border-[#354150] bg-sky-50 dark:bg-[#232D39] text-sm text-slate-700 dark:text-[#EDF0F4]">
+          Loading volunteer registrations from the server…
+        </div>
+      } @else if (approvalLoadState() === 'error') {
+        <div role="alert" data-testid="volunteers-load-error" class="relative z-10 p-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 text-sm text-rose-800 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+          <span>{{ approvalLoadError() }}</span>
+          <button type="button" (click)="loadVolunteers()" class="text-xs font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer">Retry</button>
+        </div>
+      }
+    }
+
+    @if (!isVolunteerDetailView()) {
+      <!-- 4 Summary KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
+        <!-- Card 1: Total Volunteers -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150] flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-[#1976d2] dark:text-[#88AFD6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Applications</span>
+            <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight" data-testid="kpi-total-volunteers">
+              {{ totalVolunteersCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 2: Pending Approval -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-[#E5B567] border border-amber-100 dark:border-amber-800/40 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-amber-600 dark:text-[#E5B567]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Pending Approval</span>
+            <span class="block text-2xl font-black text-amber-600 dark:text-[#E5B567] tracking-tight" data-testid="kpi-pending-volunteers">
+              {{ pendingApprovalCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 3: Approved Volunteers -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-[#96C1A8] border border-emerald-100 dark:border-emerald-800/40 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-emerald-600 dark:text-[#96C1A8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Approved Volunteers</span>
+            <span class="block text-2xl font-black text-emerald-700 dark:text-[#96C1A8] tracking-tight" data-testid="kpi-approved-volunteers">
+              {{ approvedVolunteersCount() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 4: Rejected Applications -->
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 border border-rose-100 dark:border-rose-800/40 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-rose-600 dark:text-rose-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Rejected Applications</span>
+            <span class="block text-2xl font-black text-rose-700 dark:text-rose-300 tracking-tight" data-testid="kpi-rejected-volunteers">
+              {{ rejectedApplicationsCount() }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Strip: Approval Status Tabs & Search/District Filters -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 relative z-10 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#354150] pb-3">
+          <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Filter volunteer applications by status">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="approvalTabFilter() === 'all'"
+              (click)="selectApprovalTab('all')"
+              data-testid="filter-tab-all"
+              class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+              [ngClass]="approvalTabFilter() === 'all' ? 'bg-[#1976d2] text-white shadow-xs' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]'"
+            >
+              All ({{ totalVolunteersCount() }})
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="approvalTabFilter() === 'queue'"
+              (click)="selectApprovalTab('queue')"
+              data-testid="filter-tab-queue"
+              class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+              [ngClass]="approvalTabFilter() === 'queue' ? 'bg-[#1976d2] text-white shadow-xs' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]'"
+            >
+              Approval Queue ({{ pendingApprovalCount() }})
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="approvalTabFilter() === 'approved'"
+              (click)="selectApprovalTab('approved')"
+              data-testid="filter-tab-approved"
+              class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+              [ngClass]="approvalTabFilter() === 'approved' ? 'bg-[#1976d2] text-white shadow-xs' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]'"
+            >
+              Approved Volunteers ({{ approvedVolunteersCount() }})
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="approvalTabFilter() === 'rejected'"
+              (click)="selectApprovalTab('rejected')"
+              data-testid="filter-tab-rejected"
+              class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+              [ngClass]="approvalTabFilter() === 'rejected' ? 'bg-[#1976d2] text-white shadow-xs' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]'"
+            >
+              Rejected Applications ({{ rejectedApplicationsCount() }})
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="approvalTabFilter() === 'withdrawn'"
+              (click)="selectApprovalTab('withdrawn')"
+              data-testid="filter-tab-withdrawn"
+              class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6] cursor-pointer"
+              [ngClass]="approvalTabFilter() === 'withdrawn' ? 'bg-[#1976d2] text-white shadow-xs' : 'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]'"
+            >
+              Withdrawn ({{ withdrawnApplicationsCount() }})
+            </button>
+          </nav>
+
+          @if (hasActiveApprovalFilters()) {
+            <button
+              type="button"
+              (click)="clearApprovalFilters()"
+              class="text-xs font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:underline cursor-pointer"
+            >
+              Reset filters
+            </button>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Search Input -->
+          <div class="relative flex-1 min-w-[220px]">
+            <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search by Volunteer ID, name, or district..."
+              [value]="approvalSearch()"
+              (input)="onApprovalSearch($event)"
+              data-testid="volunteer-approval-search"
+              class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white dark:focus:bg-[#1C242F] transition"
+            />
+          </div>
+
+          <!-- District Filter (only shown when supported by loaded data) -->
+          @if (districtOptions().length > 0) {
+            <div class="w-auto min-w-[160px]">
+              <select
+                [value]="selectedDistrict()"
+                (change)="onDistrictChange($event)"
+                data-testid="volunteer-district-filter"
+                aria-label="Filter by district"
+                class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white dark:focus:bg-[#1C242F] transition cursor-pointer"
+              >
+                <option value="all">All Districts</option>
+                @for (district of districtOptions(); track district) {
+                  <option [value]="district">{{ district }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Volunteers Table -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">Volunteer Registrations</h2>
+            <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">Showing {{ paginatedVolunteers().length }} of {{ sortedVolunteers().length }} application(s)</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-xs">
+                <th class="px-4 py-3" [attr.aria-sort]="approvalSortColumn() === 'id' ? (approvalSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleApprovalSort('id')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Volunteer ID
+                    @if (approvalSortColumn() === 'id') {
+                      <span class="text-[10px]">{{ approvalSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="approvalSortColumn() === 'name' ? (approvalSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleApprovalSort('name')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Name
+                    @if (approvalSortColumn() === 'name') {
+                      <span class="text-[10px]">{{ approvalSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="approvalSortColumn() === 'district' ? (approvalSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleApprovalSort('district')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    District
+                    @if (approvalSortColumn() === 'district') {
+                      <span class="text-[10px]">{{ approvalSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="approvalSortColumn() === 'submittedOn' ? (approvalSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleApprovalSort('submittedOn')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Submitted Date
+                    @if (approvalSortColumn() === 'submittedOn') {
+                      <span class="text-[10px]">{{ approvalSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="approvalSortColumn() === 'status' ? (approvalSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleApprovalSort('status')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Status
+                    @if (approvalSortColumn() === 'status') {
+                      <span class="text-[10px]">{{ approvalSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
+              @for (volunteer of paginatedVolunteers(); track volunteer.applicationId) {
+                <tr
+                  class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
+                  [ngClass]="selectedVolunteerApplicationId() === volunteer.applicationId ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6]' : ''"
+                >
+                  <td class="px-4 py-3 font-semibold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap">
+                    <div>{{ volunteer.id }}</div>
+                    <div class="text-[11px] font-mono text-slate-400 dark:text-[#98A6B6]">{{ volunteer.applicationId }}</div>
+                  </td>
+                  <td class="px-4 py-3 text-slate-700 dark:text-[#EDF0F4] font-medium whitespace-nowrap">
+                    {{ volunteer.name === '—' ? '—' : themeService.maskPrivateValue(volunteer.name) }}
+                  </td>
+                  <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD] whitespace-nowrap">
+                    {{ volunteer.district }}
+                  </td>
+                  <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD] whitespace-nowrap" data-testid="volunteer-submitted-date">
+                    {{ formatTimestamp(volunteer.submittedOn) }}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      [ngClass]="{
+                        'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': volunteer.status === 'Pending',
+                        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': volunteer.status === 'Approved',
+                        'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 dark:border dark:border-rose-800/40': volunteer.status === 'Rejected',
+                        'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': volunteer.status !== 'Pending' && volunteer.status !== 'Approved' && volunteer.status !== 'Rejected'
+                      }"
+                    >
+                      {{ volunteer.status }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-center whitespace-nowrap">
+                    <button
+                      type="button"
+                      [attr.data-testid]="'view-details-volunteer-' + volunteer.applicationId"
+                      (click)="openVolunteerDetails(volunteer.applicationId, $event.currentTarget)"
+                      class="admin-view-details-btn"
+                      [attr.aria-label]="'View details for ' + volunteer.id"
+                    >
+                      <span>View Details</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="py-10 px-4 text-center">
+                    <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+                      <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                      </div>
+                      <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                        @if (approvalLoadState() === 'loading') {
+                          Loading volunteer applications
+                        } @else if (approvalLoadState() === 'error') {
+                          Volunteer applications unavailable
+                        } @else if (hasActiveApprovalFilters() && allVolunteers().length > 0) {
+                          No volunteers match the selected criteria
+                        } @else {
+                          No volunteer applications in this queue
+                        }
+                      </h3>
+                      <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+                        @if (approvalLoadState() === 'loading') {
+                          Please wait while volunteer registrations are retrieved.
+                        } @else if (approvalLoadState() === 'error') {
+                          Unable to load volunteer registration applications from the server.
+                        } @else if (hasActiveApprovalFilters() && allVolunteers().length > 0) {
+                          Try adjusting your search query, district filter, or status tab.
+                        } @else {
+                          There are currently no volunteer applications in this status category.
+                        }
+                      </p>
+                      @if (hasActiveApprovalFilters() && allVolunteers().length > 0) {
+                        <button
+                          type="button"
+                          (click)="clearApprovalFilters()"
+                          class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer"
+                        >
+                          Clear Filters
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        @if (approvalTotalPages() > 1) {
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 dark:border-[#354150] text-xs">
+            <div class="flex items-center gap-2">
+              <label for="volunteer-page-size" class="text-slate-500 dark:text-[#A8B5C5] font-medium">Rows per page:</label>
+              <select
+                id="volunteer-page-size"
+                [value]="approvalPageSize()"
+                (change)="onApprovalPageSizeChange($event)"
+                class="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] text-xs focus:outline-none focus:ring-2 focus:ring-[#1976d2]"
+              >
+                <option [value]="10">10</option>
+                <option [value]="25">25</option>
+                <option [value]="50">50</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-slate-500 dark:text-[#A8B5C5] font-medium">
+                Page {{ approvalCurrentPage() }} of {{ approvalTotalPages() }}
+              </span>
+              <div class="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  (click)="prevApprovalPage()"
+                  [disabled]="approvalCurrentPage() === 1"
+                  class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#2B3745] transition cursor-pointer"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  (click)="nextApprovalPage()"
+                  [disabled]="approvalCurrentPage() === approvalTotalPages()"
+                  class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#2B3745] transition cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (selectedVolunteer(); as volunteer) {
+      <!-- Full-Page Volunteer Approval Details Workspace -->
+      <div class="space-y-4 relative z-10">
+        <!-- Level 1: Navigation Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+          <button
+            type="button"
+            (click)="backToVolunteersList()"
+            data-testid="back-to-list-btn"
+            class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+            aria-label="Back to Volunteers"
+          >
+            <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back to Volunteers</span>
+          </button>
+
+          <div class="flex items-center gap-3">
+            <span
+              class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]"
+              data-testid="record-counter"
+            >
+              {{ currentVolunteerIndex() + 1 }} / {{ sortedVolunteers().length }}
+            </span>
+            <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+              <button
+                type="button"
+                (click)="selectPreviousVolunteer()"
+                [disabled]="!canNavigatePreviousVolunteer()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer border-r border-slate-200 dark:border-[#354150]"
+                aria-label="Previous record"
+                data-testid="prev-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                (click)="selectNextVolunteer()"
+                [disabled]="!canNavigateNextVolunteer()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-1 focus:ring-[#1976d2] transition-colors cursor-pointer"
+                aria-label="Next record"
+                data-testid="next-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level 2: Record Heading Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 id="volunteer-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+                Volunteer Review &ndash; <span data-testid="detail-volunteer-id">{{ volunteer.id }}</span>
+              </h1>
+              <span
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-bold"
+                [ngClass]="{
+                  'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border-amber-800/40': volunteer.status === 'Pending',
+                  'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border-emerald-800/40': volunteer.status === 'Approved',
+                  'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/40': volunteer.status === 'Rejected'
+                }"
+                data-testid="detail-volunteer-status"
+              >
+                {{ volunteer.status }}
+              </span>
+            </div>
+            <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+              Volunteer Registration Details &bull; Application {{ volunteer.applicationId }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Main Details Content -->
+        <section
+          class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4"
+          aria-labelledby="volunteer-details-heading"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <!-- Left: Volunteer Profile & Identity Verification Documents -->
+            <div class="lg:col-span-8 space-y-4">
+              <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 sm:grid-cols-2 gap-4 text-[15px]">
+                <div>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Volunteer ID</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.id }}</span>
+                </div>
+                <div>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Name</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.name === '—' ? '—' : themeService.maskPrivateValue(volunteer.name) }}</span>
+                </div>
+                <div>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Registration Date</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-registration-date">{{ formatTimestamp(volunteer.submittedOn) }}</span>
+                </div>
+                <div>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">District</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.district }}</span>
+                </div>
+                <div>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Availability</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.availability }}</span>
+                </div>
+                <div>
+                  <span class="text-slate-500 dark:text-[#B5C0CD] block text-xs font-semibold uppercase">Skills / Preferences</span>
+                  <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.skillsOrPreferences }}</span>
+                </div>
+              </div>
+
+              <!-- Identity Verification Documents -->
+              <div class="space-y-2">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-[#98A6B6]">Identity Verification</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="p-3 rounded-xl border border-sky-100/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] space-y-2">
+                    <div class="h-24 rounded-lg bg-sky-50/80 dark:bg-[#1C242F] border border-sky-100 dark:border-[#354150] flex items-center justify-center overflow-hidden p-1">
+                      @if (frontUrl()) {
+                        <a [href]="frontUrl()" target="_blank" rel="noopener noreferrer" aria-label="Open NIC Front at full size" class="w-full h-full">
+                          <img [src]="frontUrl()" alt="NIC Front" class="w-full h-full object-contain" />
+                        </a>
+                      } @else {
+                        <span class="text-xs font-semibold text-slate-400 dark:text-[#98A6B6]">NIC Front</span>
+                      }
+                    </div>
+                    <div class="text-xs font-bold text-[#0a192f] dark:text-[#EDF0F4]">NIC (Front)</div>
+                  </div>
+
+                  <div class="p-3 rounded-xl border border-sky-100/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] space-y-2">
+                    <div class="h-24 rounded-lg bg-sky-50/80 dark:bg-[#1C242F] border border-sky-100 dark:border-[#354150] flex items-center justify-center overflow-hidden p-1">
+                      @if (backUrl()) {
+                        <a [href]="backUrl()" target="_blank" rel="noopener noreferrer" aria-label="Open NIC Back at full size" class="w-full h-full">
+                          <img [src]="backUrl()" alt="NIC Back" class="w-full h-full object-contain" />
+                        </a>
+                      } @else {
+                        <span class="text-xs font-semibold text-slate-400 dark:text-[#98A6B6]">NIC Back</span>
+                      }
+                    </div>
+                    <div class="text-xs font-bold text-[#0a192f] dark:text-[#EDF0F4]">NIC (Back)</div>
+                  </div>
+
+                  <div class="p-3 rounded-xl border border-sky-100/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] space-y-2">
+                    <div class="h-24 rounded-lg bg-sky-50/80 dark:bg-[#1C242F] border border-sky-100 dark:border-[#354150] flex items-center justify-center overflow-hidden p-1">
+                      @if (faceUrl()) {
+                        <a [href]="faceUrl()" target="_blank" rel="noopener noreferrer" aria-label="Open Live Face Photo at full size" class="w-full h-full">
+                          <img [src]="faceUrl()" alt="Live Face Photo" class="w-full h-full object-contain" />
+                        </a>
+                      } @else {
+                        <span class="text-xs font-semibold text-slate-400 dark:text-[#98A6B6]">Face Photo</span>
+                      }
+                    </div>
+                    <div class="text-xs font-bold text-[#0a192f] dark:text-[#EDF0F4]">Live Face Photo</div>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-[#B5C0CD]" data-testid="identity-status-message">
+                  {{ identityMessage() }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Right: Approval Status & Server-Authorized Actions -->
+            <div class="lg:col-span-4 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] p-4 space-y-4">
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                  <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Application Status:</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-application-status">{{ volunteer.status }}</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                  <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Identity Status:</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-identity-status">{{ identity()?.status || 'Not available' }}</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                  <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Account Status:</span>
+                  <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ accountStatuses()[volunteer.id] || '—' }}</span>
+                </div>
+                @if (volunteer.reviewedAt) {
+                  <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                    <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Reviewed At:</span>
+                    <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]" data-testid="detail-reviewed-at">{{ formatTimestamp(volunteer.reviewedAt) }}</span>
+                  </div>
+                }
+                @if (volunteer.reviewNotes) {
+                  <div class="py-1">
+                    <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Review Notes:</span>
+                    <span class="font-medium text-[#0a192f] dark:text-[#EDF0F4]">{{ volunteer.reviewNotes }}</span>
+                  </div>
+                }
+              </div>
+
+              @if (volunteer.status === 'Pending') {
+                <div class="pt-2 space-y-3 border-t border-slate-200/60 dark:border-[#354150]">
+                  @if (identity()?.status === 'Submitted') {
+                    <button
+                      type="button"
+                      [disabled]="busy() || !isLiveData()"
+                      (click)="approveIdentity(volunteer)"
+                      data-testid="approve-identity-btn"
+                      class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold bg-[#1976d2] text-white shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      Approve Identity
+                    </button>
+                  }
+
+                  <div>
+                    <label for="volunteer-review-reason" class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD] mb-1">
+                      Review notes / rejection reason
+                    </label>
+                    <textarea
+                      id="volunteer-review-reason"
+                      data-testid="volunteer-review-reason"
+                      maxlength="1000"
+                      rows="3"
+                      [value]="reviewReason()"
+                      (input)="reviewReason.set($any($event.target).value)"
+                      placeholder="Enter optional approval note or required rejection reason..."
+                      class="w-full rounded-xl border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] p-2.5 text-sm text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none focus:ring-2 focus:ring-[#1976d2]"
+                    ></textarea>
+                  </div>
+
+                  @if (confirmAction() === null) {
+                    <div class="flex gap-2">
+                      <button
+                        type="button"
+                        data-testid="approve-volunteer-btn"
+                        [disabled]="busy() || !isLiveData()"
+                        (click)="requestConfirmAction('approve', volunteer)"
+                        class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="reject-volunteer-btn"
+                        [disabled]="busy() || !isLiveData() || !reviewReason().trim()"
+                        (click)="requestConfirmAction('reject', volunteer)"
+                        class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl text-sm font-bold border border-rose-300 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 bg-white dark:bg-[#1C242F] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="p-3 rounded-xl border border-amber-200 dark:border-amber-800/40 bg-amber-50 dark:bg-[#1C242F] space-y-2" data-testid="confirm-action-panel">
+                      <p class="text-xs font-semibold text-amber-900 dark:text-[#E5B567]">
+                        {{ confirmAction() === 'approve' ? 'Confirm volunteer role approval?' : 'Confirm volunteer application rejection?' }}
+                      </p>
+                      <div class="flex gap-2">
+                        <button
+                          type="button"
+                          data-testid="confirm-action-btn"
+                          [disabled]="busy()"
+                          (click)="confirmAction() === 'approve' ? approveVolunteer(volunteer) : rejectVolunteer(volunteer)"
+                          class="flex-1 px-3 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+                          [ngClass]="confirmAction() === 'approve' ? 'bg-emerald-600' : 'bg-rose-600'"
+                        >
+                          {{ confirmAction() === 'approve' ? 'Confirm Approval' : 'Confirm Rejection' }}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="cancel-confirm-btn"
+                          [disabled]="busy()"
+                          (click)="cancelConfirmAction()"
+                          class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-[#354150] text-slate-700 dark:text-[#B5C0CD] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  }
+
+                  @if (!isLiveData()) {
+                    <p class="text-xs text-slate-500 dark:text-[#B5C0CD]">
+                      Demo mode: approval and rejection actions require a live administrator backend connection.
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      </div>
+    }
+  }
+
+  <!-- ======================================================================= -->
+  <!-- TAB 2: VOLUNTEER ASSIGNMENTS                                            -->
+  <!-- ======================================================================= -->
+  @if (activeTab() === 'assignments') {
+    @if (!volunteerDataAvailable()) {
+      <div role="note" data-testid="volunteer-data-unavailable" class="relative z-10 p-3 rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50 dark:bg-[#232D39] text-sm text-slate-700 dark:text-[#B5C0CD]">
+        Volunteer assignment records are not available in the admin panel: the backend volunteer task API is limited to volunteer accounts and has no administrator listing. No assignment records are shown.
+      </div>
+    }
+
+    <!-- 4 KPI Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 relative z-10">
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-sky-100 dark:border-[#354150] flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2] dark:text-[#88AFD6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Total Assignments</span>
+          <span class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight" data-testid="kpi-total-assignments">
+            {{ totalAssignmentsCount() ?? '—' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-blue-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border border-blue-100 dark:border-[#354150] flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-[#1976d2] dark:text-[#88AFD6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">In Progress</span>
+          <span class="block text-2xl font-black text-[#1976d2] dark:text-[#88AFD6] tracking-tight" data-testid="kpi-in-progress-assignments">
+            {{ inProgressAssignmentsCount() ?? '—' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-[#E5B567] border border-amber-100 dark:border-amber-800/40 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-600 dark:text-[#E5B567]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Pending Confirmation</span>
+          <span class="block text-2xl font-black text-amber-600 dark:text-[#E5B567] tracking-tight" data-testid="kpi-pending-confirmation-assignments">
+            {{ pendingConfirmationAssignmentsCount() ?? '—' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-[#96C1A8] border border-emerald-100 dark:border-emerald-800/40 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-emerald-600 dark:text-[#96C1A8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-sm font-semibold text-slate-500 dark:text-[#B5C0CD]">Receiver Confirmed</span>
+          <span class="block text-2xl font-black text-emerald-600 dark:text-[#96C1A8] tracking-tight" data-testid="kpi-confirmed-assignments">
+            {{ confirmedAssignmentsCount() ?? '—' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter & Search Bar -->
+    <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 relative z-10">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-1 flex-wrap items-center gap-3 min-w-[240px]">
+          <div class="relative flex-1 min-w-[200px]">
+            <svg class="w-4 h-4 text-slate-400 dark:text-[#98A6B6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search by assignment ID, donation ID, item, district..."
+              [value]="assignmentSearch()"
+              [disabled]="!volunteerDataAvailable()"
+              (input)="onAssignmentSearch($event)"
+              data-testid="assignment-search-input"
+              class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white dark:focus:bg-[#1C242F] transition disabled:opacity-50 disabled:cursor-not-allowed"
+            />
+          </div>
+
+          <div class="w-auto min-w-[150px]">
+            <select
+              [value]="assignmentStageFilter()"
+              [disabled]="!volunteerDataAvailable()"
+              (change)="onAssignmentStageFilter($event)"
+              data-testid="assignment-stage-filter"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-[#354150] bg-slate-50/50 dark:bg-[#232D39] text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:bg-white dark:focus:bg-[#1C242F] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <option value="all">All Stages</option>
+              <option value="Proposed">Proposed</option>
+              <option value="Assigned">Assigned</option>
+              <option value="Picked up">Picked up</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Receiver confirmed">Receiver confirmed</option>
+            </select>
+          </div>
+        </div>
+
+        @if (assignmentSearch() || assignmentStageFilter() !== 'all') {
+          <button
+            type="button"
+            (click)="clearAssignmentFilters()"
+            class="text-sm font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:underline px-2 py-1 cursor-pointer"
+          >
+            Reset filters
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (!isAssignmentDetailView()) {
+      <!-- Full-Width Assignments Table -->
+      <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs overflow-hidden relative z-10">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-[#354150] flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">Volunteer Delivery Assignments</h2>
+            <p class="text-sm text-slate-500 dark:text-[#B5C0CD]">Showing {{ paginatedAssignments().length }} of {{ totalAssignmentsCount() ?? '—' }} assignment(s)</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-base border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 dark:bg-[#232D39] border-b border-slate-100 dark:border-[#354150] text-slate-500 dark:text-[#B5C0CD] font-bold uppercase tracking-wider text-sm">
+                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'id' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleAssignmentSort('id')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Assignment ID
+                    @if (assignmentSortColumn() === 'id') {
+                      <span class="text-sm">{{ assignmentSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3">Linked Donation</th>
+                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'itemName' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleAssignmentSort('itemName')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Item &amp; Total
+                    @if (assignmentSortColumn() === 'itemName') {
+                      <span class="text-sm">{{ assignmentSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'district' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleAssignmentSort('district')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    District
+                    @if (assignmentSortColumn() === 'district') {
+                      <span class="text-sm">{{ assignmentSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3" [attr.aria-sort]="assignmentSortColumn() === 'currentStage' ? (assignmentSortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="toggleAssignmentSort('currentStage')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] focus:outline-none cursor-pointer">
+                    Current Stage
+                    @if (assignmentSortColumn() === 'currentStage') {
+                      <span class="text-sm">{{ assignmentSortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                  </button>
+                </th>
+                <th class="px-4 py-3 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-[#354150]">
+              @for (assignment of paginatedAssignments(); track assignment.id) {
+                <tr
+                  class="hover:bg-sky-50/40 dark:hover:bg-[#232D39]/60 transition"
+                  [ngClass]="selectedAssignmentId() === assignment.id ? 'bg-sky-50/70 dark:bg-[#2B3745] border-l-4 border-l-[#1976d2] dark:border-l-[#88AFD6]' : ''"
+                >
+                  <td class="px-4 py-3 font-semibold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap">
+                    <div>{{ assignment.id }}</div>
+                    <div class="text-sm text-slate-400 dark:text-[#98A6B6]">{{ themeService.maskPrivateValue(assignment.volunteerTeamPseudonym) }}</div>
+                  </td>
+                  <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD] font-medium whitespace-nowrap">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-mono text-sm border border-slate-200 dark:border-[#354150]">
+                      {{ assignment.linkedDonationId }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-slate-800 dark:text-[#EDF0F4]">
+                    <div class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ assignment.itemName }}</div>
+                    <div class="text-sm text-slate-500 dark:text-[#B5C0CD]">{{ assignment.totalQuantity }} {{ assignment.unit }}</div>
+                  </td>
+                  <td class="px-4 py-3 text-slate-600 dark:text-[#B5C0CD]">
+                    <div class="font-semibold text-slate-700 dark:text-[#EDF0F4]">{{ assignment.district }}</div>
+                    <div class="text-sm text-slate-400 dark:text-[#98A6B6]">{{ assignment.targetDestination }}</div>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                      [ngClass]="{
+                        'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': assignment.currentStage === 'Proposed',
+                        'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': assignment.currentStage === 'Assigned',
+                        'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-[#A4B8DC] dark:border dark:border-indigo-800/40': assignment.currentStage === 'Picked up',
+                        'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': assignment.currentStage === 'Delivered',
+                        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': assignment.currentStage === 'Receiver confirmed'
+                      }"
+                    >
+                      {{ assignment.currentStage }}
+                    </span>
+                    @if (assignment.receiverConfirmationState === 'Receiver confirmation pending') {
+                      <div class="text-sm text-amber-600 dark:text-[#E5B567] font-medium mt-0.5">Confirmation pending</div>
+                    }
+                    @if (assignment.receiverConfirmationState === 'Partial confirmation') {
+                      <div class="text-sm text-sky-600 dark:text-[#88AFD6] font-medium mt-0.5">
+                        Partial ({{ assignment.confirmedReceivedQuantity }}/{{ assignment.totalQuantity }})
+                      </div>
+                    }
+                  </td>
+                  <td class="px-4 py-3 text-center whitespace-nowrap">
+                    <button
+                      type="button"
+                      [attr.data-testid]="'view-details-assignment-' + assignment.id"
+                      (click)="openAssignmentDetails(assignment.id, $event.currentTarget)"
+                      class="admin-view-details-btn"
+                      [attr.aria-label]="'View details for ' + assignment.id"
+                    >
+                      <span>View Details</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="py-10 px-4 text-center">
+                    <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+                      <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                      </div>
+                      <h3 class="text-base sm:text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
+                        {{ assignmentEmptyTitle() }}
+                      </h3>
+                      <p class="text-sm text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
+                        {{ assignmentEmptyBody() }}
+                      </p>
+                      @if (allAssignments().length > 0) {
+                        <button
+                          type="button"
+                          (click)="clearAssignmentFilters()"
+                          class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer"
+                        >
+                          Clear Filters
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (assignmentTotalPages() > 1) {
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-100 dark:border-[#354150] text-xs">
+            <div class="flex items-center gap-2">
+              <label for="assignment-page-size" class="text-slate-500 dark:text-[#A8B5C5] font-medium">Rows per page:</label>
+              <select
+                id="assignment-page-size"
+                [value]="assignmentPageSize()"
+                (change)="onAssignmentPageSizeChange($event)"
+                class="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] text-xs"
+              >
+                <option [value]="10">10</option>
+                <option [value]="25">25</option>
+                <option [value]="50">50</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-slate-500 dark:text-[#A8B5C5] font-medium">Page {{ assignmentCurrentPage() }} of {{ assignmentTotalPages() }}</span>
+              <div class="inline-flex items-center gap-1">
+                <button type="button" (click)="prevAssignmentPage()" [disabled]="assignmentCurrentPage() === 1" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 cursor-pointer">Previous</button>
+                <button type="button" (click)="nextAssignmentPage()" [disabled]="assignmentCurrentPage() === assignmentTotalPages()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#232D39] text-slate-700 dark:text-[#EDF0F4] font-semibold text-xs disabled:opacity-40 cursor-pointer">Next</button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (selectedAssignment(); as asg) {
+      <!-- Full Page Assignment Details Workspace -->
+      <div class="space-y-4 relative z-10">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+          <button
+            type="button"
+            (click)="backToAssignmentsList()"
+            data-testid="back-to-list-btn"
+            class="inline-flex items-center gap-2 text-base font-semibold text-[#006edc] hover:text-[#0055b3] dark:text-[#88AFD6] dark:hover:text-[#b5d2f2] transition-colors focus:outline-none focus:ring-2 focus:ring-[#1976d2] rounded-lg px-1 py-1 cursor-pointer"
+            aria-label="Back to Volunteer Assignments"
+          >
+            <svg class="w-4 h-4 text-inherit shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back to Volunteer Assignments</span>
+          </button>
+
+          <div class="flex items-center gap-3">
+            <span class="text-[15px] sm:text-base font-medium text-slate-500 dark:text-[#98A6B6]" data-testid="record-counter">
+              {{ currentAssignmentIndex() + 1 }} / {{ sortedAssignments().length }}
+            </span>
+            <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] shadow-2xs overflow-hidden">
+              <button
+                type="button"
+                (click)="selectPreviousAssignment()"
+                [disabled]="!canNavigatePreviousAssignment()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed border-r border-slate-200 dark:border-[#354150] cursor-pointer"
+                aria-label="Previous record"
+                data-testid="prev-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                (click)="selectNextAssignment()"
+                [disabled]="!canNavigateNextAssignment()"
+                class="p-2 sm:p-2.5 text-slate-600 dark:text-[#EDF0F4] hover:bg-slate-100 dark:hover:bg-[#232D39] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                aria-label="Next record"
+                data-testid="next-record-btn"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#354150]">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 id="assignment-details-heading" tabindex="-1" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#0a192f] dark:text-[#EDF0F4] focus:outline-none">
+                Assignment Details &ndash; <span data-testid="detail-assignment-id">{{ asg.id }}</span>
+              </h1>
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold"
+                [ngClass]="{
+                  'bg-slate-100 text-slate-700 dark:bg-[#232D39] dark:text-[#B5C0CD] dark:border dark:border-[#354150]': asg.currentStage === 'Proposed',
+                  'bg-blue-100 text-blue-800 dark:bg-sky-950/60 dark:text-[#88AFD6] dark:border dark:border-sky-800/40': asg.currentStage === 'Assigned',
+                  'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-[#A4B8DC] dark:border dark:border-indigo-800/40': asg.currentStage === 'Picked up',
+                  'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-[#E5B567] dark:border dark:border-amber-800/40': asg.currentStage === 'Delivered',
+                  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-[#96C1A8] dark:border dark:border-emerald-800/40': asg.currentStage === 'Receiver confirmed'
+                }"
+                data-testid="detail-assignment-stage"
+              >
+                {{ asg.currentStage }}
+              </span>
+            </div>
+            <p class="text-[15px] sm:text-base text-slate-500 dark:text-[#B5C0CD] mt-1">
+              5-stage volunteer delivery tracker &bull; Linked offer {{ asg.linkedDonationId }}
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-4">
+          <div class="space-y-3" data-testid="stage-stepper">
+            <h4 class="text-[15px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#98A6B6]">Progression Stepper</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              @for (stage of workflowStages; track stage; let idx = $index) {
+                <div
+                  class="flex items-center gap-3 p-3 rounded-xl transition"
+                  [ngClass]="{
+                    'bg-emerald-50/80 dark:bg-[#1C242F] border border-emerald-200 dark:border-emerald-800/40 text-emerald-900 dark:text-[#96C1A8]': isStageCompleted(asg.currentStage, stage),
+                    'bg-blue-50/80 dark:bg-[#2B3745] border border-[#1976d2]/30 dark:border-[#88AFD6]/60 text-[#0a192f] dark:text-[#EDF0F4] font-bold': asg.currentStage === stage,
+                    'bg-slate-50/50 dark:bg-[#1C242F] border border-slate-100 dark:border-[#354150] text-slate-400 dark:text-[#98A6B6]': !isStageCompletedOrActive(asg.currentStage, stage)
+                  }"
+                >
+                  <div
+                    class="w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0"
+                    [ngClass]="{
+                      'bg-emerald-600 text-white dark:bg-[#1C242F] dark:text-[#96C1A8] dark:border dark:border-emerald-600/60': isStageCompleted(asg.currentStage, stage),
+                      'bg-[#1976d2] text-white dark:bg-[#1C242F] dark:text-[#88AFD6] dark:border dark:border-[#88AFD6]/60': asg.currentStage === stage,
+                      'bg-slate-200 text-slate-500 dark:bg-[#232D39] dark:text-[#98A6B6]': !isStageCompletedOrActive(asg.currentStage, stage)
+                    }"
+                  >
+                    @if (isStageCompleted(asg.currentStage, stage)) {
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    } @else {
+                      <span>{{ idx + 1 }}</span>
+                    }
+                  </div>
+                  <div class="flex-1 text-[15px]">
+                    <div>{{ stage }}</div>
+                    @if (asg.currentStage === stage) {
+                      <div class="text-xs text-[#1976d2] dark:text-[#88AFD6] font-semibold uppercase">(Current Stage)</div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          @if (asg.receiverConfirmationState === 'Receiver confirmation pending') {
+            <div data-testid="receiver-confirmation-pending-notice" class="p-4 bg-amber-50 dark:bg-[#232D39] rounded-xl border border-amber-200 dark:border-amber-800/40 text-[15px] text-amber-900 dark:text-[#E5B567] space-y-1">
+              <div class="font-bold">Delivered · Receiver confirmation pending</div>
+              <p class="text-[15px] text-amber-800/90 dark:text-[#B5C0CD]">
+                Consignment unloaded at destination. Physical sign-off by shelter receiver is pending. Not counted as confirmed receipt.
+              </p>
+            </div>
+          }
+
+          @if (asg.receiverConfirmationState === 'Partial confirmation') {
+            <div data-testid="partial-receipt-notice" class="p-4 bg-sky-50 dark:bg-[#232D39] rounded-xl border border-sky-200 dark:border-sky-800/40 text-[15px] text-sky-900 dark:text-[#88AFD6] space-y-1">
+              <div class="font-bold">Partial Receipt Verified</div>
+              <p class="font-semibold">{{ asg.confirmedReceivedQuantity }} of {{ asg.totalQuantity }} {{ asg.unit }} confirmed received on site.</p>
+            </div>
+          }
+
+          <div class="bg-slate-50/60 dark:bg-[#232D39] rounded-xl p-4 border border-slate-100 dark:border-[#354150] grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
+            <div>
+              <span class="text-slate-500 dark:text-[#B5C0CD] block">Volunteer Team:</span>
+              <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">{{ themeService.maskPrivateValue(asg.volunteerTeamPseudonym) }}</span>
+            </div>
+            <div>
+              <span class="text-slate-500 dark:text-[#B5C0CD] block">Item Consignment:</span>
+              <span class="font-bold text-[#1976d2] dark:text-[#88AFD6]">{{ asg.totalQuantity }} {{ asg.unit }} ({{ asg.itemName }})</span>
+            </div>
+            <div class="md:col-span-2">
+              <span class="text-slate-500 dark:text-[#B5C0CD] block">Destination:</span>
+              <span class="font-semibold text-slate-800 dark:text-[#EDF0F4]">{{ asg.targetDestination }} ({{ asg.district }})</span>
+            </div>
+            <div>
+              <span class="text-slate-500 dark:text-[#B5C0CD] block">Pickup Window:</span>
+              <span class="font-medium text-slate-700 dark:text-[#EDF0F4]">{{ asg.plannedPickup }}</span>
+            </div>
+            <div>
+              <span class="text-slate-500 dark:text-[#B5C0CD] block">Delivery Window:</span>
+              <span class="font-medium text-slate-700 dark:text-[#EDF0F4]">{{ asg.plannedDelivery }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

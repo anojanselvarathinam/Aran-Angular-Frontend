@@ -122,11 +122,23 @@ export const routes: Routes = [
           ).then((m) => m.DisasterAlertsComponent),
       },
       {
-        path: 'rescuelink/donors-volunteers',
+        path: 'rescuelink/donors',
         loadComponent: () =>
           import(
             './features/rescuelink/donations/donors-volunteers.component'
           ).then((m) => m.DonorsVolunteersComponent),
+      },
+      {
+        path: 'rescuelink/donors-volunteers',
+        redirectTo: 'rescuelink/donors',
+        pathMatch: 'full',
+      },
+      {
+        path: 'rescuelink/volunteers',
+        loadComponent: () =>
+          import(
+            './features/rescuelink/volunteers/volunteers.component'
+          ).then((m) => m.VolunteersComponent),
       },
       {
         path: 'rescuelink/shelters-inventory',

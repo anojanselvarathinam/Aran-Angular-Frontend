@@ -186,6 +186,16 @@ describe('Service providers: verified records and action errors', () => {
     component.reviewReason.set('Some reason');
     component.review(component.selectedProvider()!, 'reject');
     http.expectNone(r => r.url.includes('/reject'));
+    component.block(component.selectedProvider()!);
+    const block = http.expectOne('/api/admin/nearfix/providers/verified-user/block');
+    expect(block.request.method).toBe('PATCH');
+    expect(block.request.body).toEqual({reason: 'Some reason'});
+    block.flush({userId: 'verified-user', status: 'Blocked'});
+    http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
+    http.expectOne('/api/admin/nearfix/dashboard/summary').flush({totalProviders: 0});
+    flushVerified(http);
+    http.expectOne(r => r.url === '/api/admin/role-applications').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
+    expect(component.isDetailView()).toBe(false);
     http.verify();
   });
 

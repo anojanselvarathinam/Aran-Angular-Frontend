@@ -218,6 +218,24 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Blocks an already-verified provider with the typed reason; it then leaves the Verified list. */
+  block(provider: ServiceProvider): void {
+    const reason = this.reviewReason().trim();
+    if (this.busy() || provider.status === 'Pending' || !reason || reason.length > 1000) return;
+    this.busy.set(true);
+    this.identityMessage.set('Blocking provider…');
+    this.http.patch<{userId: string; status: string}>(`${API_BASE}/admin/nearfix/providers/${provider.id}/block`, {reason}).pipe(timeout({first: 60000})).subscribe({
+      next: result => {
+        this.busy.set(false);
+        if (result?.status === 'Blocked') {
+          this.toast.show({type: 'warning', title: 'Provider blocked', message: `${provider.name !== '—' ? provider.name : 'The provider'} is blocked and can no longer take jobs.`});
+          this.backToList(); this.loadProviders();
+        } else this.identityMessage.set('Block could not be confirmed.');
+      },
+      error: (error: unknown) => { this.busy.set(false); this.identityMessage.set(describeAdminHttpError(error, 'block this provider')); },
+    });
+  }
+
   review(provider: ServiceProvider, action: 'identity/reject' | 'identity/correction' | 'reject'): void {
     const reason = this.reviewReason().trim();
     const identity = this.identity();

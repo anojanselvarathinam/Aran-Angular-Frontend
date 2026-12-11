@@ -603,10 +603,14 @@
 
               <label for="review-reason" class="block text-[15px] font-medium text-slate-500 dark:text-[#B5C0CD]">Reason for rejection or update</label>
               <textarea id="review-reason" maxlength="1000" [value]="reviewReason()" (input)="reviewReason.set($any($event.target).value)" class="w-full rounded-xl border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] p-2 text-[15px] text-[#0a192f] dark:text-[#EDF0F4]"></textarea>
+              @if (provider.status === 'Pending') {
               <div class="flex gap-2">
                 <button type="button" [disabled]="busy() || !reviewReason().trim() || identity()?.status !== 'Submitted'" (click)="review(provider, 'identity/reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Identity</button>
                 <button type="button" data-testid="reject-application-btn" [disabled]="busy() || !provider.applicationId || !reviewReason().trim()" (click)="review(provider, 'reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Application</button>
               </div>
+              } @else {
+              <button type="button" data-testid="block-provider-btn" [disabled]="busy() || !reviewReason().trim()" (click)="block(provider)" class="w-full rounded-xl border border-red-300 bg-red-600 px-3 py-2 text-[15px] font-bold text-white disabled:opacity-60 disabled:cursor-not-allowed">Block Provider</button>
+              }
 
               <!-- Explanatory note -->
               <p class="text-[15px] text-slate-500 dark:text-[#B5C0CD] font-medium leading-relaxed">

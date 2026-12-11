@@ -1,15 +1,43 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { API_BASE } from '../../../core/config/api.config';
+import { forkJoin } from 'rxjs';
+import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
+import {
+  enumName,
+  humanizeEnum,
+  RELIEF_ADMIN_TRANSITIONS,
+  RELIEF_MAX_TAKE,
+  RELIEF_REVIEWABLE,
+  RELIEF_STATUSES,
+  RELIEF_URGENCIES,
+  ReliefApiStatus,
+  RescueLinkAdminApi,
+  RescueLinkAdminSummary,
+  statusCount,
+} from '../rescuelink-admin-api.service';
 
-export type ReliefStatus = 'Pending' | 'In Coordination' | 'Fulfilled';
+/** Display group used by the KPI cards and badge colours; `apiStatus` keeps the exact backend status. */
+export type ReliefStatus = 'Pending' | 'In Coordination' | 'Fulfilled' | 'Closed';
+
+const RELIEF_STATUS_GROUP: Record<ReliefApiStatus, ReliefStatus> = {
+  Submitted: 'Pending',
+  UnderReview: 'Pending',
+  Approved: 'In Coordination',
+  PartiallyFulfilled: 'In Coordination',
+  Fulfilled: 'Fulfilled',
+  Rejected: 'Closed',
+  Cancelled: 'Closed',
+};
+
+const REVIEW_NOTES_MAX = 2000;
+const STATUS_NOTE_MAX = 1000;
 
 export interface ReliefItem {
   name: string;
   unit: string;
   requested: number;
-  confirmedReceived: number;
+  /** null when the server does not report received quantities. */
+  confirmedReceived: number | null;
   pendingHandover?: number;
 }
 
@@ -30,9 +58,42 @@ export interface ReliefRequest {
   communityLabel: string;
   submissionDate: string;
   status: ReliefStatus;
+  /** Exact backend status; absent for demo fixtures. */
+  apiStatus?: ReliefApiStatus;
+  statusLabel?: string;
+  urgency?: string;
   items: ReliefItem[];
   donorHandovers?: DonorHandover[];
   notes?: string;
+}
+
+/** Maps one ReliefRequestAdminResponseDto row; enums may arrive as numbers or names. */
+export function mapReliefRequest(row: Record<string, unknown>): ReliefRequest {
+  const apiStatus = enumName(RELIEF_STATUSES, row['status']);
+  const urgency = enumName(RELIEF_URGENCIES, row['urgency']);
+  const items = Array.isArray(row['items']) ? (row['items'] as Array<Record<string, unknown>>) : [];
+  const affected = Number(row['affectedPersonCount']);
+  return {
+    id: String(row['id'] ?? ''),
+    category: items[0]?.['category']?.toString() || 'Not specified',
+    district: row['locationDescription']?.toString() || 'Location not provided',
+    communityLabel: Number.isFinite(affected) ? `Affected people: ${affected}` : 'Affected people: not provided',
+    submissionDate: row['createdAt']?.toString() ?? '',
+    // An unknown status is shown as such, never silently counted as pending.
+    status: apiStatus ? RELIEF_STATUS_GROUP[apiStatus] : 'Closed',
+    apiStatus: apiStatus ?? undefined,
+    statusLabel: apiStatus ? humanizeEnum(apiStatus) : `Unknown status (${String(row['status'] ?? 'missing')})`,
+    urgency: urgency ?? undefined,
+    items: items.map((item) => ({
+      name: item['itemName']?.toString() || 'Unnamed item',
+      unit: item['unit']?.toString() ?? '',
+      requested: Number(item['quantity'] ?? 0),
+      // The admin API does not report received quantities; never present them as a confirmed zero.
+      confirmedReceived: null,
+    })),
+    donorHandovers: [],
+    notes: row['adminNotes']?.toString() || undefined,
+  };
 }
 
 export interface CoordinationActivity {
@@ -50,19 +111,36 @@ export interface CoordinationActivity {
   styleUrl: './relief-requests.component.css',
 })
 export class ReliefRequestsComponent implements OnInit {
-  private readonly http = inject(HttpClient, { optional: true });
-  readonly allRequests = signal<ReliefRequest[]>([
-    { id: 'RR-1001', category: 'Drinking Water', district: 'Mannar', communityLabel: 'Community A', submissionDate: '2026-11-20', status: 'Pending', items: [{ name: 'Food Packs', unit: 'packs', requested: 10, confirmedReceived: 0 }, { name: 'Drinking Water (5L)', unit: 'bottles', requested: 10, confirmedReceived: 0 }], notes: 'Demo fixture' },
-    { id: 'RR-1002', category: 'Blankets & Bedding', district: 'Galle', communityLabel: 'Galle Coastal Shelter', submissionDate: '2026-11-21', status: 'In Coordination', items: [{ name: 'Blankets', unit: 'pieces', requested: 50, confirmedReceived: 20 }], notes: 'Demo fixture' },
-    { id: 'RR-1003', category: 'Medical Supplies', district: 'Colombo', communityLabel: 'Community C', submissionDate: '2026-11-22', status: 'Fulfilled', items: [{ name: 'Medical Kits', unit: 'kits', requested: 5, confirmedReceived: 5 }] },
-    { id: 'RR-1004', category: 'Food', district: 'Badulla', communityLabel: 'Community D', submissionDate: '2026-11-23', status: 'In Coordination', items: [{ name: 'Dry Ration Food Packs', unit: 'packs', requested: 100, confirmedReceived: 60, pendingHandover: 40 }], donorHandovers: [{ donorId: 'DON-2041', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', destination: 'Badulla Relief Hub', status: 'Receiver confirmation pending', reportedAt: '2026-11-23' }] },
-    { id: 'RR-1005', category: 'Clothing', district: 'Colombo', communityLabel: 'Community E', submissionDate: '2026-11-24', status: 'In Coordination', items: [{ name: 'Blankets', unit: 'pieces', requested: 50, confirmedReceived: 10 }] },
-    { id: 'RR-1006', category: 'Shelter Supplies', district: 'Mullaitivu', communityLabel: 'Community F', submissionDate: '2026-11-25', status: 'Pending', items: [{ name: 'Tents', unit: 'tents', requested: 20, confirmedReceived: 0 }] },
-  ]);
+  private readonly api = inject(RescueLinkAdminApi);
+  // Never pre-filled: live mode shows only server records, demo fixtures are loaded in demo mode only.
+  readonly allRequests = signal<ReliefRequest[]>([]);
   readonly isLiveData = signal(false);
 
+  // Live request state
+  readonly loadState = signal<AdminLoadState>('loading');
+  readonly loadError = signal<string | null>(null);
+  readonly summary = signal<RescueLinkAdminSummary | null>(null);
+  readonly summaryError = signal<string | null>(null);
+  readonly serverStatusFilter = signal<ReliefApiStatus | null>(null);
+  readonly requestLimit = RELIEF_MAX_TAKE;
+  /** True when the server returned a full page, so older matching requests may exist beyond it. */
+  readonly limitReached = computed(() => this.isLiveData() && this.allRequests().length >= this.requestLimit);
+  readonly liveStatusOptions = RELIEF_STATUSES.map((status) => ({ value: status, label: humanizeEnum(status) }));
+
+  // Admin action state
+  readonly actionInFlight = signal(false);
+  readonly actionError = signal<string | null>(null);
+  readonly actionMessage = signal<string | null>(null);
+  readonly reviewNotes = signal('');
+  readonly statusNote = signal('');
+  readonly pendingTransition = signal<ReliefApiStatus | null>(null);
+  readonly reviewNotesMax = REVIEW_NOTES_MAX;
+  readonly statusNoteMax = STATUS_NOTE_MAX;
+  private loadGeneration = 0;
+
   ngOnInit(): void {
-    if (!this.http) {
+    if (!this.api.available) {
+      this.loadState.set('loaded');
       this.allRequests.set([
         { id: 'RR-1001', category: 'Drinking Water', district: 'Mannar', communityLabel: 'Community A', submissionDate: '2026-11-20', status: 'Pending', items: [{ name: 'Food Packs', unit: 'packs', requested: 10, confirmedReceived: 0 }, { name: 'Drinking Water (5L)', unit: 'bottles', requested: 10, confirmedReceived: 0 }], notes: 'Demo fixture' },
         { id: 'RR-1002', category: 'Blankets & Bedding', district: 'Galle', communityLabel: 'Galle Coastal Shelter', submissionDate: '2026-11-21', status: 'In Coordination', items: [{ name: 'Blankets', unit: 'pieces', requested: 50, confirmedReceived: 20 }], notes: 'Demo fixture' },
@@ -73,70 +151,150 @@ export class ReliefRequestsComponent implements OnInit {
       ]);
       return;
     }
-    this.isLiveData.set(false);
-    this.http.get<Array<Record<string, unknown>>>(
-      `${API_BASE}/rescuelink/admin/relief-requests`,
-    ).subscribe({
-      next: rows => {
-        this.isLiveData.set(true);
-        this.allRequests.set((Array.isArray(rows) ? rows : []).map(row => {
-          const status = String(row['status'] ?? 'Submitted');
-          const items = Array.isArray(row['items']) ? row['items'] as Array<Record<string, unknown>> : [];
-          return {
-            id: String(row['id'] ?? ''),
-            category: items[0]?.['category']?.toString() || 'Other',
-            district: String(row['locationDescription'] ?? 'Unknown location'),
-            communityLabel: `Affected people: ${String(row['affectedPersonCount'] ?? 0)}`,
-            submissionDate: String(row['createdAt'] ?? ''),
-            status: status === 'Fulfilled'
-              ? 'Fulfilled'
-              : status === 'Approved' || status === 'PartiallyFulfilled'
-                ? 'In Coordination'
-                : 'Pending',
-            items: items.map(item => ({
-              name: String(item['itemName'] ?? 'Unknown item'),
-              unit: String(item['unit'] ?? ''),
-              requested: Number(item['quantity'] ?? 0),
-              confirmedReceived: 0,
-            })),
-            donorHandovers: [],
-            notes: row['adminNotes']?.toString(),
-          } satisfies ReliefRequest;
-        }));
+    this.isLiveData.set(true);
+    this.reload();
+  }
+
+  /** Loads the relief list and the server-side status totals together. */
+  reload(): void {
+    if (!this.api.available) return;
+    const generation = ++this.loadGeneration;
+    this.loadState.set('loading');
+    this.loadError.set(null);
+    this.api.reliefRequests(this.serverStatusFilter(), this.requestLimit).subscribe({
+      next: (rows) => {
+        if (generation !== this.loadGeneration) return;
+        this.allRequests.set(rows.map(mapReliefRequest));
+        this.loadState.set('loaded');
       },
-      error: () => this.isLiveData.set(false),
+      error: (error) => {
+        if (generation !== this.loadGeneration) return;
+        this.allRequests.set([]);
+        this.loadError.set(describeAdminHttpError(error, 'load relief requests'));
+        this.loadState.set('error');
+      },
+    });
+    this.api.summary().subscribe({
+      next: (summary) => {
+        if (generation !== this.loadGeneration) return;
+        this.summary.set(summary);
+        this.summaryError.set(null);
+      },
+      error: (error) => {
+        if (generation !== this.loadGeneration) return;
+        this.summary.set(null);
+        this.summaryError.set(describeAdminHttpError(error, 'load relief totals'));
+      },
     });
   }
 
-  reviewRequest(id: string, adminNotes: string): void {
-    if (!this.http) return;
-    this.http.patch<Record<string, unknown>>(
-      `${API_BASE}/rescuelink/admin/relief-requests/${id}/review`,
-      { adminNotes },
-    ).subscribe({ next: () => this.ngOnInit() });
+  /** True when the selected request can still receive review notes. */
+  canReview(request: ReliefRequest | null): boolean {
+    return !!request?.apiStatus && RELIEF_REVIEWABLE.includes(request.apiStatus);
   }
 
-  updateRequestStatus(id: string, status: number, note?: string): void {
-    if (!this.http) return;
-    this.http.patch<Record<string, unknown>>(
-      `${API_BASE}/rescuelink/admin/relief-requests/${id}/status`,
-      { status, note: note ?? null },
-    ).subscribe({ next: () => this.ngOnInit() });
+  allowedTransitions(request: ReliefRequest | null): readonly ReliefApiStatus[] {
+    return request?.apiStatus ? RELIEF_ADMIN_TRANSITIONS[request.apiStatus] : [];
+  }
+
+  statusLabel(status: ReliefApiStatus): string {
+    return humanizeEnum(status);
+  }
+
+  onReviewNotesInput(event: Event): void {
+    this.reviewNotes.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  onStatusNoteInput(event: Event): void {
+    this.statusNote.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  requestTransition(status: ReliefApiStatus): void {
+    this.actionError.set(null);
+    this.actionMessage.set(null);
+    this.pendingTransition.set(status);
+  }
+
+  cancelTransition(): void {
+    this.pendingTransition.set(null);
+  }
+
+  submitReview(request: ReliefRequest): void {
+    const notes = this.reviewNotes().trim();
+    if (!this.canReview(request) || !notes || notes.length > REVIEW_NOTES_MAX || this.actionInFlight()) return;
+    this.runAction(this.api.reviewRelief(request.id, notes), 'save review notes', 'Review notes saved.');
+  }
+
+  confirmTransition(request: ReliefRequest): void {
+    const next = this.pendingTransition();
+    const note = this.statusNote().trim();
+    if (!next || !this.allowedTransitions(request).includes(next) || note.length > STATUS_NOTE_MAX || this.actionInFlight()) return;
+    this.runAction(
+      this.api.updateReliefStatus(request.id, next, note || null),
+      'update the request status',
+      `Status changed to ${humanizeEnum(next)}.`,
+    );
+  }
+
+  private runAction(request: ReturnType<RescueLinkAdminApi['reviewRelief']>, action: string, success: string): void {
+    this.actionInFlight.set(true);
+    this.actionError.set(null);
+    this.actionMessage.set(null);
+    request.subscribe({
+      next: () => {
+        this.actionInFlight.set(false);
+        this.actionMessage.set(success);
+        this.reviewNotes.set('');
+        this.statusNote.set('');
+        this.pendingTransition.set(null);
+        // Re-read the server state so the list, detail and totals reflect the persisted change.
+        this.reload();
+      },
+      error: (error) => {
+        this.actionInFlight.set(false);
+        this.actionError.set(describeAdminHttpError(error, action));
+      },
+    });
   }
 
   readonly simulatedActivities: CoordinationActivity[] = [];
 
-  // Derived KPI Counts computed dynamically from fixtures
-  readonly totalRequestsCount = computed(() => this.allRequests().length);
-  readonly pendingCount = computed(
-    () => this.allRequests().filter((r) => r.status === 'Pending').length
+  // KPI counts: server-wide totals in live mode (null when unavailable), fixture counts in demo mode.
+  private liveCount(...statuses: ReliefApiStatus[]): number | null {
+    const summary = this.summary();
+    if (!summary) return null;
+    return statuses.reduce((sum, status) => sum + statusCount(summary.reliefByStatus, status), 0);
+  }
+
+  private demoCount(status: ReliefStatus): number {
+    return this.allRequests().filter((r) => r.status === status).length;
+  }
+
+  readonly totalRequestsCount = computed(() =>
+    this.isLiveData() ? this.summary()?.reliefRequests ?? null : this.allRequests().length
   );
-  readonly inCoordinationCount = computed(
-    () => this.allRequests().filter((r) => r.status === 'In Coordination').length
+  readonly pendingCount = computed(() =>
+    this.isLiveData() ? this.liveCount('Submitted', 'UnderReview') : this.demoCount('Pending')
   );
-  readonly fulfilledCount = computed(
-    () => this.allRequests().filter((r) => r.status === 'Fulfilled').length
+  readonly inCoordinationCount = computed(() =>
+    this.isLiveData() ? this.liveCount('Approved', 'PartiallyFulfilled') : this.demoCount('In Coordination')
   );
+  readonly fulfilledCount = computed(() =>
+    this.isLiveData() ? this.liveCount('Fulfilled') : this.demoCount('Fulfilled')
+  );
+
+  readonly emptyTitle = computed(() => {
+    if (this.isLiveData() && this.loadState() === 'loading') return 'Loading relief requests…';
+    if (this.isLiveData() && this.loadState() === 'error') return 'Relief requests could not be loaded.';
+    if (this.isLiveData() && this.allRequests().length === 0) {
+      return this.serverStatusFilter() ? 'No relief requests have this status.' : 'No relief requests have been submitted.';
+    }
+    return 'No requests match the selected filters.';
+  });
+
+  /** Distinct values for the need-type and location filters, taken from the loaded records. */
+  readonly needTypeOptions = computed(() => [...new Set(this.allRequests().map((r) => r.category))].sort());
+  readonly districtOptions = computed(() => [...new Set(this.allRequests().map((r) => r.district))].sort());
 
   // Filter signals
   readonly searchQuery = signal<string>('');
@@ -165,7 +323,7 @@ export class ReliefRequestsComponent implements OnInit {
 
     const status = this.statusFilter();
     if (status !== 'all') {
-      list = list.filter((r) => r.status === status);
+      list = list.filter((r) => r.status === status || r.apiStatus === status);
     }
 
     const needType = this.needTypeFilter();
@@ -254,12 +412,14 @@ export class ReliefRequestsComponent implements OnInit {
   }
 
   // Calculate still needed per item: pending handovers NEVER reduce remaining need
-  calculateStillNeeded(item: ReliefItem): number {
+  calculateStillNeeded(item: ReliefItem): number | null {
+    if (item.confirmedReceived === null) return null;
     return Math.max(0, item.requested - item.confirmedReceived);
   }
 
   // Calculate percentage confirmed per item
-  calculateConfirmedPercentage(item: ReliefItem): number {
+  calculateConfirmedPercentage(item: ReliefItem): number | null {
+    if (item.confirmedReceived === null) return null;
     if (item.requested <= 0) return 100;
     return Math.min(100, Math.round((item.confirmedReceived / item.requested) * 100));
   }
@@ -273,6 +433,7 @@ export class ReliefRequestsComponent implements OnInit {
 
   // Open full-page detail view for selected record
   openDetails(id: string, triggerElement?: HTMLElement): void {
+    this.resetActionState();
     this.selectedRequestId.set(id);
     this.isDetailView.set(true);
     if (triggerElement) {
@@ -320,6 +481,7 @@ export class ReliefRequestsComponent implements OnInit {
     const idx = this.currentRecordIndex();
     const list = this.sortedRequests();
     if (idx > 0) {
+      this.resetActionState();
       this.selectedRequestId.set(list[idx - 1].id);
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -332,6 +494,7 @@ export class ReliefRequestsComponent implements OnInit {
     const idx = this.currentRecordIndex();
     const list = this.sortedRequests();
     if (idx >= 0 && idx < list.length - 1) {
+      this.resetActionState();
       this.selectedRequestId.set(list[idx + 1].id);
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -347,6 +510,11 @@ export class ReliefRequestsComponent implements OnInit {
   onStatusFilter(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.statusFilter.set(target.value);
+    if (this.isLiveData()) {
+      // Status is filtered on the server so requests beyond the loaded page are included.
+      this.serverStatusFilter.set(enumName(RELIEF_STATUSES, target.value));
+      this.reload();
+    }
   }
 
   onNeedTypeFilter(event: Event): void {
@@ -364,5 +532,17 @@ export class ReliefRequestsComponent implements OnInit {
     this.statusFilter.set('all');
     this.needTypeFilter.set('all');
     this.districtFilter.set('all');
+    if (this.isLiveData() && this.serverStatusFilter()) {
+      this.serverStatusFilter.set(null);
+      this.reload();
+    }
+  }
+
+  private resetActionState(): void {
+    this.actionError.set(null);
+    this.actionMessage.set(null);
+    this.reviewNotes.set('');
+    this.statusNote.set('');
+    this.pendingTransition.set(null);
   }
 }

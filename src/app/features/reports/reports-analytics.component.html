@@ -14,8 +14,8 @@
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f]">
             Reports &amp; Analytics
           </h1>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
-            Demo data · Read-only preview
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs" data-testid="report-source-badge">
+            Live server reports · Read-only
           </span>
         </div>
         <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
@@ -52,7 +52,7 @@
       </button>
     </div>
 
-    <!-- Date Range Selector -->
+    <!-- Date Range Selector (Sri Lanka calendar dates) -->
     <div class="flex items-center gap-2.5 self-start md:self-auto">
       <label for="date-range-select" class="text-xs font-semibold text-slate-600 whitespace-nowrap">
         Reporting Period:
@@ -64,10 +64,9 @@
         (change)="setDateRange($event)"
         class="px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition"
       >
-        <option value="all">All Available Records</option>
-        <option value="this-month">This Month (Nov 2026)</option>
-        <option value="last-month">Last Month (Oct 2026)</option>
-        <option value="last-7-days">Last 7 Days (Nov 15 - 21)</option>
+        @for (option of rangeOptions(); track option.value) {
+          <option [value]="option.value" [selected]="option.value === selectedDateRange()">{{ option.label }}</option>
+        }
       </select>
       <button
         *ngIf="selectedDateRange() !== 'all'"
@@ -95,14 +94,27 @@
           6 November 2026 Commission-Only Revenue Model
         </p>
         <p class="text-slate-600 dark:text-[#B5C0CD] leading-relaxed">
-          Platform revenue is recognized solely from progressive commissions earned on eligible labor (10% on the first LKR 10,000, 15% on the next LKR 40,000, and 20% on labor exceeding LKR 50,000). Separately itemized materials are strictly excluded. Unpaid booking values and pending commissions are not classified as realized platform revenue.
+          Approved model: progressive commission on eligible labor only (10% on the first LKR 10,000, 15% on the next LKR 40,000, 20% above LKR 50,000). Materials and parts are excluded. Commission applies only to completed and paid jobs.
+        </p>
+        <p role="alert" data-testid="commission-defect-notice" class="font-semibold text-amber-800 dark:text-[#E5B567] leading-relaxed">
+          Known backend defect: the backend's commission basis can include materials and parts, which the approved model excludes. Commission figures below are shown exactly as the backend recorded them and may not match the approved model.
+        </p>
+        <p class="text-slate-500 dark:text-[#98A6B6]" data-testid="nearfix-period">
+          Period: {{ period().from }} to {{ period().toExclusive }} (exclusive), Sri Lanka time. Simulated payments are never counted as real receipts or revenue.
         </p>
       </div>
     </div>
 
+    @if (nearFixErrors().length) {
+      <div role="alert" data-testid="nearfix-report-error" class="p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 flex flex-wrap items-center gap-2">
+        <span>{{ nearFixErrors().join(' ') }} Affected figures show N/A; they are not zero.</span>
+        <button type="button" (click)="load()" class="font-semibold underline">Retry</button>
+      </div>
+    }
+
     <!-- 4 Primary Commercial KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
-      <!-- Card 1: Completed & Paid Jobs -->
+      <!-- Card 1: Completed Jobs -->
       <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 flex items-center gap-3.5">
         <div class="w-12 h-12 rounded-xl bg-sky-50 text-[#1976d2] border border-sky-100 flex items-center justify-center shrink-0">
           <svg class="w-6 h-6 text-[#1976d2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -110,11 +122,13 @@
           </svg>
         </div>
         <div>
-          <span class="block text-xs font-semibold text-slate-500">Paid Completed Jobs</span>
-          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-paid-completed-jobs">
-            {{ paidCompletedJobsCount() }}
+          <span class="block text-xs font-semibold text-slate-500">Completed Jobs (Customer-Confirmed)</span>
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-completed-jobs">
+            {{ display(jobsReport(), completedJobsCount()) }}
           </span>
-          <span class="text-[11px] text-slate-400 font-medium">of {{ completedJobsCount() }} completed jobs</span>
+          <span class="text-[11px] text-slate-400 font-medium" data-testid="kpi-real-paid-count">
+            {{ display(financeReport(), realPaidCount()) }} real paid payment(s) in period
+          </span>
         </div>
       </div>
 
@@ -128,13 +142,13 @@
         <div>
           <span class="block text-xs font-semibold text-slate-500">Commission Collected</span>
           <span class="block text-2xl font-black text-emerald-700 tracking-tight" data-testid="kpi-commission-collected">
-            LKR {{ commissionCollectedTotal() | number }}
+            {{ display(financeReport(), commissionCollectedLkr(), lkr) }}
           </span>
-          <span class="text-[11px] text-emerald-600 font-medium">Realized settled revenue</span>
+          <span class="text-[11px] text-emerald-600 font-medium">Real collections only; simulated deductions excluded</span>
         </div>
       </div>
 
-      <!-- Card 3: Commission Due (Pending Settlement) -->
+      <!-- Card 3: Commission Due -->
       <div class="bg-white rounded-2xl border border-amber-100 shadow-xs p-4 flex items-center gap-3.5">
         <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center shrink-0">
           <svg class="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -142,15 +156,17 @@
           </svg>
         </div>
         <div>
-          <span class="block text-xs font-semibold text-slate-500">Commission Due</span>
+          <span class="block text-xs font-semibold text-slate-500">Commission Due (Backend Calculated)</span>
           <span class="block text-2xl font-black text-amber-700 tracking-tight" data-testid="kpi-commission-due">
-            LKR {{ commissionDueTotal() | number }}
+            {{ display(financeReport(), commissionDueLkr(), lkr) }}
           </span>
-          <span class="text-[11px] text-slate-400 font-medium">Total earned on eligible jobs</span>
+          <span class="text-[11px] text-slate-400 font-medium" data-testid="kpi-outstanding-commission">
+            On real paid payments in period · Current outstanding (all time): {{ display(financeReport(), outstandingCommissionLkr(), lkr) }}
+          </span>
         </div>
       </div>
 
-      <!-- Card 4: Itemized Materials (Zero Commission) -->
+      <!-- Card 4: Itemized Materials (not reported) -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex items-center gap-3.5">
         <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center shrink-0">
           <svg class="w-6 h-6 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -159,46 +175,49 @@
         </div>
         <div>
           <span class="block text-xs font-semibold text-slate-500">Itemized Materials</span>
-          <span class="block text-2xl font-black text-slate-800 tracking-tight" data-testid="kpi-materials-excluded">
-            LKR {{ itemizedMaterialsTotal() | number }}
+          <span class="block text-lg font-bold text-slate-500 tracking-tight" data-testid="kpi-materials-excluded">
+            Not available
           </span>
-          <span class="text-[11px] text-slate-500 font-semibold">Strictly 0% commission</span>
+          <span class="text-[11px] text-slate-500 font-semibold">Not separated in the finance report</span>
         </div>
       </div>
     </div>
 
-    <!-- Secondary Commercial Row: Disputed Jobs, Total Labor, Adjustments -->
+    <!-- Secondary Commercial Row: Outstanding/Disputed, Real Paid Amount, Simulated Payments -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4">
         <span class="block text-xs font-medium text-slate-500">Outstanding / Disputed Jobs</span>
-        <span class="block text-xl font-extrabold text-[#0a192f] mt-1" data-testid="kpi-outstanding-jobs">
-          {{ outstandingOrDisputedCount() }}
+        <span class="block text-lg font-bold text-slate-500 mt-1" data-testid="kpi-outstanding-jobs">
+          Not available
         </span>
-        <span class="text-[11px] text-slate-400">In-progress or dispute hold</span>
+        <span class="text-[11px] text-slate-400" data-testid="kpi-terminated-complaints">
+          In period: {{ display(jobsReport(), terminatedJobsCount()) }} terminated job(s), {{ display(jobsReport(), complaintsCount()) }} complaint(s) raised
+        </span>
       </div>
 
       <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4">
-        <span class="block text-xs font-medium text-slate-500">Eligible Labor Amount (Completed &amp; Paid)</span>
-        <span class="block text-xl font-extrabold text-[#0a192f] mt-1" data-testid="kpi-eligible-labor">
-          LKR {{ eligibleLaborTotal() | number }}
+        <span class="block text-xs font-medium text-slate-500">Real Paid Amount (Non-Simulated)</span>
+        <span class="block text-xl font-extrabold text-[#0a192f] mt-1" data-testid="kpi-real-paid">
+          {{ display(financeReport(), realPaidLkr(), lkr) }}
         </span>
-        <span class="text-[11px] text-slate-400">Base subject to progressive tiers</span>
+        <span class="text-[11px] text-slate-400">Payment totals as recorded; not labor-only and not platform revenue</span>
       </div>
 
       <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4">
-        <span class="block text-xs font-medium text-slate-500">Commission Reversed / Adjusted</span>
-        <span class="block text-xl font-extrabold text-rose-700 mt-1" data-testid="kpi-commission-adjusted">
-          LKR {{ commissionAdjustedTotal() | number }}
+        <span class="block text-xs font-medium text-slate-500">Simulated Payments (Not Real Receipts)</span>
+        <span class="block text-xl font-extrabold text-slate-600 mt-1" data-testid="kpi-simulated-paid">
+          {{ display(financeReport(), simulatedPaidLkr(), lkr) }}
         </span>
-        <span class="text-[11px] text-slate-400">Warranty disputes or fee waivers</span>
+        <span class="text-[11px] text-slate-400" data-testid="kpi-simulated-detail">
+          {{ display(financeReport(), simulatedPaidCount()) }} simulated payment(s) · simulated provider earnings {{ display(financeReport(), simulatedEarningsLkr(), lkr) }}
+        </span>
       </div>
     </div>
 
-    <!-- Visual Tier Breakdown Card -->
     <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <h3 class="text-base sm:text-lg font-bold text-[#0a192f]">
-          Progressive Labor Commission Tiers &amp; Verified Calculations
+          Approved Progressive Labor Commission Tiers (Reference)
         </h3>
         <span class="text-sm text-slate-500 font-mono">Commission-Only Structure</span>
       </div>
@@ -237,7 +256,7 @@
 
       <!-- Worked Examples Pill Bar -->
       <div class="p-3.5 bg-slate-50 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-[#B5C0CD]">
-        <span class="font-bold text-slate-700 dark:text-[#EDF0F4]">Verified Model Examples:</span>
+        <span class="font-bold text-slate-700 dark:text-[#EDF0F4]">Approved Model Examples:</span>
         <span class="px-2.5 py-1 rounded bg-white dark:bg-[#1C242F] border border-slate-200 dark:border-[#354150] font-mono dark:text-[#EDF0F4]">
           LKR 15,000 labor &rarr; LKR 1,750 commission
         </span>
@@ -250,17 +269,17 @@
       </div>
     </div>
 
-    <!-- Commercial Bookings Table -->
+    <!-- Commercial Monthly Report Table -->
     <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-3">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-[#0a192f]">Commercial Service Bookings Audit Log</h2>
+          <h2 class="text-base sm:text-lg font-bold text-[#0a192f]">Commercial Monthly Report</h2>
           <p class="text-sm text-slate-500 mt-0.5">
-            Individual booking breakdown showing labor eligibility, separate materials, and settlement status.
+            Monthly server totals by Sri Lanka calendar month. Real and simulated payments are kept in separate columns.
           </p>
         </div>
         <span class="text-sm font-bold text-slate-500">
-          {{ filteredCommercialBookings().length }} records
+          {{ nearFixMonths().length }} month(s)
         </span>
       </div>
 
@@ -268,124 +287,63 @@
         <table class="w-full text-left border-collapse" data-testid="commercial-table">
           <thead>
             <tr class="bg-slate-50/75 border-b border-slate-100 text-[13px] font-bold uppercase tracking-wider text-slate-500">
-              <th scope="col" class="py-3 px-4">Booking ID</th>
-              <th scope="col" class="py-3 px-4">Service</th>
-              <th scope="col" class="py-3 px-4">Date</th>
-              <th scope="col" class="py-3 px-4 text-right">Labor (LKR)</th>
-              <th scope="col" class="py-3 px-4 text-right">Materials (LKR)</th>
-              <th scope="col" class="py-3 px-4">Job Status</th>
-              <th scope="col" class="py-3 px-4">Payment</th>
-              <th scope="col" class="py-3 px-4 text-right">Commission</th>
-              <th scope="col" class="py-3 px-4">Settlement</th>
+              <th scope="col" class="py-3 px-4">Month</th>
+              <th scope="col" class="py-3 px-4 text-right">Bookings (New / Cancelled)</th>
+              <th scope="col" class="py-3 px-4 text-right">Jobs Completed</th>
+              <th scope="col" class="py-3 px-4 text-right">Terminated / Complaints</th>
+              <th scope="col" class="py-3 px-4 text-right">Real Paid (LKR)</th>
+              <th scope="col" class="py-3 px-4 text-right">Commission Calculated</th>
+              <th scope="col" class="py-3 px-4 text-right">Commission Collected</th>
+              <th scope="col" class="py-3 px-4 text-right">Simulated Paid (LKR)</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 text-sm">
-            <tr *ngFor="let item of filteredCommercialBookings()" class="hover:bg-slate-50/50 transition">
-              <!-- Booking ID -->
-              <td class="py-3.5 px-4 font-mono font-bold text-[#1976d2] whitespace-nowrap">
-                {{ item.id }}
-              </td>
-
-              <!-- Service -->
-              <td class="py-3.5 px-4 font-medium text-slate-800 whitespace-nowrap">
-                {{ item.serviceName }}
-              </td>
-
-              <!-- Date -->
-              <td class="py-3.5 px-4 text-slate-500 whitespace-nowrap">
-                {{ item.date }}
-              </td>
-
-              <!-- Labor Amount -->
-              <td class="py-3.5 px-4 text-right font-semibold text-slate-900 whitespace-nowrap">
-                {{ item.laborAmount | number }}
-              </td>
-
-              <!-- Materials Amount -->
-              <td class="py-3.5 px-4 text-right text-slate-500 whitespace-nowrap">
-                <span>{{ item.materialsAmount | number }}</span>
-                <span class="block text-xs text-slate-400 font-mono">0% fee</span>
-              </td>
-
-              <!-- Job Status -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
-                <span
-                  class="inline-flex items-center px-2.5 py-0.5 rounded text-[13px] font-semibold"
-                  [ngClass]="{
-                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.jobStatus === 'Completed',
-                    'bg-amber-50 text-amber-700 border border-amber-200': item.jobStatus === 'In Progress',
-                    'bg-slate-100 text-slate-600': item.jobStatus === 'Cancelled'
-                  }"
-                >
-                  {{ item.jobStatus }}
-                </span>
-              </td>
-
-              <!-- Payment Status -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
-                <span
-                  class="inline-flex items-center px-2.5 py-0.5 rounded text-[13px] font-semibold"
-                  [ngClass]="{
-                    'bg-emerald-50 text-emerald-700': item.paymentStatus === 'Paid',
-                    'bg-amber-50 text-amber-700': item.paymentStatus === 'Payment Held',
-                    'bg-slate-100 text-slate-600': item.paymentStatus === 'Payment Pending'
-                  }"
-                >
-                  {{ item.paymentStatus }}
-                </span>
-              </td>
-
-              <!-- Commission Due -->
-              <td class="py-3.5 px-4 text-right font-mono font-bold whitespace-nowrap"
-                [ngClass]="item.jobStatus === 'Completed' && item.paymentStatus === 'Paid' ? 'text-slate-900' : 'text-slate-400'">
-                <span *ngIf="item.jobStatus === 'Completed' && item.paymentStatus === 'Paid'">
-                  LKR {{ getCommission(item.laborAmount) | number }}
-                </span>
-                <span *ngIf="item.jobStatus !== 'Completed' || item.paymentStatus !== 'Paid'" class="italic text-[13px]">
-                  Not eligible
-                </span>
-              </td>
-
-              <!-- Settlement Status -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
-                <span
-                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[13px] font-semibold"
-                  [ngClass]="{
-                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.commissionSettlementStatus === 'Collected',
-                    'bg-amber-50 text-amber-700 border border-amber-200': item.commissionSettlementStatus === 'Pending Settlement',
-                    'bg-rose-50 text-rose-700 border border-rose-200': item.commissionSettlementStatus === 'Reversed / Adjusted',
-                    'bg-slate-100 text-slate-500': item.commissionSettlementStatus === 'Not Eligible'
-                  }"
-                >
-                  {{ item.commissionSettlementStatus }}
-                </span>
-              </td>
-            </tr>
+            @if (!nearFixLoading()) {
+              <tr *ngFor="let row of nearFixMonths()" class="hover:bg-slate-50/50 transition" [attr.data-testid]="'month-row-' + row.key">
+                <td class="py-3.5 px-4 font-mono font-bold text-[#1976d2] whitespace-nowrap">{{ monthLabel(row) }}</td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">{{ row.bookingsCreated }} / {{ row.bookingsCancelled }}</td>
+                <td class="py-3.5 px-4 text-right font-semibold whitespace-nowrap">{{ row.jobsCompleted }}</td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">{{ row.jobsTerminated }} / {{ row.complaints }}</td>
+                <td class="py-3.5 px-4 text-right font-semibold text-slate-900 whitespace-nowrap">
+                  {{ row.realPaidLkr | number: '1.2-2' }}
+                  <span class="block text-xs text-slate-400">{{ row.realPaidCount }} payment(s)</span>
+                </td>
+                <td class="py-3.5 px-4 text-right font-mono whitespace-nowrap">{{ row.commissionCalculatedLkr | number: '1.2-2' }}</td>
+                <td class="py-3.5 px-4 text-right font-mono whitespace-nowrap">{{ row.commissionCollectedLkr | number: '1.2-2' }}</td>
+                <td class="py-3.5 px-4 text-right text-slate-500 whitespace-nowrap">
+                  {{ row.simulatedPaidLkr | number: '1.2-2' }}
+                  <span class="block text-xs text-slate-400">{{ row.simulatedPaidCount }} simulated</span>
+                </td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>
 
-      <!-- Empty State -->
-      <div *ngIf="filteredCommercialBookings().length === 0" class="py-10 px-4 text-center" data-testid="empty-commercial">
-        <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
-          <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path *ngIf="allCommercialBookings().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              <path *ngIf="allCommercialBookings().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          </div>
-          <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
-            {{ allCommercialBookings().length === 0 ? 'No commercial bookings available' : 'No commercial bookings found for the selected reporting period' }}
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
-            {{ allCommercialBookings().length === 0 ? 'There are currently no commercial booking records to display.' : 'No bookings fall within the active reporting date range. Try expanding or resetting the date range.' }}
-          </p>
-          <button *ngIf="allCommercialBookings().length > 0" type="button" (click)="resetDateRange()"
-            class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
-            Reset Date Range
-          </button>
+      @if (nearFixLoading()) {
+        <div role="status" data-testid="commercial-loading" class="py-10 px-4 text-center text-xs text-slate-500">Loading NearFix reports from the server…</div>
+      } @else if (nearFixErrors().length) {
+        <div role="alert" data-testid="commercial-error" class="py-6 px-4 text-center text-xs text-rose-800">
+          Some NearFix reports could not be loaded, so months may be missing figures from those reports.
         </div>
-      </div>
+      } @else if (nearFixMonths().length === 0) {
+        <!-- Empty State -->
+        <div class="py-10 px-4 text-center" data-testid="empty-commercial">
+          <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
+            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">No NearFix activity in the selected reporting period</h3>
+            <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">The server reported no bookings, jobs, complaints or payments for this period.</p>
+            <button *ngIf="selectedDateRange() !== 'all'" type="button" (click)="resetDateRange()"
+              class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
+              Reset Date Range
+            </button>
+          </div>
+        </div>
+      }
     </div>
   </div>
 
@@ -403,7 +361,7 @@
           Humanitarian Data Safeguards &amp; Non-Commercial Policy
         </p>
         <p class="text-slate-600 leading-relaxed">
-          RescueLink LK emergency reports, relief requests, and volunteer deliveries are strictly humanitarian and never contribute to commercial platform revenue. Unsent offline drafts are marked &ldquo;Not sent&rdquo; and excluded from server-received counts. Coordinate-level coordinates and household identities are withheld.
+          RescueLink LK emergency reports, relief requests, and volunteer deliveries are strictly humanitarian and never contribute to commercial platform revenue. Unsent offline drafts never reach the server, so they cannot be counted here. Coordinates and household identities are withheld.
         </p>
       </div>
     </div>
@@ -419,10 +377,10 @@
         </div>
         <div>
           <span class="block text-xs font-semibold text-slate-500">Server-Received SOS</span>
-          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-sos-server-received">
-            {{ serverReceivedSosCount() }}
+          <span class="block text-lg font-bold text-slate-500 tracking-tight" data-testid="kpi-sos-server-received">
+            {{ display(sosReport(), null) }}
           </span>
-          <span class="text-[11px] text-slate-400 font-medium">Excludes {{ offlineDraftsCount() }} unsent offline drafts</span>
+          <span class="text-[11px] text-slate-400 font-medium">SOS report not provided by the server</span>
         </div>
       </div>
 
@@ -435,8 +393,8 @@
         </div>
         <div>
           <span class="block text-xs font-semibold text-slate-500">Awaiting Human Triage</span>
-          <span class="block text-2xl font-black text-amber-700 tracking-tight" data-testid="kpi-sos-awaiting-review">
-            {{ sosAwaitingReviewCount() }}
+          <span class="block text-lg font-bold text-slate-500 tracking-tight" data-testid="kpi-sos-awaiting-review">
+            {{ display(sosReport(), null) }}
           </span>
           <span class="text-[11px] text-amber-600 font-medium">Pending operator validation</span>
         </div>
@@ -451,14 +409,14 @@
         </div>
         <div>
           <span class="block text-xs font-semibold text-slate-500">Dispatch Initiated</span>
-          <span class="block text-2xl font-black text-[#1976d2] tracking-tight" data-testid="kpi-sos-dispatched">
-            {{ sosDispatchInitiatedCount() }}
+          <span class="block text-lg font-bold text-slate-500 tracking-tight" data-testid="kpi-sos-dispatched">
+            Not available
           </span>
-          <span class="text-[11px] text-slate-400 font-medium">Distinct from server receipt</span>
+          <span class="text-[11px] text-slate-400 font-medium">Server acknowledgment is not dispatch</span>
         </div>
       </div>
 
-      <!-- Card 4: Verified Agency Bulletins -->
+      <!-- Card 4: Relief Requests (reported) -->
       <div class="bg-white rounded-2xl border border-emerald-100 shadow-xs p-4 flex items-center gap-3.5">
         <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
           <svg class="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -466,131 +424,134 @@
           </svg>
         </div>
         <div>
-          <span class="block text-xs font-semibold text-slate-500">Verified Agency Bulletins</span>
-          <span class="block text-2xl font-black text-emerald-700 tracking-tight" data-testid="kpi-verified-alerts">
-            {{ verifiedAlertsCount() }}
+          <span class="block text-xs font-semibold text-slate-500">Relief Requests</span>
+          <span class="block text-2xl font-black text-emerald-700 tracking-tight" data-testid="kpi-relief-requests">
+            {{ display(reliefReport(), reliefRequestCount()) }}
           </span>
-          <span class="text-[11px] text-emerald-600 font-medium">Official agency confirmations</span>
+          <span class="text-[11px] text-emerald-600 font-medium">Created in the selected period</span>
         </div>
       </div>
     </div>
 
-    <!-- Secondary Humanitarian Row: Offline Drafts, Community Reports, Delivered Aid, Pending Confirmation -->
+    <!-- Secondary Humanitarian Row -->
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
         <span class="block text-xs font-medium text-slate-500">Offline SOS Drafts</span>
         <div class="flex items-baseline gap-2 mt-1">
-          <span class="text-xl font-extrabold text-slate-700" data-testid="kpi-offline-drafts">
-            {{ offlineDraftsCount() }}
+          <span class="text-lg font-bold text-slate-500" data-testid="kpi-offline-drafts">
+            Not available
           </span>
           <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
             Not sent
           </span>
         </div>
-        <span class="text-[11px] text-slate-400">Stored on client device</span>
+        <span class="text-[11px] text-slate-400">Stored only on the client device</span>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
         <span class="block text-xs font-medium text-slate-500">Community Alert Reports</span>
-        <span class="block text-xl font-extrabold text-slate-700 mt-1" data-testid="kpi-community-alerts">
-          {{ communityAlertsCount() }}
+        <span class="block text-lg font-bold text-slate-500 mt-1" data-testid="kpi-community-alerts">
+          Not available
         </span>
-        <span class="text-[11px] text-slate-400">Awaiting agency verification</span>
+        <span class="text-[11px] text-slate-400">Not part of the report endpoints</span>
       </div>
 
       <div class="bg-white rounded-2xl border border-emerald-100 shadow-xs p-4">
         <span class="block text-xs font-medium text-slate-500">Confirmed Delivered Aid</span>
-        <span class="block text-xl font-extrabold text-emerald-700 mt-1" data-testid="kpi-confirmed-delivered">
-          {{ confirmedDeliveredCount() }}
+        <span class="block text-lg font-bold text-slate-500 mt-1" data-testid="kpi-confirmed-delivered">
+          {{ display(donationsReport(), null) }}
         </span>
-        <span class="text-[11px] text-slate-400">Delivered relief batches</span>
+        <span class="text-[11px] text-slate-400">Donations and deliveries report</span>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
         <span class="block text-xs font-medium text-slate-500">Pending Delivery Confirmation</span>
-        <span class="block text-xl font-extrabold text-amber-700 mt-1" data-testid="kpi-pending-deliveries">
-          {{ pendingDeliveriesCount() }}
+        <span class="block text-lg font-bold text-slate-500 mt-1" data-testid="kpi-pending-deliveries">
+          {{ display(donationsReport(), null) }}
         </span>
-        <span class="text-[11px] text-slate-400">Volunteer validation pending</span>
+        <span class="text-[11px] text-slate-400">Donations and deliveries report</span>
       </div>
     </div>
 
-    <!-- 2 Column Humanitarian Tables: SOS Triage Log & Confirmed Aid Log -->
+    @if (donationsReport().state !== 'loading' && donationsReport().message) {
+      <p class="text-xs text-slate-500" data-testid="donations-report-message">Donations and deliveries: {{ donationsReport().message }}</p>
+    }
+
+    <!-- 2 Column Humanitarian Tables: SOS Triage Overview & Relief Items -->
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-      <!-- Left: SOS Log -->
+      <!-- Left: SOS Report -->
       <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
           <h3 class="text-sm font-bold text-[#0a192f]">Server-Received SOS Triage Overview</h3>
-          <span class="text-xs text-slate-500 font-mono">{{ filteredSosRecords().length }} entries</span>
+          <span class="text-xs text-slate-500 font-mono">{{ display(sosReport(), null) }}</span>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase">
-                <th class="py-2.5 px-3">Report ID</th>
-                <th class="py-2.5 px-3">District</th>
-                <th class="py-2.5 px-3">Emergency</th>
-                <th class="py-2.5 px-3">Server Status</th>
-                <th class="py-2.5 px-3">Triage</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <tr *ngFor="let s of filteredSosRecords()" class="hover:bg-slate-50/50">
-                <td class="py-2.5 px-3 font-mono font-bold text-slate-800">{{ s.id }}</td>
-                <td class="py-2.5 px-3 font-medium text-slate-700">{{ s.district }}</td>
-                <td class="py-2.5 px-3 text-slate-600">{{ s.emergencyType }}</td>
-                <td class="py-2.5 px-3">
-                  <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold"
-                    [ngClass]="s.serverStatus === 'Server Acknowledged' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-700'"
-                  >
-                    {{ s.serverStatus === 'Offline Draft (Not sent)' ? 'Not sent' : 'Acknowledged' }}
-                  </span>
-                </td>
-                <td class="py-2.5 px-3 font-medium text-slate-700">{{ s.reviewStatus }}</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="p-4 text-xs" data-testid="sos-report-state">
+          @switch (sosReport().state) {
+            @case ('loading') { <p role="status" class="text-slate-500">Loading the SOS report from the server…</p> }
+            @case ('error') {
+              <p role="alert" class="text-rose-800">{{ sosReport().message }}
+                <button type="button" (click)="load()" class="font-semibold underline ml-1">Retry</button>
+              </p>
+            }
+            @default { <p class="text-slate-600">Not available: {{ sosReport().message }}</p> }
+          }
         </div>
       </div>
 
-      <!-- Right: Confirmed Donations & Relief Supplies -->
+      <!-- Right: Relief Request Items (requested quantities; deliveries not reported) -->
       <div class="bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 class="text-sm font-bold text-[#0a192f]">Confirmed Relief Supplies &amp; Deliveries</h3>
-          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700">Proposed / Simulated</span>
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-[#0a192f]">Requested Relief Supplies</h3>
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700">Requested, not delivered</span>
         </div>
+        @if (reliefReport().state === 'loaded' && reliefStatuses().length) {
+          <p class="px-4 pt-3 text-xs text-slate-500" data-testid="relief-status-summary">
+            By status:
+            @for (s of reliefStatuses(); track s.status; let last = $last) {
+              {{ s.status }} {{ s.count }}{{ last ? '' : ' · ' }}
+            }
+          </p>
+        }
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
+          <table class="w-full text-left border-collapse text-sm" data-testid="relief-table">
             <thead>
               <tr class="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase">
                 <th class="py-2.5 px-3">Category</th>
                 <th class="py-2.5 px-3">Item</th>
-                <th class="py-2.5 px-3 text-right">Confirmed Qty</th>
-                <th class="py-2.5 px-3">District</th>
+                <th class="py-2.5 px-3 text-right">Requested Qty</th>
+                <th class="py-2.5 px-3 text-right">Request Lines</th>
                 <th class="py-2.5 px-3">Delivery</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr *ngFor="let d of filteredDonations()" class="hover:bg-slate-50/50">
-                <td class="py-2.5 px-3 font-medium text-slate-800">{{ d.itemCategory }}</td>
-                <td class="py-2.5 px-3 text-slate-600">{{ d.itemDescription }}</td>
-                <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
-                  {{ d.quantityConfirmed | number }} {{ d.unit }}
-                </td>
-                <td class="py-2.5 px-3 text-slate-600">{{ d.district }}</td>
-                <td class="py-2.5 px-3">
-                  <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold"
-                    [ngClass]="d.isDelivered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
-                  >
-                    {{ d.isDelivered ? 'Delivered Aid' : 'Pending Delivery' }}
-                  </span>
-                </td>
-              </tr>
+              @if (reliefReport().state === 'loaded') {
+                @for (d of reliefItems(); track $index) {
+                  <tr class="hover:bg-slate-50/50" [attr.data-testid]="'relief-row-' + $index">
+                    <td class="py-2.5 px-3 font-medium text-slate-800">{{ d.category }}</td>
+                    <td class="py-2.5 px-3 text-slate-600">{{ d.itemName }}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">{{ d.requestedQuantity | number }} {{ d.unit }}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-600">{{ d.requestLines }}</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">Not available</span></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="py-6 px-3 text-center text-xs text-slate-500" data-testid="relief-empty">No relief request items in the selected period.</td></tr>
+                }
+              } @else if (reliefReport().state === 'loading') {
+                <tr><td colspan="5" role="status" class="py-6 px-3 text-center text-xs text-slate-500" data-testid="relief-loading">Loading the relief report from the server…</td></tr>
+              } @else {
+                <tr>
+                  <td colspan="5" role="alert" class="py-6 px-3 text-center text-xs text-rose-800" data-testid="relief-error">
+                    {{ reliefReport().message }}
+                    <button type="button" (click)="load()" class="font-semibold underline ml-1">Retry</button>
+                  </td>
+                </tr>
+              }
             </tbody>
           </table>
         </div>
+        <p class="px-4 py-3 text-[11px] text-slate-400 border-t border-slate-100">
+          Each row keeps its own unit; quantities in different units are never added together.
+        </p>
       </div>
     </div>
   </div>

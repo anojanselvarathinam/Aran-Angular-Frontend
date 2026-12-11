@@ -140,7 +140,8 @@
             >
               <option value="all">All Review Statuses</option>
               <option value="Pending">Pending</option>
-              <option value="Under Review">Under Review</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Withdrawn">Withdrawn</option>
               <option value="Approved">Approved</option>
               <option value="No Pending Change">No Pending Change</option>
             </select>
@@ -551,10 +552,30 @@
         <!-- Request Submission Note -->
         <div class="text-[15px] space-y-1">
           <span class="font-semibold text-slate-600 dark:text-[#B5C0CD]">Submission Note / Purpose:</span>
-          <p class="text-slate-600 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-[15px] leading-relaxed">
-            {{ account.requestReason }}
-          </p>
+          <p class="whitespace-pre-line text-slate-600 dark:text-[#B5C0CD] bg-slate-50 dark:bg-[#232D39] p-3.5 rounded-lg border border-slate-100 dark:border-[#354150] text-[15px] leading-relaxed">{{ account.requestReason }}</p>
         </div>
+
+        <!-- Volunteer identity photos (NIC front/back, live face photo) -->
+        @if (account.requestedRole === 'volunteer') {
+          <div class="text-[15px] space-y-2" data-testid="volunteer-identity-photos">
+            <span class="font-semibold text-slate-600 dark:text-[#B5C0CD]">Identity Photos:</span>
+            @if (identityPhotoMessage()) {
+              <p class="text-slate-500 dark:text-[#98A6B6]">{{ identityPhotoMessage() }}</p>
+            }
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              @for (photo of [{ label: 'ID front', url: identityPhotos().front }, { label: 'ID back', url: identityPhotos().back }, { label: 'Face photo', url: identityPhotos().face }]; track photo.label) {
+                @if (photo.url) {
+                  <figure class="space-y-1">
+                    <a [href]="photo.url" target="_blank" rel="noopener">
+                      <img [src]="photo.url" [alt]="photo.label" class="w-full h-40 object-contain bg-slate-50 dark:bg-[#232D39] rounded-lg border border-slate-100 dark:border-[#354150]" />
+                    </a>
+                    <figcaption class="text-[13px] text-slate-500 dark:text-[#98A6B6]">{{ photo.label }}</figcaption>
+                  </figure>
+                }
+              }
+            </div>
+          </div>
+        }
 
         <!-- Synthetic Review History -->
         <div class="space-y-3 text-[15px]" data-testid="review-history-list">
@@ -580,13 +601,14 @@
         </div>
 
         <div *ngIf="account.reviewStatus === 'Pending'" class="flex flex-wrap gap-3 pt-2">
-          <button type="button" (click)="approveSelected()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">
+          <button type="button" data-testid="approve-application-btn" [disabled]="actionBusy()" (click)="approveSelected()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">
             Approve application
           </button>
-          <button type="button" (click)="promptRejectSelected()" class="px-4 py-2 rounded-lg border border-rose-300 text-rose-700 font-bold">
+          <button type="button" data-testid="reject-application-btn" [disabled]="actionBusy()" (click)="promptRejectSelected()" class="px-4 py-2 rounded-lg border border-rose-300 text-rose-700 font-bold">
             Reject application
           </button>
         </div>
+        <p *ngIf="actionError()" role="alert" data-testid="application-action-error" class="p-3 rounded-lg border border-rose-200 bg-rose-50 text-[15px] text-rose-800">{{ actionError() }}</p>
 
         <!-- Audit & Authorization Disclaimer -->
         <div class="pt-2 border-t border-slate-100 dark:border-[#354150] space-y-2">

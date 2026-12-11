@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef } from '@angular/core';
 import { RouterModule } from '@angular/router';
@@ -7,6 +7,7 @@ import { Observable, of } from 'rxjs';
 import { catchError, finalize, timeout } from 'rxjs/operators';
 import { API_BASE } from '../../core/config/api.config';
 import { AdminNotificationService } from '../../core/services/admin-notifications.service';
+import { RescueLinkAdminApi, RescueLinkAdminSummary, statusCount } from '../rescuelink/rescuelink-admin-api.service';
 
 export interface KpiCard {
   label: string;
@@ -67,11 +68,15 @@ export class DashboardOverviewComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly notificationService = inject(AdminNotificationService);
+  private readonly rescueLinkApi = inject(RescueLinkAdminApi);
   private pendingRequests = 0;
   loading = true;
   nearFixError = false;
   approvalsError = false;
   usersError = false;
+  rescueLinkError = false;
+  reliefTotal: number | null = null;
+  activeAlerts: number | null = null;
   totalBookings: number | null = null;
   providerCount: number | null = null;
   inProgressJobs: number | null = null;
@@ -81,7 +86,7 @@ export class DashboardOverviewComponent implements OnInit {
 
   kpis: KpiCard[] = [
     { label: 'Total Users', value: loadingMark, trend: '—', trendType: 'neutral', period: 'Loading account data', icon: 'users', route: '/admin-preview/administration/users-approvals', ariaLabel: 'Total Users loading.' },
-    { label: 'SOS Received', value: unavailable, trend: '—', trendType: 'attention', period: 'SOS endpoint unavailable', icon: 'bell-alert', route: '/admin-preview/rescuelink/sos-monitoring', ariaLabel: 'SOS count unavailable.' },
+    { label: 'SOS Received', value: loadingMark, trend: '—', trendType: 'attention', period: 'Loading SOS data', icon: 'bell-alert', route: '/admin-preview/rescuelink/sos-monitoring', ariaLabel: 'SOS Received loading.' },
     { label: 'Service Bookings', value: loadingMark, trend: '—', trendType: 'info', period: 'Loading database data', icon: 'calendar', route: '/admin-preview/nearfix/bookings', ariaLabel: 'Service bookings loading.' },
     { label: 'Pending Approvals', value: loadingMark, trend: '—', trendType: 'attention', period: 'Loading database data', icon: 'clipboard-check', route: '/admin-preview/administration/users-approvals', ariaLabel: 'Pending approvals loading.' },
   ];
@@ -94,11 +99,11 @@ export class DashboardOverviewComponent implements OnInit {
   ];
 
   bookingStatusSegments: StatusSegment[] = [];
-  readonly reliefStatusSegments: StatusSegment[] = [];
+  reliefStatusSegments: StatusSegment[] = [];
   readonly recentActivities: ActivityItem[] = [];
 
   ngOnInit(): void {
-    this.pendingRequests = 3;
+    this.pendingRequests = 4;
     this.load(this.http.get<SharedDashboardSummary>(`${API_BASE}/admin/dashboard/summary`), users => {
       this.usersError = !users || !Number.isFinite(users.totalUsers);
       if (!this.usersError && users) this.kpis[0] = { ...this.kpis[0], value: String(users.totalUsers), period: 'Registered non-admin accounts', ariaLabel: `Total Users: ${users.totalUsers}.` };
@@ -118,6 +123,11 @@ export class DashboardOverviewComponent implements OnInit {
         this.kpis[3] = { ...this.kpis[3], value: String(approvals.totalCount), period: 'Current pending role applications', ariaLabel: `Pending Approvals: ${approvals.totalCount}.` };
         this.priorityActions[1] = { ...this.priorityActions[1], count: `${approvals.totalCount} items` };
       } else this.kpis[3] = { ...this.kpis[3], value: unavailable, period: 'Approval count unavailable' };
+    });
+    this.load(this.rescueLinkApi.summary(), summary => {
+      this.rescueLinkError = !summary;
+      if (summary) this.applyRescueLink(summary);
+      else this.kpis[1] = { ...this.kpis[1], value: unavailable, period: 'SOS summary unavailable', ariaLabel: 'SOS count unavailable.' };
     });
   }
 
@@ -159,6 +169,27 @@ export class DashboardOverviewComponent implements OnInit {
   private isCountMap(value: unknown): value is Record<string, number> {
     return !!value && typeof value === 'object' && !Array.isArray(value)
       && Object.values(value).every((count) => Number.isFinite(count));
+  }
+
+  /** Server-wide RescueLink totals; statuses absent from the aggregate have no records. */
+  private applyRescueLink(summary: RescueLinkAdminSummary): void {
+    const sos = summary.sos;
+    const awaiting = statusCount(sos.byReviewStatus, 'AwaitingReview');
+    this.kpis[1] = { ...this.kpis[1], value: String(sos.total), period: `Server received · ${awaiting} awaiting review`, ariaLabel: `SOS Received: ${sos.total}, ${awaiting} awaiting review.` };
+    this.reliefTotal = summary.reliefRequests;
+    this.activeAlerts = summary.publishedDisasters;
+    const colors: Record<string, string> = {
+      Submitted: 'bg-amber-500', UnderReview: 'bg-amber-300', Approved: 'bg-sky-500', PartiallyFulfilled: 'bg-sky-300',
+      Fulfilled: 'bg-emerald-500', Rejected: 'bg-rose-500', Cancelled: 'bg-slate-400',
+    };
+    const total = summary.reliefRequests;
+    this.reliefStatusSegments = summary.reliefByStatus.filter((entry) => entry.count > 0).map((entry) => ({
+      label: entry.status.replace(/([a-z])([A-Z])/g, '$1 $2'),
+      count: entry.count,
+      percentage: total ? Math.round(entry.count / total * 1000) / 10 : 0,
+      colorClass: colors[entry.status] ?? 'bg-slate-400',
+      darkColorClass: 'dark:bg-slate-500',
+    }));
   }
 
   private applyNearFix(summary: NearFixSummary): void {

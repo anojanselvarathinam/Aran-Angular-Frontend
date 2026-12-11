@@ -42,8 +42,8 @@
               <h1 id="categories-heading" class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0a192f]">
                 Service Categories
               </h1>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
-                Demo Data
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs" data-testid="live-badge">
+                Live data
               </span>
             </div>
             <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
@@ -52,14 +52,14 @@
           </div>
         </div>
 
-        <!-- Add Category Button (Disabled: backend category creation API unavailable) -->
+        <!-- Add Category Button -->
         <button
           type="button"
-          disabled
-          aria-disabled="true"
-          aria-label="Add Category (disabled: category creation requires backend API)"
-          title="Category creation requires a backend API and is unavailable in this preview"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#1976d2] text-white opacity-60 cursor-not-allowed shadow-xs focus:outline-none"
+          data-testid="add-category-btn"
+          (click)="openAdd()"
+          [disabled]="state() !== 'loaded'"
+          aria-label="Add Category"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#1976d2] text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed shadow-xs focus:outline-none focus:ring-2 focus:ring-sky-400"
         >
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -112,65 +112,68 @@
           <thead>
             <tr class="bg-sky-50/70 border-b border-slate-100 text-slate-700 font-bold text-xs">
               <th scope="col" class="py-3 px-4">
-                <button type="button" (click)="toggleSort('name')" class="flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 hover:text-[#1976d2] focus:outline-none cursor-pointer" [attr.aria-sort]="sortColumn() === 'name' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
+                <button type="button" (click)="toggleSort()" class="flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 hover:text-[#1976d2] focus:outline-none cursor-pointer" [attr.aria-sort]="sortDirection() === 'asc' ? 'ascending' : 'descending'">
                   <span>Category</span>
-                  @if (sortColumn() === 'name') {
-                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
-                  }
+                  <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
                 </button>
               </th>
-              <th scope="col" class="py-3 px-4 text-center">
-                <button type="button" (click)="toggleSort('providersCount')" class="inline-flex items-center gap-1 font-bold text-xs uppercase tracking-wider text-slate-700 hover:text-[#1976d2] focus:outline-none cursor-pointer" [attr.aria-sort]="sortColumn() === 'providersCount' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                  <span>Providers</span>
-                  @if (sortColumn() === 'providersCount') {
-                    <span aria-hidden="true">{{ sortDirection() === 'asc' ? '↑' : '↓' }}</span>
-                  }
-                </button>
-              </th>
+              <th scope="col" class="py-3 px-4 text-center text-xs uppercase tracking-wider">Providers</th>
               <th scope="col" class="py-3 px-4 text-center">Status</th>
               <th scope="col" class="py-3 px-4 text-center">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            @for (cat of filteredCategories(); track cat.id) {
-              <tr class="hover:bg-slate-50/50 transition-colors">
+            @if (state() === 'loading') {
+              <tr><td colspan="4" role="status" data-testid="list-loading" class="py-8 px-4 text-center text-xs sm:text-sm text-slate-500">Loading service categories from the server…</td></tr>
+            } @else if (state() === 'error') {
+              <tr>
+                <td colspan="4" class="py-8 px-4 text-center">
+                  <div role="alert" data-testid="list-error" class="inline-flex flex-wrap items-center justify-center gap-2 p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs sm:text-sm text-rose-800">
+                    <span>{{ error() }} No categories are shown because the server did not return them.</span>
+                    <button type="button" (click)="load()" class="font-semibold underline">Retry</button>
+                  </div>
+                </td>
+              </tr>
+            } @else {
+            @for (cat of filteredCategories(); track cat.categoryId) {
+              <tr class="hover:bg-slate-50/50 transition-colors" [attr.data-testid]="'category-row-' + cat.categoryId">
                 <!-- Category Name & Icon -->
                 <td class="py-3 px-4">
                   <div class="flex items-center gap-3">
                     <span
                       class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
                       [ngClass]="{
-                        'text-sky-600 bg-sky-50': cat.icon === 'plumbing',
-                        'text-amber-500 bg-amber-50': cat.icon === 'electrical',
-                        'text-cyan-500 bg-cyan-50': cat.icon === 'ac-servicing',
-                        'text-orange-500 bg-orange-50': cat.icon === 'carpentry',
-                        'text-blue-600 bg-blue-50': cat.icon === 'vehicle-repair',
-                        'text-slate-600 bg-slate-100': cat.icon === 'locksmith',
-                        'text-indigo-600 bg-indigo-50': cat.icon === 'appliance-repair'
+                        'text-sky-600 bg-sky-50': icon(cat) === 'plumbing',
+                        'text-amber-500 bg-amber-50': icon(cat) === 'electrical',
+                        'text-cyan-500 bg-cyan-50': icon(cat) === 'ac-servicing',
+                        'text-orange-500 bg-orange-50': icon(cat) === 'carpentry',
+                        'text-blue-600 bg-blue-50': icon(cat) === 'vehicle-repair',
+                        'text-slate-600 bg-slate-100': icon(cat) === 'locksmith',
+                        'text-indigo-600 bg-indigo-50': icon(cat) === 'appliance-repair'
                       }"
                       aria-hidden="true"
                     >
-                      @if (cat.icon === 'plumbing') {
+                      @if (icon(cat) === 'plumbing') {
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
-                      } @else if (cat.icon === 'electrical') {
+                      } @else if (icon(cat) === 'electrical') {
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
-                      } @else if (cat.icon === 'ac-servicing') {
+                      } @else if (icon(cat) === 'ac-servicing') {
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m9-9H3m15.364 6.364l-12.728-12.728m12.728 0L4.636 18.364" />
                         </svg>
-                      } @else if (cat.icon === 'carpentry') {
+                      } @else if (icon(cat) === 'carpentry') {
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                         </svg>
-                      } @else if (cat.icon === 'vehicle-repair') {
+                      } @else if (icon(cat) === 'vehicle-repair') {
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM5 9l2-4h10l2 4M3 13h18v4H3v-4z" />
                         </svg>
-                      } @else if (cat.icon === 'locksmith') {
+                      } @else if (icon(cat) === 'locksmith') {
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
@@ -180,40 +183,38 @@
                         </svg>
                       }
                     </span>
-                    <div class="flex items-center gap-2">
+                    <div class="min-w-0">
                       <span class="font-bold text-[#0a192f]">{{ cat.name }}</span>
-                      @if (cat.isZeroProviderDemo) {
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                          0 Providers · Test Delete
-                        </span>
+                      @if (cat.description) {
+                        <span class="block text-xs text-slate-500 truncate max-w-xs" [title]="cat.description">{{ cat.description }}</span>
                       }
                     </div>
                   </div>
                 </td>
 
                 <!-- Providers Count -->
-                <td class="py-3 px-4 text-center font-bold text-slate-700">
-                  {{ cat.providersCount }}
+                <td class="py-3 px-4 text-center text-xs text-slate-400" title="The NearFix category API does not report provider counts">
+                  Not reported
                 </td>
 
                 <!-- Status -->
                 <td class="py-3 px-4 text-center">
-                  <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-                    {{ cat.status }}
+                  <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold border"
+                    [ngClass]="cat.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70' : 'bg-slate-100 text-slate-600 border-slate-200'">
+                    {{ cat.isActive ? 'Active' : 'Inactive' }}
                   </span>
                 </td>
 
-                <!-- Actions: Edit (disabled) & Delete (active for 0 providers, blocked for >0) -->
+                <!-- Actions: Edit (backend PUT) & Delete (no backend delete route) -->
                 <td class="py-3 px-4 text-center">
                   <div class="inline-flex items-center gap-1.5">
-                    <!-- Edit Action (Preview disabled) -->
+                    <!-- Edit Action -->
                     <button
                       type="button"
-                      disabled
-                      aria-disabled="true"
-                      [attr.aria-label]="'Edit ' + cat.name + ' category (Disabled in preview)'"
-                      title="Category edits are unavailable in the preview"
-                      class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-slate-400 bg-slate-50 opacity-60 cursor-not-allowed hover:bg-slate-50 focus:outline-none text-xs"
+                      (click)="openEdit(cat)"
+                      [attr.data-testid]="'edit-' + cat.categoryId"
+                      [attr.aria-label]="'Edit ' + cat.name + ' category'"
+                      class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-[#1976d2] bg-sky-50 hover:bg-sky-100 border border-sky-100 focus:outline-none focus:ring-2 focus:ring-sky-400"
                     >
                       <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -221,17 +222,15 @@
                       <span>Edit</span>
                     </button>
 
-                    <!-- Delete Action -->
+                    <!-- Delete Action (the NearFix API has no delete route) -->
                     <button
                       type="button"
-                      (click)="onDeleteClick(cat)"
-                      [attr.aria-label]="cat.providersCount === 0 ? 'Delete ' + cat.name + ' category' : 'Delete ' + cat.name + ' category (Blocked: ' + cat.providersCount + ' linked providers)'"
-                      [title]="cat.providersCount === 0 ? 'Delete category' : 'Deletion blocked: ' + cat.providersCount + ' linked providers'"
-                      class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus:ring-2"
-                      [ngClass]="{
-                        'text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 focus:ring-rose-400': cat.providersCount === 0,
-                        'text-slate-500 bg-slate-50 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 border border-slate-200 focus:ring-amber-400': cat.providersCount > 0
-                      }"
+                      disabled
+                      aria-disabled="true"
+                      [attr.data-testid]="'delete-' + cat.categoryId"
+                      [attr.aria-label]="'Delete ' + cat.name + ' category (unavailable: not supported by the backend)'"
+                      title="Deleting categories is not supported by the NearFix API"
+                      class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 opacity-60 cursor-not-allowed focus:outline-none"
                     >
                       <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -243,7 +242,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="4" class="py-10 px-4 text-center">
+                <td colspan="4" class="py-10 px-4 text-center" data-testid="empty-state">
                   <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
                     <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
                       <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -258,7 +257,7 @@
                       {{ searchQuery().trim() ? 'No service categories match your search' : 'No service categories available' }}
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
-                      {{ searchQuery().trim() ? 'No categories match your current search term. Try a different keyword or reset the search.' : 'There are currently no service categories configured.' }}
+                      {{ searchQuery().trim() ? 'No categories match your current search term. Try a different keyword or reset the search.' : 'The server returned no service categories.' }}
                     </p>
                     @if (searchQuery().trim()) {
                       <button
@@ -273,6 +272,7 @@
                 </td>
               </tr>
             }
+            }
           </tbody>
         </table>
       </div>
@@ -284,105 +284,57 @@
         <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
-        <span>Category modifications and new additions are disabled in this demo preview.</span>
+        <span>Categories are loaded from the NearFix API. Names are checked by the server, and duplicate names are rejected.</span>
       </div>
       <div class="flex items-center gap-2 text-slate-400">
         <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
-        <span>Categories with linked providers cannot be deleted. In-memory demo changes reset on page reload.</span>
+        <span>Deleting categories is not supported by the backend, and the category API does not report provider counts.</span>
       </div>
     </div>
   </section>
 
-  <!-- CONFIRMATION DIALOG: Available for 0-provider categories -->
-  @if (categoryToDelete(); as toDelete) {
+  <!-- ADD / EDIT DIALOG: nothing is sent until the administrator confirms with Save -->
+  @if (formOpen()) {
     <div
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="delete-dialog-title"
-      aria-describedby="delete-dialog-desc"
+      aria-labelledby="category-dialog-title"
+      data-testid="category-dialog"
     >
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
-        <div class="flex items-start gap-4">
-          <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </div>
-          <div class="space-y-1">
-            <h3 id="delete-dialog-title" class="text-lg font-bold text-[#0a192f]">
-              Delete Category
-            </h3>
-            <p id="delete-dialog-desc" class="text-xs sm:text-sm text-slate-600">
-              Are you sure you want to delete <span class="font-bold text-[#0a192f]">{{ toDelete.name }}</span>? This will remove the category from the demo list.
-            </p>
-          </div>
-        </div>
+        <h3 id="category-dialog-title" class="text-lg font-bold text-[#0a192f]">
+          {{ editing() ? 'Edit Category' : 'Add Category' }}
+        </h3>
 
-        <div class="p-3 rounded-lg bg-amber-50 text-[11px] text-amber-800 border border-amber-200/80">
-          <strong>Demo Notice:</strong> This category has 0 linked providers and can be safely removed. Changes are in-memory only and reset on reload.
-        </div>
+        <label class="block text-xs sm:text-sm">
+          <span class="font-semibold text-slate-600">Name (required, up to {{ nameMax }} characters)</span>
+          <input type="text" data-testid="category-name-input" [maxLength]="nameMax" [value]="formName()" (input)="formName.set($any($event.target).value)"
+            class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1976d2]" />
+        </label>
+        <label class="block text-xs sm:text-sm">
+          <span class="font-semibold text-slate-600">Description (optional)</span>
+          <textarea rows="3" data-testid="category-description-input" [value]="formDescription()" (input)="formDescription.set($any($event.target).value)"
+            class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1976d2]"></textarea>
+        </label>
+
+        @if (!formValid()) {
+          <p class="text-xs text-slate-500" data-testid="category-name-hint">A name is required.</p>
+        }
+        @if (formError()) {
+          <p role="alert" data-testid="category-form-error" class="p-3 rounded-lg bg-rose-50 text-xs text-rose-800 border border-rose-200">{{ formError() }}</p>
+        }
 
         <div class="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            (click)="cancelDelete()"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400"
-          >
+          <button type="button" (click)="cancelForm()" [disabled]="saving()" data-testid="category-cancel-btn"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400">
             Cancel
           </button>
-          <button
-            type="button"
-            (click)="confirmDelete()"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-rose-500"
-          >
-            Delete category
-          </button>
-        </div>
-      </div>
-    </div>
-  }
-
-  <!-- BLOCKED DELETION DIALOG: When category has linked providers -->
-  @if (blockedCategory(); as blocked) {
-    <div
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="blocked-dialog-title"
-      aria-describedby="blocked-dialog-desc"
-    >
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
-        <div class="flex items-start gap-4">
-          <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <div class="space-y-1">
-            <h3 id="blocked-dialog-title" class="text-lg font-bold text-[#0a192f]">
-              Deletion Blocked
-            </h3>
-            <p id="blocked-dialog-desc" class="text-xs sm:text-sm text-slate-600">
-              Cannot delete <span class="font-bold text-[#0a192f]">{{ blocked.name }}</span> because it has
-              <span class="font-bold text-amber-700">{{ blocked.providersCount }} active service providers</span> linked to it.
-            </p>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-lg bg-slate-50 text-[11px] text-slate-600 border border-slate-200">
-          <strong>Resolution:</strong> Service providers registered under this trade must be reassigned to other categories or deactivated before the category can be deleted.
-        </div>
-
-        <div class="flex items-center justify-end pt-2">
-          <button
-            type="button"
-            (click)="dismissBlocked()"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#1976d2] hover:bg-blue-700 shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-sky-400"
-          >
-            Understood
+          <button type="button" (click)="saveForm()" [disabled]="!formValid() || saving()" data-testid="category-save-btn"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#1976d2] hover:bg-blue-700 disabled:opacity-50 shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-sky-400">
+            {{ saving() ? 'Saving…' : (editing() ? 'Save changes' : 'Create category') }}
           </button>
         </div>
       </div>

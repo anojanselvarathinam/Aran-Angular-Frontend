@@ -1,28 +1,25 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { Observable } from 'rxjs';
+import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
+import { PAGE_SIZE, PagedList, localDayStartUtc } from '../nearfix-paged-list';
+import {
+  humanizeNearFixEnum,
+  AdminBooking,
+  AdminJob,
+  AdminPage,
+  BOOKING_STATUSES,
+  BOOKING_TYPES,
+  CompletionReviewQueueItem,
+  JOB_STATUSES,
+  JobCase,
+  NearFixAdminApi,
+  REVIEW_QUEUE_STATUSES,
+  StatusHistoryEntry,
+} from '../nearfix-admin-api.service';
 
-export interface BookingSummary {
-  id: string;
-  customerName: string;
-  providerName: string;
-  providerId: string;
-  serviceName: string;
-  bookedOn: string;
-  status: 'In Progress' | 'Completed' | 'Pending';
-}
-
-export interface QuoteLineItem {
-  description: string;
-  amount: number;
-}
-
-export interface ItemizedQuote {
-  items: QuoteLineItem[];
-  totalPayable: number;
-  status: 'Approved';
-  isCustomerApproved: boolean;
-}
+export type BookingsTab = 'bookings' | 'jobs' | 'reviews';
 
 export interface TimelineStep {
   title: string;
@@ -30,6 +27,12 @@ export interface TimelineStep {
   state: 'completed' | 'ongoing' | 'pending';
 }
 
+const NOT_RECORDED = 'Not recorded';
+
+/**
+ * NearFix bookings area: live bookings, jobs and completion-review queue (read-only),
+ * with the booking detail layout populated from the administrator APIs.
+ */
 @Component({
   selector: 'app-service-booking-detail',
   standalone: true,
@@ -37,25 +40,193 @@ export interface TimelineStep {
   templateUrl: './service-booking-detail.component.html',
   styleUrl: './service-booking-detail.component.css',
 })
-export class ServiceBookingDetailComponent {
-  readonly booking: BookingSummary = {
-    id: '-',
-    customerName: '-',
-    providerName: '-',
-    providerId: '-',
-    serviceName: '-',
-    bookedOn: '-',
-    status: 'Pending',
-  };
+export class ServiceBookingDetailComponent implements OnInit {
+  private readonly api = inject(NearFixAdminApi);
 
-  readonly quote: ItemizedQuote = {
-    items: [],
-    totalPayable: 0,
-    status: 'Approved',
-    isCustomerApproved: false,
-  };
+  readonly bookingStatuses = BOOKING_STATUSES;
+  readonly bookingTypes = BOOKING_TYPES;
+  readonly jobStatuses = JOB_STATUSES;
+  readonly reviewStatuses = REVIEW_QUEUE_STATUSES;
+  readonly label = (value: string | null | undefined): string => (value ? humanizeNearFixEnum(value) : NOT_RECORDED);
 
-  readonly timeline: TimelineStep[] = [];
+  readonly tab = signal<BookingsTab>('bookings');
+  readonly bookingType = signal<string>('');
+  readonly fromDate = signal<string>('');
+  readonly toDate = signal<string>('');
+
+  readonly bookings: PagedList<AdminBooking> = new PagedList<AdminBooking>(
+    (page: number): Observable<AdminPage<AdminBooking>> =>
+      this.api.bookings(page, PAGE_SIZE, {
+        status: this.bookings.status() || null,
+        type: this.bookingType() || null,
+        fromUtc: this.fromDate() ? localDayStartUtc(this.fromDate(), 0) : null,
+        toUtc: this.toDate() ? localDayStartUtc(this.toDate(), 1) : null,
+      }),
+    'bookings'
+  );
+  readonly jobs: PagedList<AdminJob> = new PagedList<AdminJob>(
+    (page: number): Observable<AdminPage<AdminJob>> => this.api.jobs(page, PAGE_SIZE, { status: this.jobs.status() || null }),
+    'jobs'
+  );
+  readonly reviews: PagedList<CompletionReviewQueueItem> = new PagedList<CompletionReviewQueueItem>(
+    (page: number): Observable<AdminPage<CompletionReviewQueueItem>> => this.api.reviewQueue(page, PAGE_SIZE, this.reviews.status() || null),
+    'the completion review queue'
+  );
+
+  // Detail view
+  readonly selected = signal<AdminBooking | null>(null);
+  readonly detailState = signal<AdminLoadState | null>(null);
+  readonly detailError = signal<string | null>(null);
+  readonly history = signal<StatusHistoryEntry[] | null>(null);
+  readonly historyError = signal<string | null>(null);
+  readonly job = signal<AdminJob | null>(null);
+  readonly jobHistory = signal<StatusHistoryEntry[] | null>(null);
+  readonly jobHistoryError = signal<string | null>(null);
+  readonly jobCase = signal<JobCase | null>(null);
+  readonly jobCaseError = signal<string | null>(null);
+  readonly jobError = signal<string | null>(null);
+  readonly customerName = signal<string | null>(null);
+  readonly providerName = signal<string | null>(null);
+  readonly serviceName = signal<string | null>(null);
+  private detailGeneration = 0;
+
+  readonly dateRangeInvalid = computed(() => !!this.fromDate() && !!this.toDate() && this.fromDate() > this.toDate());
+
+  readonly timeline = computed<TimelineStep[]>(() =>
+    (this.history() ?? []).map((entry, index, all) => ({
+      title: entry.previousStatus
+        ? `${this.label(entry.previousStatus)} → ${this.label(entry.newStatus)}`
+        : this.label(entry.newStatus),
+      timeOrStatus: entry.createdAtUtc,
+      state: index === all.length - 1 ? 'ongoing' : 'completed',
+    }))
+  );
+
+  ngOnInit(): void {
+    this.bookings.load();
+  }
+
+  setTab(tab: BookingsTab): void {
+    this.tab.set(tab);
+    const list = this.listFor(tab);
+    if (list.total() === null && list.state() !== 'error') list.load();
+  }
+
+  listFor(tab: BookingsTab): PagedList<unknown> {
+    return (tab === 'bookings' ? this.bookings : tab === 'jobs' ? this.jobs : this.reviews) as PagedList<unknown>;
+  }
+
+  onStatusFilter(tab: BookingsTab, event: Event): void {
+    this.listFor(tab).filter((event.target as HTMLSelectElement).value);
+  }
+
+  onTypeFilter(event: Event): void {
+    this.bookingType.set((event.target as HTMLSelectElement).value);
+    this.bookings.filter(this.bookings.status());
+  }
+
+  onDateFilter(which: 'from' | 'to', event: Event): void {
+    (which === 'from' ? this.fromDate : this.toDate).set((event.target as HTMLInputElement).value);
+    if (!this.dateRangeInvalid()) this.bookings.filter(this.bookings.status());
+  }
+
+  clearBookingFilters(): void {
+    this.bookingType.set('');
+    this.fromDate.set('');
+    this.toDate.set('');
+    this.bookings.filter('');
+  }
+
+  /** Opens the booking detail; jobs and review-queue rows open their booking. */
+  openBooking(bookingId: string): void {
+    const generation = ++this.detailGeneration;
+    const current = (): boolean => generation === this.detailGeneration;
+    this.selected.set(null);
+    this.detailState.set('loading');
+    this.detailError.set(null);
+    this.history.set(null);
+    this.historyError.set(null);
+    this.job.set(null);
+    this.jobHistory.set(null);
+    this.jobHistoryError.set(null);
+    this.jobCase.set(null);
+    this.jobCaseError.set(null);
+    this.jobError.set(null);
+    this.customerName.set(null);
+    this.providerName.set(null);
+    this.serviceName.set(null);
+
+    this.api.booking(bookingId).subscribe({
+      next: (booking) => {
+        if (!current()) return;
+        this.selected.set(booking);
+        this.detailState.set('loaded');
+        this.api.customerName(booking.customerUserId).subscribe({
+          next: (name) => current() && this.customerName.set(name),
+          error: () => undefined,
+        });
+        this.api.providerAndService(booking.providerId, booking.serviceId).subscribe({
+          next: (names) => {
+            if (!current()) return;
+            this.providerName.set(names.providerName);
+            this.serviceName.set(names.serviceName);
+          },
+          error: () => undefined,
+        });
+        if (booking.jobId) this.loadJob(booking.jobId, current);
+      },
+      error: (error: unknown) => {
+        if (!current()) return;
+        this.detailError.set(describeAdminHttpError(error, 'load this booking'));
+        this.detailState.set('error');
+      },
+    });
+    this.api.bookingHistory(bookingId).subscribe({
+      next: (history) => current() && this.history.set(history),
+      error: (error: unknown) => current() && this.historyError.set(describeAdminHttpError(error, 'load the booking history')),
+    });
+  }
+
+  private loadJob(jobId: string, current: () => boolean): void {
+    this.api.job(jobId).subscribe({
+      next: (job) => current() && this.job.set(job),
+      error: (error: unknown) => current() && this.jobError.set(describeAdminHttpError(error, 'load the job')),
+    });
+    this.api.jobHistory(jobId).subscribe({
+      next: (history) => current() && this.jobHistory.set(history),
+      error: (error: unknown) => current() && this.jobHistoryError.set(describeAdminHttpError(error, 'load the job history')),
+    });
+    this.api.jobCase(jobId).subscribe({
+      next: (jobCase) => current() && this.jobCase.set(jobCase),
+      error: (error: unknown) => current() && this.jobCaseError.set(describeAdminHttpError(error, 'load the completion case')),
+    });
+  }
+
+  backToList(): void {
+    this.detailGeneration++;
+    this.detailState.set(null);
+    this.selected.set(null);
+  }
+
+  /** Payment is reported separately from job completion; absent means no payment record. */
+  paymentLabel(job: AdminJob | null): string {
+    if (!job) return 'No job';
+    return job.paymentStatus ? this.label(job.paymentStatus) : 'No payment recorded';
+  }
+
+  cancellationLabel(booking: AdminBooking): string {
+    if (booking.cancelledAtUtc) return 'Cancelled';
+    return booking.status === 'Cancelled' ? 'Cancelled (time not recorded)' : 'Not cancelled';
+  }
+
+  money(value: number | null): string | null {
+    return value === null ? null : `LKR ${value.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  short(id: string): string {
+    return id.slice(0, 8);
+  }
 }
 
 export { ServiceBookingDetailComponent as ServiceBookingComponent };
+export { PAGE_SIZE, localDayStartUtc };

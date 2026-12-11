@@ -1,247 +1,278 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Observable } from 'rxjs';
+import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
+import { PAGE_SIZE, PagedList } from '../nearfix-paged-list';
+import {
+  AdminBooking,
+  AdminComplaint,
+  AdminJob,
+  AdminPage,
+  COMPLAINANT_ROLES,
+  COMPLAINT_CATEGORIES,
+  COMPLAINT_STATUSES,
+  COMPLAINT_TEXT_MAX,
+  COMPLAINT_TEXT_MIN,
+  ComplaintStatus,
+  NearFixAdminApi,
+  humanizeNearFixEnum,
+} from '../nearfix-admin-api.service';
+import { CancellationRequestsComponent } from './cancellation-requests.component';
 
-export type ComplaintStatus = 'Open' | 'Under Review' | 'Resolved';
-export type IssueType =
-  | 'Workmanship Quality'
-  | 'Billing Discrepancy'
-  | 'Unpunctual / No-Show'
-  | 'Property Damage';
-export type JobStatus = 'Completed' | 'In Progress' | 'Cancelled';
-export type PaymentStatus = 'Paid' | 'Payment Held' | 'Payment Pending';
+export type ComplaintAction = 'start-review' | 'resolve' | 'reject';
 
-export interface SyntheticReviewHistoryEntry {
-  timestamp: string;
-  reviewerId: string;
-  actionNote: string;
-}
-
-export interface ComplaintRecord {
-  id: string; // e.g. 'CMP-1041'
-  bookingId: string; // e.g. 'NF-7210'
-  serviceName: string;
-  customerPseudonym: string; // No PII
-  providerPseudonym: string; // No PII
-  issueType: IssueType;
-  status: ComplaintStatus;
-  jobStatus: JobStatus;
-  paymentStatus: PaymentStatus;
-  submittedAt: string;
-  allegationSummary: string; // Customer report / allegation
-  verifiedFinding: string | null; // Verified administrative / technical finding (or null if pending)
-  reviewHistory: SyntheticReviewHistoryEntry[];
-}
-
+/**
+ * NearFix complaints and disputes, connected to the administrator complaint API.
+ * The complainant's description is an allegation; only an administrator's recorded decision is a finding.
+ * Complaint, booking, job and payment statuses come from separate records.
+ */
 @Component({
   selector: 'app-complaints-disputes',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CancellationRequestsComponent],
   templateUrl: './complaints-disputes.component.html',
   styleUrl: './complaints-disputes.component.css',
 })
-export class ComplaintsDisputesComponent {
-  readonly allComplaints = signal<ComplaintRecord[]>([]);
+export class ComplaintsDisputesComponent implements OnInit {
+  private readonly api = inject(NearFixAdminApi);
 
-  // Full-Page Detail View State
-  readonly isDetailView = signal<boolean>(false);
-  readonly isDetailDialogOpen = computed(() => this.isDetailView());
+  readonly statuses = COMPLAINT_STATUSES;
+  readonly categories = COMPLAINT_CATEGORIES;
+  readonly roles = COMPLAINANT_ROLES;
+  readonly textMin = COMPLAINT_TEXT_MIN;
+  readonly textMax = COMPLAINT_TEXT_MAX;
 
+  // Server-side filters
+  readonly categoryFilter = signal<string>('');
+  readonly roleFilter = signal<string>('');
+  readonly hasActiveFilters = computed(() => !!(this.complaints.status() || this.categoryFilter() || this.roleFilter()));
+
+  readonly complaints: PagedList<AdminComplaint> = new PagedList<AdminComplaint>(
+    (page: number): Observable<AdminPage<AdminComplaint>> =>
+      this.api.complaints(page, PAGE_SIZE, {
+        status: this.complaints.status() || null,
+        category: this.categoryFilter() || null,
+        complainantRole: this.roleFilter() || null,
+      }),
+    'complaints'
+  );
+
+  // KPI counts from the server (never derived from one page)
+  readonly counts = signal<Record<ComplaintStatus, number> | null>(null);
+  readonly countsError = signal<string | null>(null);
+  readonly totalCount = computed(() => {
+    const c = this.counts();
+    return c === null ? null : COMPLAINT_STATUSES.reduce((sum, s) => sum + c[s], 0);
+  });
+
+  // Detail
+  readonly isDetailView = signal(false);
+  readonly detailState = signal<AdminLoadState>('loading');
+  readonly detailError = signal<string | null>(null);
+  readonly selected = signal<AdminComplaint | null>(null);
+  readonly job = signal<AdminJob | null>(null);
+  readonly jobError = signal<string | null>(null);
+  readonly booking = signal<AdminBooking | null>(null);
+  readonly bookingError = signal<string | null>(null);
+  private detailGeneration = 0;
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
 
-  // Search & Filter Signals
-  readonly searchQuery = signal<string>('');
-  readonly statusFilter = signal<string>('all'); // 'all' | 'Open' | 'Under Review' | 'Resolved'
-  readonly issueTypeFilter = signal<string>('all'); // 'all' | 'Workmanship Quality' | ...
-
-  // Sorting Signals
-  readonly sortColumn = signal<'id' | 'customer' | 'serviceName' | 'submittedAt' | 'status'>('submittedAt');
-  readonly sortDirection = signal<'asc' | 'desc'>('desc');
-
-  // Selected Complaint ID
-  readonly selectedComplaintId = signal<string>('');
-
-  // Derived KPI Counts
-  readonly totalComplaintsCount = computed(() => this.allComplaints().length);
-  readonly openCount = computed(
-    () => this.allComplaints().filter((c) => c.status === 'Open').length
-  );
-  readonly underReviewCount = computed(
-    () => this.allComplaints().filter((c) => c.status === 'Under Review').length
-  );
-  readonly resolvedCount = computed(
-    () => this.allComplaints().filter((c) => c.status === 'Resolved').length
-  );
-
-  // Filtered Complaint List
-  readonly filteredComplaints = computed(() => {
-    let list = this.allComplaints();
-    const query = this.searchQuery().trim().toLowerCase();
-
-    if (query) {
-      list = list.filter(
-        (c) =>
-          c.id.toLowerCase().includes(query) ||
-          c.bookingId.toLowerCase().includes(query) ||
-          c.serviceName.toLowerCase().includes(query) ||
-          c.customerPseudonym.toLowerCase().includes(query) ||
-          c.providerPseudonym.toLowerCase().includes(query)
-      );
-    }
-
-    const status = this.statusFilter();
-    if (status !== 'all') {
-      list = list.filter((c) => c.status === status);
-    }
-
-    const issueType = this.issueTypeFilter();
-    if (issueType !== 'all') {
-      list = list.filter((c) => c.issueType === issueType);
-    }
-
-    return list;
-  });
-
-  // Sorted Complaint List
-  readonly sortedComplaints = computed(() => {
-    const list = [...this.filteredComplaints()];
-    const col = this.sortColumn();
-    const dir = this.sortDirection();
-
-    return list.sort((a, b) => {
-      let valA: string = '';
-      let valB: string = '';
-
-      if (col === 'customer') {
-        valA = a.customerPseudonym;
-        valB = b.customerPseudonym;
-      } else if (col === 'id') {
-        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
-        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
-        return dir === 'asc' ? numA - numB : numB - numA;
-      } else {
-        valA = a[col] || '';
-        valB = b[col] || '';
-      }
-
-      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
-      return dir === 'asc' ? cmp : -cmp;
-    });
-  });
-
-  readonly hasActiveFilters = computed(() => {
-    return (
-      this.searchQuery().trim() !== '' ||
-      this.statusFilter() !== 'all' ||
-      this.issueTypeFilter() !== 'all'
-    );
-  });
-
-  readonly currentRecordIndex = computed(() => {
-    const list = this.sortedComplaints();
-    const currentId = this.selectedComplaintId();
-    return list.findIndex((c) => c.id === currentId);
-  });
+  readonly currentRecordIndex = computed(() => this.complaints.items().findIndex((c) => c.complaintId === this.selected()?.complaintId));
   readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
   readonly canNavigateNext = computed(() => {
-    const idx = this.currentRecordIndex();
-    const list = this.sortedComplaints();
-    return idx >= 0 && idx < list.length - 1;
+    const index = this.currentRecordIndex();
+    return index >= 0 && index < this.complaints.items().length - 1;
   });
 
-  // Selected Complaint Record (falls back to first sorted item if current selection filtered out)
-  readonly selectedComplaint = computed(() => {
-    const list = this.sortedComplaints();
-    const id = this.selectedComplaintId();
-    const found = list.find((c) => c.id === id);
-    if (found) {
-      return found;
-    }
-    return list.length > 0 ? list[0] : null;
+  /** The most recent administrator decision (Resolved or Rejected) recorded in history, if any. */
+  readonly decision = computed(() => {
+    const history = this.selected()?.history ?? [];
+    return [...history].reverse().find((h) => h.newStatus === 'Resolved' || h.newStatus === 'Rejected') ?? null;
   });
 
-  toggleSort(column: 'id' | 'customer' | 'serviceName' | 'submittedAt' | 'status'): void {
-    if (this.sortColumn() === column) {
-      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
-    } else {
-      this.sortColumn.set(column);
-      this.sortDirection.set('asc');
-    }
+  // Actions (confirmation required)
+  readonly pendingAction = signal<ComplaintAction | null>(null);
+  readonly reason = signal('');
+  readonly userResponse = signal('');
+  readonly actionBusy = signal(false);
+  readonly actionError = signal<string | null>(null);
+  readonly actionMessage = signal<string | null>(null);
+  readonly decisionValid = computed(() => validText(this.reason()) && validText(this.userResponse()));
+
+  ngOnInit(): void {
+    this.complaints.load();
+    this.loadCounts();
   }
 
-  // Actions
+  label(value: string | null | undefined): string {
+    return value ? humanizeNearFixEnum(value) : 'Not recorded';
+  }
+
+  short(id: string): string {
+    return id.slice(0, 8);
+  }
+
+  onStatusFilterChange(event: Event): void {
+    this.complaints.filter((event.target as HTMLSelectElement).value);
+  }
+
+  onCategoryFilterChange(event: Event): void {
+    this.categoryFilter.set((event.target as HTMLSelectElement).value);
+    this.complaints.filter(this.complaints.status());
+  }
+
+  onRoleFilterChange(event: Event): void {
+    this.roleFilter.set((event.target as HTMLSelectElement).value);
+    this.complaints.filter(this.complaints.status());
+  }
+
+  clearFilters(): void {
+    this.categoryFilter.set('');
+    this.roleFilter.set('');
+    this.complaints.filter('');
+  }
+
   openDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !this.isDetailView()) {
       this.savedScrollPosition = window.scrollY;
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
-    if (triggerBtn instanceof HTMLElement) {
-      this.lastTriggerElement = triggerBtn;
-    }
-    this.selectedComplaintId.set(id);
+    if (triggerBtn instanceof HTMLElement) this.lastTriggerElement = triggerBtn;
     this.isDetailView.set(true);
-
-    setTimeout(() => {
-      const heading = document.getElementById('complaint-details-heading');
-      if (heading) {
-        heading.focus();
-      }
-    }, 50);
+    this.resetAction();
+    this.actionMessage.set(null);
+    this.loadDetail(id);
+    setTimeout(() => document.getElementById('complaint-details-heading')?.focus(), 50);
   }
 
   backToList(): void {
+    this.detailGeneration++;
     this.isDetailView.set(false);
+    this.selected.set(null);
     if (typeof window !== 'undefined') {
       setTimeout(() => {
         window.scrollTo({ top: this.savedScrollPosition, behavior: 'instant' });
-        if (this.lastTriggerElement) {
-          this.lastTriggerElement.focus();
-          this.lastTriggerElement = null;
-        }
+        this.lastTriggerElement?.focus();
+        this.lastTriggerElement = null;
       }, 50);
     }
   }
 
   selectPrevious(): void {
-    const list = this.sortedComplaints();
-    const currentId = this.selectedComplaintId();
-    const idx = list.findIndex(c => c.id === currentId);
-    if (idx > 0) {
-      this.selectedComplaintId.set(list[idx - 1].id);
-    }
+    if (this.canNavigatePrevious()) this.openDetails(this.complaints.items()[this.currentRecordIndex() - 1].complaintId);
   }
 
   selectNext(): void {
-    const list = this.sortedComplaints();
-    const currentId = this.selectedComplaintId();
-    const idx = list.findIndex(c => c.id === currentId);
-    if (idx >= 0 && idx < list.length - 1) {
-      this.selectedComplaintId.set(list[idx + 1].id);
-    }
+    if (this.canNavigateNext()) this.openDetails(this.complaints.items()[this.currentRecordIndex() + 1].complaintId);
   }
 
-  selectComplaint(id: string): void {
-    this.openDetails(id);
+  /** Opens the confirmation step; nothing is sent until confirmAction(). */
+  requestAction(action: ComplaintAction): void {
+    this.pendingAction.set(action);
+    this.actionError.set(null);
+    this.actionMessage.set(null);
   }
 
-  onSearchInput(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.searchQuery.set(target.value);
+  cancelAction(): void {
+    this.resetAction();
   }
 
-  onStatusFilterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.statusFilter.set(target.value);
+  onReasonInput(event: Event): void {
+    this.reason.set((event.target as HTMLTextAreaElement).value);
   }
 
-  onIssueTypeFilterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.issueTypeFilter.set(target.value);
+  onUserResponseInput(event: Event): void {
+    this.userResponse.set((event.target as HTMLTextAreaElement).value);
   }
 
-  clearFilters(): void {
-    this.searchQuery.set('');
-    this.statusFilter.set('all');
-    this.issueTypeFilter.set('all');
+  confirmAction(): void {
+    const complaint = this.selected();
+    const action = this.pendingAction();
+    if (!complaint || !action || this.actionBusy()) return;
+    if (action !== 'start-review' && !this.decisionValid()) return;
+    this.actionBusy.set(true);
+    this.actionError.set(null);
+    const request =
+      action === 'start-review'
+        ? this.api.startComplaintReview(complaint.complaintId)
+        : this.api.decideComplaint(complaint.complaintId, action, this.reason(), this.userResponse());
+    request.subscribe({
+      next: (updated) => {
+        this.actionBusy.set(false);
+        this.selected.set(updated);
+        this.resetAction();
+        this.actionMessage.set(`Complaint is now ${this.label(updated.status)}.`);
+        this.complaints.load();
+        this.loadCounts();
+      },
+      error: (error: unknown) => {
+        this.actionBusy.set(false);
+        this.actionError.set(describeAdminHttpError(error, 'update this complaint'));
+      },
+    });
   }
+
+  private resetAction(): void {
+    this.pendingAction.set(null);
+    this.reason.set('');
+    this.userResponse.set('');
+    this.actionError.set(null);
+  }
+
+  private loadCounts(): void {
+    this.countsError.set(null);
+    this.api.complaintCounts().subscribe({
+      next: (counts) => this.counts.set(counts),
+      error: (error: unknown) => {
+        this.counts.set(null);
+        this.countsError.set(describeAdminHttpError(error, 'load complaint counts'));
+      },
+    });
+  }
+
+  private loadDetail(id: string): void {
+    const generation = ++this.detailGeneration;
+    const current = (): boolean => generation === this.detailGeneration;
+    this.detailState.set('loading');
+    this.detailError.set(null);
+    this.selected.set(null);
+    this.job.set(null);
+    this.jobError.set(null);
+    this.booking.set(null);
+    this.bookingError.set(null);
+    this.api.complaint(id).subscribe({
+      next: (complaint) => {
+        if (!current()) return;
+        this.selected.set(complaint);
+        this.detailState.set('loaded');
+        if (!complaint.jobId) return;
+        this.api.job(complaint.jobId).subscribe({
+          next: (job) => {
+            if (!current()) return;
+            this.job.set(job);
+            this.api.booking(job.bookingId).subscribe({
+              next: (booking) => current() && this.booking.set(booking),
+              error: (error: unknown) => current() && this.bookingError.set(describeAdminHttpError(error, 'load the booking')),
+            });
+          },
+          error: (error: unknown) => {
+            if (!current()) return;
+            this.jobError.set(describeAdminHttpError(error, 'load the job'));
+            this.bookingError.set('Booking unavailable because the job could not be loaded.');
+          },
+        });
+      },
+      error: (error: unknown) => {
+        if (!current()) return;
+        this.detailError.set(describeAdminHttpError(error, 'load this complaint'));
+        this.detailState.set('error');
+      },
+    });
+  }
+}
+
+function validText(value: string): boolean {
+  const length = value.trim().length;
+  return length >= COMPLAINT_TEXT_MIN && length <= COMPLAINT_TEXT_MAX;
 }

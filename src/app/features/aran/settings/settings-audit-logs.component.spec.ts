@@ -2,11 +2,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SettingsAuditLogsComponent } from './settings-audit-logs.component';
 import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { HttpRequest, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { vi } from 'vitest';
 
 describe('SettingsAuditLogsComponent', () => {
   let component: SettingsAuditLogsComponent;
   let fixture: ComponentFixture<SettingsAuditLogsComponent>;
   let themeService: ThemeSettingsService;
+  let http: HttpTestingController;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -14,12 +18,13 @@ describe('SettingsAuditLogsComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [SettingsAuditLogsComponent],
-      providers: [ThemeSettingsService],
+      providers: [ThemeSettingsService, provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SettingsAuditLogsComponent);
     component = fixture.componentInstance;
     themeService = TestBed.inject(ThemeSettingsService);
+    http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
 
@@ -33,7 +38,7 @@ describe('SettingsAuditLogsComponent', () => {
     expect(component).toBeTruthy();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Settings & Audit Logs');
-    expect(compiled.textContent).toContain('Demo data · Read-only preview');
+    expect(compiled.textContent).toContain('Local preferences · Live audit logs');
   });
 
   it('should default to Audit Logs as first tab and switch between all 6 settings tabs', () => {
@@ -270,248 +275,217 @@ describe('SettingsAuditLogsComponent', () => {
 
     it('should display honest read-only security statuses without fake toggles', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Auth Backend Required');
-      expect(compiled.textContent).toContain('Server Enforcement Required');
+      expect(compiled.textContent).toContain('Server Enforced');
+      expect(compiled.textContent).toContain('Single Admin Role');
       expect(compiled.textContent).toContain('Not Connected');
-      expect(compiled.textContent).toContain('Authentication is currently simulated for administrative preview');
+      expect(compiled.textContent).toContain('Admin sign-in is verified by the ARAN backend');
+      expect(compiled.textContent).not.toContain('simulated');
     });
   });
 
-  describe('Audit Logs Viewer & Controls', () => {
-    beforeEach(() => {
-      component.setTab('audit-logs');
+  describe('Audit Logs (live server records, mocked HTTP)', () => {
+    const URL = '/api/admin/audit-logs';
+    const isList = (r: HttpRequest<unknown>) => r.method === 'GET' && r.url === URL;
+    const listRequests = (): TestRequest[] => http.match((r) => isList(r) && r.params.get('pageSize') !== '1');
+    const text = (id: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const byTestId = (id: string) => (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`);
+
+    // AuditLogResponse as the server serialises it.
+    function entry(id: string, extra: Record<string, unknown> = {}) {
+      return {
+        auditId: `${id}aaaaaa-1111-2222-3333-44445555${id}`,
+        actorUserId: '9f8e7d6c-1111-2222-3333-abcdef123456',
+        module: 'NearFix', action: 'Updated', entityType: 'TransportSetting',
+        entityId: '0a0b0c0d-1111-2222-3333-999988887777',
+        oldValues: { rateLkrPerKm: 100 }, newValues: { rateLkrPerKm: 120 },
+        createdAt: '2026-12-10T08:00:00Z',
+        ...extra,
+      };
+    }
+    const page = (items: unknown[], totalCount: number, pageNo = 1, size = 10) =>
+      ({ items, page: pageNo, pageSize: size, totalCount });
+
+    function flushCounts(total = 42, admin = 7): void {
+      const counts = http.match((r) => isList(r) && r.params.get('pageSize') === '1');
+      expect(counts.length).toBe(2);
+      counts.find((r) => !r.request.params.has('module'))!.flush(page([], total, 1, 1));
+      counts.find((r) => r.request.params.get('module') === 'Shared')!.flush(page([], admin, 1, 1));
+    }
+
+    function flushList(body: object): TestRequest {
+      const [req] = listRequests();
+      req.flush(body);
       fixture.detectChanges();
+      return req;
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      http.verify();
     });
 
-    it('should derive 4 KPI counts from synthetic audit records', () => {
-      expect(component.totalEventsCount()).toBe(9);
-      expect(component.administrativeCount()).toBe(1);
-      expect(component.securityCount()).toBe(2);
-      expect(component.reviewRequiredCount()).toBe(3);
+    it('requests the first server page and shows loading first', () => {
+      expect(byTestId('audit-loading')).not.toBeNull();
+      const [req] = listRequests();
+      expect(req.request.params.get('page')).toBe('1');
+      expect(req.request.params.get('pageSize')).toBe('10');
+      expect(req.request.params.keys().sort()).toEqual(['page', 'pageSize']);
+      flushCounts();
+      req.flush(page([], 0));
     });
 
-    it('should filter audit events by date range', () => {
-      // Filter for Today (Nov 21, 2026)
-      component.dateRangeFilter.set('today');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(4);
-      expect(component.filteredAuditEvents().every((e) => e.timestamp.startsWith('2026-11-21'))).toBe(true);
-
-      // Filter for Yesterday (Nov 20, 2026)
-      component.dateRangeFilter.set('yesterday');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(3);
-      expect(component.filteredAuditEvents().every((e) => e.timestamp.startsWith('2026-11-20'))).toBe(true);
-
-      // Reset to all
-      component.dateRangeFilter.set('all');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(9);
+    it('shows KPI totals from the server and Not available for unrecorded metrics', () => {
+      flushCounts(42, 7);
+      flushList(page([entry('a')], 42));
+      expect(text('kpi-total-audit')).toBe('42');
+      expect(text('kpi-admin-audit')).toBe('7');
+      expect(text('kpi-critical-audit')).toBe('Not available');
+      expect(text('kpi-review-audit')).toBe('Not available');
     });
 
-    it('should filter audit events by action category', () => {
-      component.actionCategoryFilter.set('Emergency Triage');
+    it('renders server records with shortened identifiers and only approved change fields', () => {
+      flushCounts();
+      flushList(page([
+        entry('a', { oldValues: { rateLkrPerKm: 100, email: 'x@example.com' }, newValues: { rateLkrPerKm: 120, token: 'secret-token' } }),
+        entry('b', { actorUserId: null, module: 'Shared', action: 'RoleAssigned', entityType: 'UserRole', oldValues: null, newValues: { roleCode: 'admin', scope: 'shared' } }),
+      ], 2));
+      const content = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(content).toContain('Updated · Transport setting');
+      expect(content).toContain('User …ef123456');
+      expect(content).toContain('System');
+      expect(content).toContain('Administration');
+      expect(content).toContain('Role assigned · User role');
+      expect(content).toContain('Not recorded');
+      expect(content).not.toContain('9f8e7d6c-1111-2222-3333-abcdef123456');
+
+      component.openDetails(component.allAuditEvents()[0].auditId);
+      const detail = http.expectOne(`${URL}/aaaaaaa-1111-2222-3333-44445555a`);
+      detail.flush(entry('a', { oldValues: { rateLkrPerKm: 100, email: 'x@example.com' }, newValues: { rateLkrPerKm: 120, token: 'secret-token' } }));
       fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(3);
-      expect(component.filteredAuditEvents().every((e) => e.actionCategory === 'Emergency Triage')).toBe(true);
-
-      component.actionCategoryFilter.set('Dispute & Complaints');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(3);
-      expect(component.filteredAuditEvents().every((e) => e.actionCategory === 'Dispute & Complaints')).toBe(true);
-
-      component.actionCategoryFilter.set('Relief Coordination');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(1);
-      expect(component.filteredAuditEvents()[0].id).toBe('AUD-1047');
-    });
-
-    it('should enforce SOS safeguards: AI flags route to human review and offline SOS remains "Not sent"', () => {
-      // Check AUD-1043: Offline SOS draft marked "Not sent"
-      const sosReceiptEvent = component.allAuditEvents().find((e) => e.id === 'AUD-1043')!;
-      expect(sosReceiptEvent.previousState).toContain('Not sent');
-      expect(sosReceiptEvent.notes).toContain('Strict safeguard: Receipt is distinct from rescue dispatch');
-
-      // Check AUD-1049: AI anomaly tag routes to human review and never automatically rejects SOS
-      const aiFlagEvent = component.allAuditEvents().find((e) => e.id === 'AUD-1049')!;
-      expect(aiFlagEvent.result).toBe('Under Review');
-      expect(aiFlagEvent.notes).toContain('AI-generated anomaly tags flag records to assist human operators but never automatically reject emergency SOS requests');
-      expect(aiFlagEvent.notes).toContain('Offline SOS remains "Not sent" until server acknowledgment');
-    });
-
-    it('should search audit events by Event ID or Actor ID', () => {
-      component.searchQuery.set('AUD-1043');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(1);
-      expect(component.filteredAuditEvents()[0].id).toBe('AUD-1043');
-
-      component.searchQuery.set('ADM-04');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(1);
-      expect(component.filteredAuditEvents()[0].actorId).toBe('ADM-04');
-    });
-
-    it('should filter audit events by domain, severity, and result', () => {
-      component.domainFilter.set('NearFix');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().every((e) => e.domain === 'NearFix')).toBe(true);
-
-      component.domainFilter.set('RescueLink LK');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().every((e) => e.domain === 'RescueLink LK')).toBe(true);
-
-      component.domainFilter.set('all');
-      component.severityFilter.set('Critical');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().every((e) => e.severity === 'Critical')).toBe(true);
-    });
-
-    it('should clear audit filters when clearAuditFilters is called', () => {
-      component.searchQuery.set('NONEXISTENT-QUERY-XYZ');
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(0);
-
-      component.clearAuditFilters();
-      fixture.detectChanges();
-      expect(component.filteredAuditEvents().length).toBe(9);
-    });
-
-    it('should open full-page audit details only via View Details button with Back, Previous, and Next navigation', () => {
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('[data-testid="audit-detail-panel"]')).toBeNull();
-      expect(component.isDetailView()).toBe(false);
-
-      // Clicking a table row must NOT open details
-      const firstRow = compiled.querySelector('[data-testid^="audit-row-"]') as HTMLTableRowElement;
-      expect(firstRow).not.toBeNull();
-      firstRow.click();
-      fixture.detectChanges();
-      expect(component.isDetailView()).toBe(false);
-
-      // Clicking View Details opens full-page details
-      const viewBtn = compiled.querySelector('[data-testid="view-details-audit-AUD-1048"]') as HTMLButtonElement;
-      expect(viewBtn).not.toBeNull();
-      viewBtn.click();
-      fixture.detectChanges();
-
-      expect(component.isDetailView()).toBe(true);
-      expect(component.selectedEvent()?.id).toBe('AUD-1048');
-      const detailsView = compiled.querySelector('[data-testid="audit-details-view"]') as HTMLElement;
-      expect(detailsView).not.toBeNull();
-      expect(detailsView.textContent).toContain('Approved Estimate');
-      expect(detailsView.textContent).toContain('Disputed Invoice');
-
-      // Previous / Next navigation
-      component.selectPrevious();
-      fixture.detectChanges();
-      expect(component.selectedEvent()?.id).not.toBe('AUD-1048');
-
-      // Back to list preserves Audit Logs tab
-      const backBtn = compiled.querySelector('[data-testid="back-to-audit-list-btn"]') as HTMLButtonElement;
-      backBtn.click();
-      fixture.detectChanges();
-      expect(component.isDetailView()).toBe(false);
-      expect(component.activeTab()).toBe('audit-logs');
-    });
-
-    it('should hide list KPI/filters in detail view and directly download a standalone HTML report for only the selected audit record', () => {
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('[data-testid="download-audit-report-btn"]')).toBeNull();
-
-      // Open details for AUD-1048
-      component.openDetails('AUD-1048');
-      fixture.detectChanges();
-
-      expect(compiled.querySelector('[data-testid="kpi-total-audit"]')).toBeNull();
-      expect(compiled.querySelector('[data-testid="audit-search-input"]')).toBeNull();
-
-      const downloadBtn = compiled.querySelector('[data-testid="download-audit-record-report-btn"]') as HTMLButtonElement;
-      expect(downloadBtn).not.toBeNull();
-      expect(downloadBtn.textContent).toContain('Download HTML Report');
-
-      // Verify HTML content includes only AUD-1048 and escapes dynamic HTML
-      const selected = component.selectedEvent()!;
-      const html = component.buildAuditReportHtml({
-        ...selected,
-        notes: '<script>alert(1)</script> & verified',
-      });
-      expect(html).toContain('ARAN Admin Console');
-      expect(html).toContain('Individual Audit Record Report');
-      expect(html).toContain('Simulated, read-only demonstration record');
-      expect(html).toContain('AUD-1048');
-      expect(html).toContain('Approved Estimate');
-      expect(html).toContain('Disputed Invoice');
-      expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; verified');
-      expect(html).not.toContain('AUD-1041');
-
-      // Spy on Blob URL lifecycle & anchor download attribute
-      const createUrlSpy = vi.fn().mockReturnValue('blob:mock-url');
-      const revokeUrlSpy = vi.fn();
-      const origCreate = URL.createObjectURL;
-      const origRevoke = URL.revokeObjectURL;
-      URL.createObjectURL = createUrlSpy;
-      URL.revokeObjectURL = revokeUrlSpy;
-
-      const downloadedFiles: string[] = [];
-      const origCreateElement = document.createElement.bind(document);
-      const createElementSpy = vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
-        const el = origCreateElement(tag);
-        if (tag === 'a') {
-          el.click = () => {
-            downloadedFiles.push(el.getAttribute('download') ?? '');
-          };
-        }
-        return el;
-      });
-
-      try {
-        downloadBtn.click();
-        fixture.detectChanges();
-
-        expect(createUrlSpy).toHaveBeenCalledTimes(1);
-        expect(revokeUrlSpy).toHaveBeenCalledWith('blob:mock-url');
-        expect(downloadedFiles[0]).toBe('AUD-1048-Audit-Report.html');
-
-        // Navigate to previous/next record and verify the downloaded report matches the newly displayed record
-        component.selectPrevious();
-        fixture.detectChanges();
-        const nextRecord = component.selectedEvent()!;
-        expect(nextRecord.id).not.toBe('AUD-1048');
-
-        component.downloadIndividualAuditReport();
-        expect(downloadedFiles[1]).toBe(`${nextRecord.id}-Audit-Report.html`);
-      } finally {
-        createElementSpy.mockRestore();
-        URL.createObjectURL = origCreate;
-        URL.revokeObjectURL = origRevoke;
+      expect(text('audit-detail-previous')).toBe('rateLkrPerKm: 100 · 1 field(s) withheld');
+      expect(text('audit-detail-new')).toBe('rateLkrPerKm: 120 · 1 field(s) withheld');
+      const detailText = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      for (const secret of ['x@example.com', 'secret-token', '0a0b0c0d-1111-2222-3333-999988887777']) {
+        expect(detailText).not.toContain(secret);
       }
     });
 
-    it('should support sorting audit events and paginating the table', () => {
-      expect(component.sortColumn()).toBe('timestamp');
-      expect(component.sortDirection()).toBe('desc');
+    it('sends supported filters to the server and resets to page 1', () => {
+      vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-11T06:00:00Z'));
+      flushCounts();
+      flushList(page([entry('a')], 30));
 
-      component.toggleSort('id');
+      component.onDomainFilterChange({ target: { value: 'RescueLink LK' } } as unknown as Event);
+      let [req] = listRequests();
+      expect(req.request.params.get('module')).toBe('RescueLink');
+      req.flush(page([], 0));
+
+      component.onActionCategoryFilterChange({ target: { value: 'StatusChanged' } } as unknown as Event);
+      [req] = listRequests();
+      expect(req.request.params.get('action')).toBe('StatusChanged');
+      req.flush(page([], 0));
+
+      component.onDateRangeFilterChange({ target: { value: 'today' } } as unknown as Event);
+      [req] = listRequests();
+      // Sri Lanka 11 Dec 2026, 00:00 to 23:59:59.999 (+05:30), both inclusive on the server.
+      expect(req.request.params.get('from')).toBe('2026-12-10T18:30:00.000Z');
+      expect(req.request.params.get('to')).toBe('2026-12-11T18:29:59.999Z');
+      expect(req.request.params.get('page')).toBe('1');
+      req.flush(page([], 0));
       fixture.detectChanges();
-      expect(component.sortColumn()).toBe('id');
-      expect(component.sortDirection()).toBe('desc');
+      expect(text('empty-audit-state')).toContain('No audit records match your filters');
 
-      // Pagination
-      expect(component.pageSize()).toBe(10);
-      expect(component.currentPage()).toBe(1);
-      expect(component.paginatedAuditEvents().length).toBeLessThanOrEqual(10);
+      component.clearAuditFilters();
+      [req] = listRequests();
+      expect(req.request.params.keys().sort()).toEqual(['page', 'pageSize']);
+      req.flush(page([], 0));
     });
 
-    it('should never contain sensitive secrets, passwords, or exact coordinates in audit fixtures', () => {
-      const records = component.allAuditEvents();
-      records.forEach((r) => {
-        const text = `${r.action} ${r.notes} ${r.previousState} ${r.newState}`.toLowerCase();
-        expect(text).not.toContain('password');
-        expect(text).not.toContain('secret_key');
-        expect(text).not.toContain('bearer ');
-        expect(text).not.toContain('auth_token');
-        expect(text).not.toMatch(/\d{1,3}\.\d{4,},\s*\d{1,3}\.\d{4,}/); // No raw GPS coordinates
-      });
+    it('disables filters and sorting the server does not support', () => {
+      flushCounts();
+      flushList(page([entry('a')], 1));
+      for (const id of ['audit-search-input', 'severity-filter', 'result-filter']) {
+        expect((byTestId(id) as HTMLInputElement).disabled).toBe(true);
+      }
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="audit-table"] thead button').length).toBe(0);
+    });
+
+    it('uses server pagination for Next, Previous and page size', () => {
+      flushCounts();
+      flushList(page(Array.from({ length: 10 }, (_, i) => entry(String(i))), 25));
+      expect(text('audit-range')).toContain('1–10 of 25');
+      expect(text('audit-page-label')).toBe('Page 1 of 3');
+
+      (byTestId('audit-next-page') as HTMLButtonElement).click();
+      let [req] = listRequests();
+      expect(req.request.params.get('page')).toBe('2');
+      req.flush(page([entry('k')], 25, 2));
+      fixture.detectChanges();
+      expect(text('audit-range')).toContain('11–11 of 25');
+
+      component.onPageSizeChange({ target: { value: '25' } } as unknown as Event);
+      [req] = listRequests();
+      expect(req.request.params.get('page')).toBe('1');
+      expect(req.request.params.get('pageSize')).toBe('25');
+      req.flush(page([], 25, 1, 25));
+    });
+
+    it('opens details via GET by ID, navigates within the page, and reports detail errors', () => {
+      flushCounts();
+      flushList(page([entry('a'), entry('b')], 12));
+      const [first, second] = component.allAuditEvents();
+
+      (byTestId(`view-details-audit-${first.auditId}`) as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(byTestId('audit-detail-loading')).not.toBeNull();
+      http.expectOne(`${URL}/${first.auditId}`).flush(entry('a', { newValues: { rateLkrPerKm: 150 } }));
+      fixture.detectChanges();
+      expect(text('audit-detail-new')).toBe('rateLkrPerKm: 150');
+      expect(text('audit-record-counter')).toBe('1 / 12');
+
+      (byTestId('audit-next-btn') as HTMLButtonElement).click();
+      http.expectOne(`${URL}/${second.auditId}`).flush({}, { status: 404, statusText: 'Not Found' });
+      fixture.detectChanges();
+      expect(text('audit-detail-error')).toContain('not found');
+      expect(text('audit-record-counter')).toBe('2 / 12');
+      expect((byTestId('audit-next-btn') as HTMLButtonElement).disabled).toBe(true);
+
+      (byTestId('back-to-audit-list-btn') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(byTestId('audit-table')).not.toBeNull();
+    });
+
+    it('downloads a report containing only the displayed record data', () => {
+      flushCounts();
+      flushList(page([entry('a')], 1));
+      component.openDetails(component.allAuditEvents()[0].auditId);
+      http.expectOne(`${URL}/${component.allAuditEvents()[0].auditId}`).flush(entry('a'));
+      const html = component.buildAuditReportHtml(component.selectedEvent()!);
+      expect(html).toContain('Updated · Transport setting');
+      expect(html).toContain('rateLkrPerKm: 120');
+      expect(html).not.toContain('Simulated');
+      expect(html).not.toContain('9f8e7d6c-1111-2222-3333-abcdef123456');
+    });
+
+    it('shows an error with retry instead of records when the server fails', () => {
+      http.match((r) => isList(r) && r.params.get('pageSize') === '1')
+        .forEach((r) => r.flush({}, { status: 503, statusText: 'Unavailable' }));
+      flushList({});
+      expect(byTestId('audit-error')).not.toBeNull();
+      expect(byTestId('empty-audit-state')).toBeNull();
+      expect(text('kpi-total-audit')).toBe('N/A');
+
+      (byTestId('audit-error')!.querySelector('button') as HTMLButtonElement).click();
+      flushCounts();
+      flushList(page([], 0));
+      expect(text('empty-audit-state')).toContain('No audit records available');
+    });
+
+    it('treats a malformed response as an error, not as data', () => {
+      flushCounts();
+      flushList(page([entry('a', { module: 'Billing' })], 1));
+      expect(byTestId('audit-error')).not.toBeNull();
     });
   });
 

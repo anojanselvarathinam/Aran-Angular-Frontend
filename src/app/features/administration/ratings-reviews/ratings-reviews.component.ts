@@ -1,22 +1,12 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
+import { AdminPage, AdminReview, NearFixAdminApi } from '../../nearfix/nearfix-admin-api.service';
 
 export type RatingTab = 'nearfix' | 'rescuelink';
 
-export interface RatingDistribution {
-  stars: number;
-  count: number;
-  percentage: number;
-}
-
-export interface ReviewItem {
-  id: string;
-  authorName: string;
-  rating: number;
-  date: string;
-  comment: string;
-  appBadge?: string;
-}
+/** Latest reviews shown on this page; the server total comes from the page's totalCount. */
+export const REVIEW_PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-ratings-reviews',
@@ -25,87 +15,53 @@ export interface ReviewItem {
   templateUrl: './ratings-reviews.component.html',
   styleUrl: './ratings-reviews.component.css',
 })
-export class RatingsReviewsComponent {
+export class RatingsReviewsComponent implements OnInit {
+  private readonly api = inject(NearFixAdminApi);
+
   readonly activeTab = signal<RatingTab>('nearfix');
 
-  readonly nearfixRawDistribution = [
-    { stars: 5, count: 0 },
-    { stars: 4, count: 0 },
-    { stars: 3, count: 0 },
-    { stars: 2, count: 0 },
-    { stars: 1, count: 0 },
-  ];
+  readonly state = signal<AdminLoadState>('loading');
+  readonly error = signal<string | null>(null);
+  readonly page = signal<AdminPage<AdminReview> | null>(null);
 
-  readonly nearfixReviews: ReviewItem[] = [];
+  ngOnInit(): void {
+    this.load();
+  }
 
-  // Note: Disaster triage, SOS urgency, aid eligibility, and rescue outcomes are NEVER rated.
-  readonly rescuelinkRawDistribution = [
-    { stars: 5, count: 0 },
-    { stars: 4, count: 0 },
-    { stars: 3, count: 0 },
-    { stars: 2, count: 0 },
-    { stars: 1, count: 0 },
-  ];
-
-  readonly rescuelinkReviews: ReviewItem[] = [];
+  load(): void {
+    this.state.set('loading');
+    this.error.set(null);
+    this.api.reviews(1, REVIEW_PAGE_SIZE).subscribe({
+      next: (page) => {
+        this.page.set(page);
+        this.state.set('loaded');
+      },
+      error: (error: unknown) => {
+        this.page.set(null);
+        this.error.set(describeAdminHttpError(error, 'load NearFix reviews'));
+        this.state.set('error');
+      },
+    });
+  }
 
   selectTab(tab: RatingTab): void {
     this.activeTab.set(tab);
   }
 
-  // NearFix Derived Metrics
-  get nearfixTotalReviews(): number {
-    return this.nearfixRawDistribution.reduce((acc, curr) => acc + curr.count, 0);
+  /** Server total across all pages and moderation states; never the length of the loaded page. */
+  totalLabel(): string {
+    const page = this.page();
+    if (this.state() === 'loading') return '…';
+    return this.state() === 'loaded' && page ? String(page.totalCount) : 'N/A';
   }
 
-  get nearfixTotalPoints(): number {
-    return this.nearfixRawDistribution.reduce((acc, curr) => acc + curr.stars * curr.count, 0);
+  /** Identity-free label: who wrote the rating, never which person. */
+  reviewerLabel(review: AdminReview): string {
+    return review.direction === 'CustomerToProvider' ? 'Customer review of provider' : 'Provider review of customer';
   }
 
-  get nearfixAverageRating(): number {
-    const total = this.nearfixTotalReviews;
-    return total === 0 ? 0 : Number((this.nearfixTotalPoints / total).toFixed(2));
-  }
-
-  get nearfixFormattedAverage(): string {
-    const total = this.nearfixTotalReviews;
-    return total === 0 ? '0.0' : (this.nearfixTotalPoints / total).toFixed(1);
-  }
-
-  get nearfixDistribution(): RatingDistribution[] {
-    const total = this.nearfixTotalReviews;
-    return this.nearfixRawDistribution.map((item) => ({
-      stars: item.stars,
-      count: item.count,
-      percentage: total === 0 ? 0 : Number(((item.count / total) * 100).toFixed(1)),
-    }));
-  }
-
-  // RescueLink LK Derived Metrics
-  get rescuelinkTotalReviews(): number {
-    return this.rescuelinkRawDistribution.reduce((acc, curr) => acc + curr.count, 0);
-  }
-
-  get rescuelinkTotalPoints(): number {
-    return this.rescuelinkRawDistribution.reduce((acc, curr) => acc + curr.stars * curr.count, 0);
-  }
-
-  get rescuelinkAverageRating(): number {
-    const total = this.rescuelinkTotalReviews;
-    return total === 0 ? 0 : Number((this.rescuelinkTotalPoints / total).toFixed(2));
-  }
-
-  get rescuelinkFormattedAverage(): string {
-    const total = this.rescuelinkTotalReviews;
-    return total === 0 ? '0.0' : (this.rescuelinkTotalPoints / total).toFixed(1);
-  }
-
-  get rescuelinkDistribution(): RatingDistribution[] {
-    const total = this.rescuelinkTotalReviews;
-    return this.rescuelinkRawDistribution.map((item) => ({
-      stars: item.stars,
-      count: item.count,
-      percentage: total === 0 ? 0 : Number(((item.count / total) * 100).toFixed(1)),
-    }));
+  statusLabel(review: AdminReview): string {
+    const moderation = review.moderationStatus === 'Clear' ? 'Not flagged' : review.moderationStatus;
+    return review.publishedAtUtc ? moderation : `${moderation} · Unpublished`;
   }
 }

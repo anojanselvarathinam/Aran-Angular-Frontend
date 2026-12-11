@@ -1,8 +1,9 @@
-import { Component, computed, signal, inject, OnInit } from '@angular/core';
+import { Component, computed, effect, signal, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { EMPTY, expand, forkJoin, of, reduce } from 'rxjs';
-import { catchError, tap, timeout } from 'rxjs/operators';
+import { EMPTY, expand, forkJoin, of, reduce, Subscription } from 'rxjs';
+import { catchError, switchMap, tap, timeout } from 'rxjs/operators';
 import { UsersApprovalsService } from './users-approvals.service';
+import { describeAdminHttpError } from '../../../core/services/admin-http-error';
 
 export type PlatformWorkflow = 'NearFix' | 'RescueLink LK' | '—';
 export type AccountStatus = string;
@@ -57,7 +58,10 @@ export class UsersApprovalsComponent implements OnInit {
   private readonly api = inject(UsersApprovalsService);
   readonly totalAccountsCount = signal<number | string>('...');
   readonly pendingApprovalsCount = signal<number | string>('...');
-  readonly underReviewCount = signal<string>('—');
+  /** The backend has no "Under Review" application status. */
+  readonly underReviewCount = signal<string>('Not available');
+  readonly actionBusy = signal(false);
+  readonly actionError = signal<string | null>(null);
   readonly roleChangeRequestsCount = signal<number | string>('...');
   readonly directoryState = signal<'loading' | 'error' | 'ready'>('loading');
   readonly guestAccounts = signal<GuestAccount[]>([]);
@@ -128,7 +132,7 @@ export class UsersApprovalsComponent implements OnInit {
           reviewStatus: application?.status ?? (validApplications ? 'No Pending Change' : '—'),
           submissionDate: application?.createdAt ?? '—',
           requestReason: application?.reason ?? '—',
-          reviewHistory: application?.reviewedAt && application.reviewedBy ? [{ timestamp: application.reviewedAt, reviewerId: application.reviewedBy, actionNote: application.reviewNotes || application.status }] : [],
+          reviewHistory: application?.reviewedAt && application.reviewedBy ? [{ timestamp: application.reviewedAt, reviewerId: `Admin …${application.reviewedBy.replace(/-/g, '').slice(-8)}`, actionNote: application.reviewNotes || application.status }] : [],
         };
       }));
       this.directoryState.set('ready');
@@ -140,6 +144,56 @@ export class UsersApprovalsComponent implements OnInit {
 
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
+
+  // Volunteer identity photos (NIC front/back and live face photo) for the open application.
+  readonly identityPhotos = signal<{ front: string | null; back: string | null; face: string | null }>({ front: null, back: null, face: null });
+  readonly identityPhotoMessage = signal<string>('');
+  private identityFor: string | null = null;
+  private identityRequest: Subscription | null = null;
+  private readonly identityLoader = effect(() => {
+    const account = this.selectedAccount();
+    const open = this.isDetailView();
+    const id = open && account?.requestedRole === 'volunteer' ? account.applicationId ?? null : null;
+    if (id !== this.identityFor) {
+      this.identityFor = id;
+      this.loadIdentityPhotos(id);
+    }
+  });
+
+  private clearIdentityPhotos(): void {
+    const photos = this.identityPhotos();
+    for (const url of [photos.front, photos.back, photos.face]) if (url) URL.revokeObjectURL(url);
+    this.identityPhotos.set({ front: null, back: null, face: null });
+  }
+
+  private loadIdentityPhotos(applicationId: string | null): void {
+    this.identityRequest?.unsubscribe();
+    this.clearIdentityPhotos();
+    this.identityPhotoMessage.set('');
+    if (!applicationId) return;
+    this.identityPhotoMessage.set('Loading identity photos…');
+    this.identityRequest = this.api.identity(applicationId).pipe(
+      timeout({ first: 12000 }),
+      switchMap(identity => {
+        if (identity.status !== 'Submitted' && identity.status !== 'Approved') return of(null);
+        const photo = (side: string, exists: boolean) => exists
+          ? this.api.identityImage(applicationId, side).pipe(timeout({ first: 12000 }), catchError(() => of(null)))
+          : of(null);
+        return forkJoin({ front: photo('front', identity.frontUploaded), back: photo('back', identity.backUploaded), face: photo('face', !!identity.faceUploaded) });
+      }),
+    ).subscribe({
+      next: blobs => {
+        if (!blobs) { this.identityPhotoMessage.set('No identity photos were submitted.'); return; }
+        this.identityPhotos.set({
+          front: blobs.front ? URL.createObjectURL(blobs.front) : null,
+          back: blobs.back ? URL.createObjectURL(blobs.back) : null,
+          face: blobs.face ? URL.createObjectURL(blobs.face) : null,
+        });
+        this.identityPhotoMessage.set('');
+      },
+      error: error => this.identityPhotoMessage.set(error?.status === 404 ? 'No identity photos were submitted.' : 'Identity photos unavailable.'),
+    });
+  }
 
   readonly allAccounts = signal<UserApprovalAccount[]>([]);
 
@@ -238,6 +292,7 @@ export class UsersApprovalsComponent implements OnInit {
 
   // User Actions
   openDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+    this.actionError.set(null);
     if (typeof window !== 'undefined') {
       this.savedScrollPosition = window.scrollY;
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -308,9 +363,12 @@ export class UsersApprovalsComponent implements OnInit {
 
   approveSelected(reviewNotes = ''): void {
     const account = this.selectedAccount();
-    if (!account?.applicationId) return;
+    if (!account?.applicationId || this.actionBusy()) return;
+    this.actionBusy.set(true);
+    this.actionError.set(null);
     this.api.approveApplication(account.applicationId, reviewNotes || undefined).subscribe({
-      next: () => this.ngOnInit(),
+      next: () => { this.actionBusy.set(false); this.ngOnInit(); },
+      error: (error: unknown) => { this.actionBusy.set(false); this.actionError.set(describeAdminHttpError(error, 'approve this application')); },
     });
   }
 
@@ -322,9 +380,12 @@ export class UsersApprovalsComponent implements OnInit {
 
   rejectSelected(reviewNotes: string): void {
     const account = this.selectedAccount();
-    if (!account?.applicationId || !reviewNotes.trim()) return;
+    if (!account?.applicationId || !reviewNotes.trim() || this.actionBusy()) return;
+    this.actionBusy.set(true);
+    this.actionError.set(null);
     this.api.rejectApplication(account.applicationId, reviewNotes.trim()).subscribe({
-      next: () => this.ngOnInit(),
+      next: () => { this.actionBusy.set(false); this.ngOnInit(); },
+      error: (error: unknown) => { this.actionBusy.set(false); this.actionError.set(describeAdminHttpError(error, 'reject this application')); },
     });
   }
 

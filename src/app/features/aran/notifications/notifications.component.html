@@ -19,11 +19,11 @@
           <span
             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs"
           >
-            Simulated data · Admin preview
+            Live inbox · Your admin account
           </span>
         </div>
         <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-[#B5C0CD] mt-0.5">
-          Operational updates and items requiring administrative attention.
+          Server notifications addressed to the signed-in administrator, newest first.
         </p>
       </div>
     </div>
@@ -48,7 +48,7 @@
           class="block text-2xl font-black text-[#0a192f] dark:text-[#EDF0F4] tracking-tight"
           data-testid="kpi-total-notifications"
         >
-          {{ totalCount() }}
+          {{ totalLabel() }}
         </span>
       </div>
     </div>
@@ -70,7 +70,7 @@
           class="block text-2xl font-black text-[#1976d2] dark:text-[#88AFD6] tracking-tight"
           data-testid="kpi-unread-notifications"
         >
-          {{ unreadCount() }}
+          {{ unreadLabel() }}
         </span>
       </div>
     </div>
@@ -92,8 +92,9 @@
         <span
           class="block text-2xl font-black text-amber-600 dark:text-[#D8B77A] tracking-tight"
           data-testid="kpi-requires-review"
+          title="The server does not flag notifications for review"
         >
-          {{ requiresReviewCount() }}
+          Not available
         </span>
       </div>
     </div>
@@ -114,8 +115,9 @@
         <span
           class="block text-2xl font-black text-rose-600 dark:text-[#D99A9A] tracking-tight"
           data-testid="kpi-high-priority"
+          title="The server does not assign notification priority"
         >
-          {{ highPriorityCount() }}
+          Not available
         </span>
       </div>
     </div>
@@ -271,7 +273,22 @@
   <!-- Notification List Section -->
   <section class="space-y-3 relative z-10" aria-label="Notifications List">
     <!-- Empty State -->
-    @if (filteredNotifications().length === 0) {
+    @if (listState() === 'loading' || listState() === 'idle') {
+      <p role="status" data-testid="notifications-loading" class="text-xs text-slate-500 dark:text-[#B5C0CD]">Loading notifications from the server…</p>
+    } @else if (listState() === 'error') {
+      <div role="alert" data-testid="notifications-error" class="p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800">
+        {{ listError() }} No notifications are shown because the server did not return them.
+        <button type="button" (click)="reload()" class="font-semibold underline ml-1">Retry</button>
+      </div>
+    }
+    @if (actionError()) {
+      <div role="alert" data-testid="notifications-action-error" class="p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800">{{ actionError() }}</div>
+    }
+    @if (listState() === 'loaded' && totalCount() > allCategoryCount()) {
+      <p data-testid="notifications-partial" class="text-xs text-slate-500 dark:text-[#B5C0CD]">Showing the latest {{ allCategoryCount() }} of {{ totalCount() }} notifications. Category counts and filters apply to these {{ allCategoryCount() }} only.</p>
+    }
+
+    @if (listState() === 'loaded' && filteredNotifications().length === 0) {
       <div
         data-testid="empty-state"
         class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-10 text-center space-y-3"
@@ -284,10 +301,10 @@
           </svg>
         </div>
         <h3 class="text-base font-bold text-[#0a192f] dark:text-[#EDF0F4]">
-          No notifications match selected filters
+          {{ allCategoryCount() === 0 ? 'No notifications' : 'No notifications match selected filters' }}
         </h3>
         <p class="text-xs text-slate-500 dark:text-[#B5C0CD] max-w-sm mx-auto">
-          No notifications were found for the current combination of workflow category, status, and priority.
+          {{ allCategoryCount() === 0 ? 'The server has no notifications for this administrator account.' : 'No loaded notifications are in the selected workflow category.' }}
         </p>
         <button
           type="button"
@@ -301,7 +318,7 @@
     }
 
     <!-- Notification Items -->
-    @if (filteredNotifications().length > 0) {
+    @if (listState() === 'loaded' && filteredNotifications().length > 0) {
       <div
         class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs divide-y divide-slate-100 dark:divide-[#354150] overflow-hidden"
       >
@@ -409,12 +426,6 @@
                     <span class="w-1.5 h-1.5 rounded-full bg-rose-600 dark:bg-[#D99A9A]"></span>
                     High Priority
                   </span>
-                } @else {
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 dark:bg-[#232D39] dark:text-[#98A6B6] dark:border-[#354150]"
-                  >
-                    Normal
-                  </span>
                 }
 
                 <!-- Requires Review Pill -->
@@ -444,7 +455,7 @@
 
                 <!-- Timestamp -->
                 <span class="text-xs text-slate-400 dark:text-[#98A6B6] ml-auto">
-                  {{ item.createdAt }}
+                  {{ themeService.formatDateTime(item.timestampIso) }}
                 </span>
               </div>
 
@@ -491,13 +502,15 @@
                     type="button"
                     [attr.data-testid]="'toggle-read-btn-' + item.id"
                     (click)="toggleReadStatus(item.id)"
+                    [disabled]="item.isRead"
+                    [attr.title]="item.isRead ? 'Marking as unread is not supported by the server' : null"
                     class="text-xs font-semibold px-2.5 py-1 rounded-lg border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]"
                     [ngClass]="{
                       'bg-white dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] border-slate-200 dark:border-[#354150] hover:bg-slate-50 dark:hover:bg-[#2B3745]': !item.isRead,
                       'bg-transparent text-slate-500 dark:text-[#98A6B6] border-transparent hover:bg-slate-100 dark:hover:bg-[#232D39]': item.isRead
                     }"
                   >
-                    {{ item.isRead ? 'Mark as unread' : 'Mark as read' }}
+                    {{ item.isRead ? 'Mark as unread (Not available)' : 'Mark as read' }}
                   </button>
                 </div>
               </div>

@@ -81,8 +81,8 @@
         </div>
         <div>
           <span class="block text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]">Re-Verification</span>
-          <span class="block text-2xl font-black text-amber-700 dark:text-[#E5B567] tracking-tight">
-            —
+          <span class="block text-2xl font-black text-amber-700 dark:text-[#E5B567] tracking-tight" data-testid="kpi-reverification">
+            Not available
           </span>
         </div>
       </div>
@@ -132,7 +132,7 @@
               'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 'verified'
             }"
           >
-            Verified Providers (—)
+            Verified Providers ({{ verifiedState() === 'ready' ? verifiedCount() : '—' }})
           </button>
 
           <button
@@ -146,7 +146,7 @@
               'bg-slate-100 text-slate-600 dark:bg-[#232D39] dark:text-[#B5C0CD] hover:bg-slate-200 dark:hover:bg-[#2B3745]': activeTabFilter() !== 're-verification'
             }"
           >
-            Re-Verification (—)
+            Re-Verification (Not available)
           </button>
         </nav>
 
@@ -161,12 +161,9 @@
             class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#354150] text-xs font-semibold text-slate-700 dark:text-[#EDF0F4] bg-white dark:bg-[#232D39] focus:outline-none focus:ring-2 focus:ring-[#1976d2] cursor-pointer"
           >
             <option value="all">All Categories</option>
-            <option value="Plumbing">Plumbing</option>
-            <option value="Electrical">Electrical</option>
-            <option value="AC Servicing">AC Servicing</option>
-            <option value="Carpentry">Carpentry</option>
-            <option value="Locksmith">Locksmith</option>
-            <option value="Vehicle Repair">Vehicle Repair</option>
+            @for (c of categoryOptions(); track c) {
+              <option [value]="c">{{ c }}</option>
+            }
           </select>
         </div>
       </div>
@@ -183,7 +180,7 @@
               type="search"
               [value]="searchQuery()"
               (input)="onSearch($event)"
-              placeholder="Filter by provider name, ID (e.g. SP-2031), or declared area..."
+              placeholder="Filter by provider name, user ID, service type or declared area..."
               class="w-full pl-10 pr-9 py-2 rounded-xl border border-slate-200 dark:border-[#354150] text-xs sm:text-sm text-slate-800 dark:text-[#EDF0F4] placeholder-slate-400 dark:placeholder-[#98A6B6] focus:outline-none focus:ring-2 focus:ring-[#1976d2] bg-slate-50/50 dark:bg-[#232D39]"
               aria-label="Filter providers list"
             />
@@ -340,10 +337,10 @@
                       </svg>
                     </div>
                     <h3 class="text-sm font-bold text-[#0a192f] dark:text-[#EDF0F4]">
-                      {{ loadState() === 'loading' ? 'Loading applications' : loadState() === 'error' ? 'Provider applications unavailable' : activeTabFilter() === 'verified' || activeTabFilter() === 're-verification' ? 'Provider records unavailable' : hasActiveFilters() ? 'No providers match the selected criteria' : 'No providers in this queue' }}
+                      {{ loadState() === 'loading' ? 'Loading applications' : loadState() === 'error' ? 'Provider applications unavailable' : activeTabFilter() === 're-verification' ? 'Re-verification not available' : activeTabFilter() === 'verified' && verifiedState() !== 'ready' ? (verifiedState() === 'loading' ? 'Loading verified providers' : 'Verified providers unavailable') : hasActiveFilters() ? 'No providers match the selected criteria' : 'No providers in this queue' }}
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
-                      {{ loadState() === 'loading' ? 'Please wait.' : loadState() === 'error' ? 'Unable to load provider applications.' : activeTabFilter() === 'verified' || activeTabFilter() === 're-verification' ? 'This view is not connected to provider records.' : hasActiveFilters() ? 'No service providers match your active search or filter criteria. Try adjusting your query or clearing filters.' : 'There are currently no service providers listed in this tab.' }}
+                      {{ loadState() === 'loading' ? 'Please wait.' : loadState() === 'error' ? 'Unable to load provider applications.' : activeTabFilter() === 're-verification' ? 'The server has no re-verification status.' : activeTabFilter() === 'verified' && verifiedState() !== 'ready' ? (verifiedState() === 'loading' ? 'Please wait.' : 'Unable to load verified providers.') : hasActiveFilters() ? 'No service providers match your active search or filter criteria. Try adjusting your query or clearing filters.' : 'There are currently no service providers listed in this tab.' }}
                     </p>
                     @if (hasActiveFilters()) {
                       <button
@@ -600,7 +597,7 @@
               <textarea id="review-reason" maxlength="1000" [value]="reviewReason()" (input)="reviewReason.set($any($event.target).value)" class="w-full rounded-xl border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] p-2 text-[15px] text-[#0a192f] dark:text-[#EDF0F4]"></textarea>
               <div class="flex gap-2">
                 <button type="button" [disabled]="busy() || !reviewReason().trim() || identity()?.status !== 'Submitted'" (click)="review(provider, 'identity/reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Identity</button>
-                <button type="button" [disabled]="busy() || !reviewReason().trim()" (click)="review(provider, 'reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Application</button>
+                <button type="button" data-testid="reject-application-btn" [disabled]="busy() || !provider.applicationId || !reviewReason().trim()" (click)="review(provider, 'reject')" class="flex-1 rounded-xl border border-red-300 px-3 py-2 text-[15px] font-bold text-red-700 disabled:opacity-60 disabled:cursor-not-allowed">Reject Application</button>
               </div>
 
               <!-- Explanatory note -->

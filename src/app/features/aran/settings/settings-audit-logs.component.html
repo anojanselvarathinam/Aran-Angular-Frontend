@@ -20,12 +20,11 @@
           </h1>
           <span
             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1976d2] text-white shadow-xs">
-            Demo data · Read-only preview
+            Local preferences · Live audit logs
           </span>
         </div>
         <p class="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
-          Manage local browser appearance preferences, privacy protection, and inspect simulated enterprise audit
-          activities.
+          Manage local browser appearance preferences, privacy protection, and inspect live server audit records (read-only).
         </p>
       </div>
     </div>
@@ -653,12 +652,11 @@
           <div class="flex items-center justify-between">
             <span class="font-bold text-[#0a192f]">Authentication Backend</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-              Auth Backend Required
+              Server Enforced
             </span>
           </div>
           <p class="text-slate-500 text-[11px] leading-relaxed">
-            Authentication is currently simulated for administrative preview. Production deployment requires OAuth2/OIDC
-            integration with enterprise single sign-on (SSO).
+            Admin sign-in is verified by the ARAN backend. Admin APIs re-check the persisted admin role with shared scope on each request.
           </p>
         </div>
 
@@ -666,12 +664,11 @@
           <div class="flex items-center justify-between">
             <span class="font-bold text-[#0a192f]">Role-Based Access Control (RBAC)</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-              Server Enforcement Required
+              Single Admin Role
             </span>
           </div>
           <p class="text-slate-500 text-[11px] leading-relaxed">
-            Administrative tiers (Commercial, Humanitarian, Super Admin) are conceptual demonstration states.
-            Server-side token validation is mandatory to enforce permissions.
+            The backend has a single administrator role (shared scope). The tiers below are descriptive only and are not separate permission levels.
           </p>
         </div>
 
@@ -696,8 +693,7 @@
             </span>
           </div>
           <p class="text-slate-500 text-[11px] leading-relaxed">
-            Active session revocation and idle timeout policies are enforced by the edge API gateway rather than
-            client-side timer simulations.
+            Session revocation and idle timeout settings are not available in this console.
           </p>
         </div>
       </div>
@@ -753,9 +749,9 @@
       class="p-3.5 bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-between text-xs text-slate-700">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span class="font-bold">Simulated audit records · Read-only demonstration</span>
+        <span class="font-bold">Live server audit records · Read-only</span>
       </div>
-      <span class="text-[11px] text-slate-500">Immutable demonstration log stream</span>
+      <span class="text-[11px] text-slate-500">Newest first, as returned by the server</span>
     </div>
 
     <!-- 4 Summary KPI Cards (List View Only) -->
@@ -771,7 +767,7 @@
         <div>
           <span class="block text-xs font-semibold text-slate-500">Total Activities</span>
           <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-total-audit">
-            {{ totalEventsCount() }}
+            {{ kpiValue(totalEventsCount()) }}
           </span>
         </div>
       </div>
@@ -787,7 +783,7 @@
         <div>
           <span class="block text-xs font-semibold text-slate-500">Administrative</span>
           <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-admin-audit">
-            {{ administrativeCount() }}
+            {{ kpiValue(administrativeCount()) }}
           </span>
         </div>
       </div>
@@ -802,8 +798,8 @@
         </div>
         <div>
           <span class="block text-xs font-semibold text-slate-500">Critical / Security</span>
-          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-critical-audit">
-            {{ securityCount() }}
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-critical-audit" title="The server does not record severity">
+            Not available
           </span>
         </div>
       </div>
@@ -819,8 +815,8 @@
         </div>
         <div>
           <span class="block text-xs font-semibold text-slate-500">Review Required</span>
-          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-review-audit">
-            {{ reviewRequiredCount() }}
+          <span class="block text-2xl font-black text-[#0a192f] tracking-tight" data-testid="kpi-review-audit" title="The server does not record review status">
+            Not available
           </span>
         </div>
       </div>
@@ -829,28 +825,20 @@
     <!-- Filter Bar (List View Only) -->
     <div *ngIf="!isDetailView()" class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 sm:p-5 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
-        <!-- Search Input -->
+        <!-- Search Input (not supported by the server) -->
         <div class="md:col-span-4 relative">
           <label for="audit-search" class="block text-xs font-semibold text-slate-600 mb-1">
-            Search Audit Stream
+            Search Audit Stream <span class="font-normal text-slate-400">(Not available)</span>
           </label>
           <div class="relative">
-            <input id="audit-search" type="text" data-testid="audit-search-input" [value]="searchQuery()"
-              (input)="onSearchInput($event)" placeholder="Search Event ID, Actor ID, keyword..."
-              class="w-full pl-3.5 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition" />
-            <button
-              *ngIf="searchQuery()"
-              type="button"
-              (click)="searchQuery.set(''); currentPage.set(1)"
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
-              aria-label="Clear search input"
-            >
-              ✕
-            </button>
+            <input id="audit-search" type="text" data-testid="audit-search-input" disabled
+              placeholder="Search is not supported by the server"
+              title="The audit log endpoint has no text search"
+              class="w-full pl-3.5 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition disabled:opacity-60 disabled:cursor-not-allowed" />
           </div>
         </div>
 
-        <!-- Date Range Filter -->
+        <!-- Date Range Filter (Sri Lanka calendar days) -->
         <div class="md:col-span-2">
           <label for="date-range-filter" class="block text-xs font-semibold text-slate-600 mb-1">
             Date Range
@@ -859,26 +847,22 @@
             (change)="onDateRangeFilterChange($event)"
             class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
             <option value="all">All Dates</option>
-            <option value="today">Today (Nov 21)</option>
-            <option value="yesterday">Yesterday (Nov 20)</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
             <option value="last-7-days">Last 7 Days</option>
           </select>
         </div>
 
-        <!-- Action Category Filter -->
+        <!-- Action Filter -->
         <div class="md:col-span-2">
           <label for="action-category-filter" class="block text-xs font-semibold text-slate-600 mb-1">
-            Action Category
+            Action
           </label>
           <select id="action-category-filter" data-testid="action-category-filter" [value]="actionCategoryFilter()"
             (change)="onActionCategoryFilterChange($event)"
             class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
-            <option value="all">All Categories</option>
-            <option value="Dispute & Complaints">Dispute &amp; Complaints</option>
-            <option value="Verification & Onboarding">Verification &amp; Onboarding</option>
-            <option value="Emergency Triage">Emergency Triage</option>
-            <option value="Relief Coordination">Relief Coordination</option>
-            <option value="System & Governance">System &amp; Governance</option>
+            <option value="all">All Actions</option>
+            <option *ngFor="let action of auditActions" [value]="action">{{ humanize(action) }}</option>
           </select>
         </div>
 
@@ -897,39 +881,31 @@
           </select>
         </div>
 
-        <!-- Severity Filter -->
+        <!-- Severity Filter (not recorded by the server) -->
         <div class="md:col-span-1">
           <label for="severity-filter" class="block text-xs font-semibold text-slate-600 mb-1">
             Severity
           </label>
-          <select id="severity-filter" data-testid="severity-filter" [value]="severityFilter()"
-            (change)="onSeverityFilterChange($event)"
-            class="w-full px-2 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
-            <option value="all">All</option>
-            <option value="Info">Info</option>
-            <option value="Warning">Warn</option>
-            <option value="Critical">Crit</option>
+          <select id="severity-filter" data-testid="severity-filter" disabled title="The server does not record severity"
+            class="w-full px-2 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition disabled:opacity-60 disabled:cursor-not-allowed">
+            <option value="all">Not available</option>
           </select>
         </div>
 
-        <!-- Result Filter -->
+        <!-- Result Filter (not recorded by the server) -->
         <div class="md:col-span-1">
           <label for="result-filter" class="block text-xs font-semibold text-slate-600 mb-1">
             Result
           </label>
-          <select id="result-filter" data-testid="result-filter" [value]="resultFilter()"
-            (change)="onResultFilterChange($event)"
-            class="w-full px-2 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition">
-            <option value="all">All</option>
-            <option value="Success">Success</option>
-            <option value="Under Review">Review</option>
-            <option value="Rejected / Flagged">Flagged</option>
+          <select id="result-filter" data-testid="result-filter" disabled title="The server does not record results"
+            class="w-full px-2 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50/50 text-[#0a192f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1976d2] focus:border-transparent transition disabled:opacity-60 disabled:cursor-not-allowed">
+            <option value="all">Not available</option>
           </select>
         </div>
       </div>
 
       <!-- Reset Filters Row -->
-      <div *ngIf="searchQuery() || domainFilter() !== 'all' || severityFilter() !== 'all' || resultFilter() !== 'all' || dateRangeFilter() !== 'all' || actionCategoryFilter() !== 'all'"
+      <div *ngIf="hasActiveFilters()"
         class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
         <button
           type="button" data-testid="reset-audit-filters" (click)="clearAuditFilters()"
@@ -941,55 +917,36 @@
 
     <!-- Full-Width Audit Table (or Full-Page Details View) -->
     <div *ngIf="!isDetailView()" class="bg-white rounded-2xl border border-sky-100/90 shadow-xs overflow-hidden">
-      <div class="overflow-x-auto">
+      <div *ngIf="auditState() === 'loading'" role="status" data-testid="audit-loading" class="px-5 py-4 text-[15px] text-slate-500">
+        Loading audit records from the server…
+      </div>
+      <div *ngIf="auditState() === 'error'" role="alert" data-testid="audit-error"
+        class="m-4 p-3 rounded-xl border border-rose-200 bg-rose-50 text-[15px] text-rose-800">
+        {{ auditError() }} No audit records are shown because the server did not return them.
+        <button type="button" (click)="retryAudit()" class="font-semibold underline ml-1 cursor-pointer">Retry</button>
+      </div>
+
+      <div *ngIf="auditState() === 'loaded' && allAuditEvents().length > 0" class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-[15px]" data-testid="audit-table">
           <thead>
             <tr
               class="bg-slate-50/75 border-b border-slate-100 text-[15px] font-bold uppercase tracking-wider text-slate-500">
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'id' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('id')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
-                  Event ID
-                  <span class="text-[15px]" *ngIf="sortColumn() === 'id'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
-                </button>
+              <th scope="col" class="py-3 px-4">Event ID</th>
+              <th scope="col" class="py-3 px-4" aria-sort="descending" title="The server returns newest first; other sorting is not available">
+                Timestamp <span class="text-[15px]" aria-hidden="true">▼</span>
               </th>
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'timestamp' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('timestamp')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
-                  Timestamp
-                  <span class="text-[15px]" *ngIf="sortColumn() === 'timestamp'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
-                </button>
-              </th>
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'actorId' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('actorId')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
-                  Actor
-                  <span class="text-[15px]" *ngIf="sortColumn() === 'actorId'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
-                </button>
-              </th>
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'domain' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('domain')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
-                  Workflow
-                  <span class="text-[15px]" *ngIf="sortColumn() === 'domain'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
-                </button>
-              </th>
+              <th scope="col" class="py-3 px-4">Actor</th>
+              <th scope="col" class="py-3 px-4">Workflow</th>
               <th scope="col" class="py-3 px-4">Action Summary</th>
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'result' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('result')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
-                  Result
-                  <span class="text-[15px]" *ngIf="sortColumn() === 'result'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
-                </button>
-              </th>
-              <th scope="col" class="py-3 px-4" [attr.aria-sort]="sortColumn() === 'severity' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : 'none'">
-                <button type="button" (click)="toggleSort('severity')" class="inline-flex items-center gap-1 font-bold uppercase hover:text-[#1976d2] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] cursor-pointer">
-                  Severity
-                  <span class="text-[15px]" *ngIf="sortColumn() === 'severity'">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
-                </button>
-              </th>
+              <th scope="col" class="py-3 px-4">Result</th>
+              <th scope="col" class="py-3 px-4">Severity</th>
               <th scope="col" class="py-3 px-4 text-right">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr *ngFor="let item of paginatedAuditEvents()"
               class="hover:bg-sky-50/40 transition"
-              [class.bg-sky-50/70]="selectedEvent()?.id === item.id" [attr.data-testid]="'audit-row-' + item.id">
+              [class.bg-sky-50/70]="selectedEvent()?.auditId === item.auditId" [attr.data-testid]="'audit-row-' + item.auditId">
               <!-- Event ID -->
               <td class="py-3.5 px-4 font-mono font-bold text-[#1976d2] whitespace-nowrap">
                 {{ item.id }}
@@ -1000,7 +957,7 @@
                 {{ formatTimestamp(item.timestamp) }}
               </td>
 
-              <!-- Actor ID -->
+              <!-- Actor (shortened reference) -->
               <td class="py-3.5 px-4 whitespace-nowrap">
                 <span class="font-bold text-slate-800">{{ item.actorId }}</span>
               </td>
@@ -1017,32 +974,20 @@
 
               <!-- Result -->
               <td class="py-3.5 px-4 whitespace-nowrap">
-                <span class="px-2.5 py-0.5 rounded text-[15px] font-bold" [ngClass]="{
-                    'bg-emerald-50 text-emerald-700 border border-emerald-200': item.result === 'Success',
-                    'bg-amber-50 text-amber-700 border border-amber-200': item.result === 'Under Review',
-                    'bg-rose-50 text-rose-700 border border-rose-200': item.result === 'Rejected / Flagged'
-                  }">
-                  {{ item.result }}
-                </span>
+                <span class="px-2.5 py-0.5 rounded text-[15px] font-bold bg-slate-100 text-slate-500">{{ item.result }}</span>
               </td>
 
               <!-- Severity -->
               <td class="py-3.5 px-4 whitespace-nowrap">
-                <span class="px-2.5 py-0.5 rounded text-[15px] font-bold" [ngClass]="{
-                    'bg-slate-100 text-slate-600': item.severity === 'Info',
-                    'bg-amber-50 text-amber-700': item.severity === 'Warning',
-                    'bg-rose-50 text-rose-700': item.severity === 'Critical'
-                  }">
-                  {{ item.severity }}
-                </span>
+                <span class="px-2.5 py-0.5 rounded text-[15px] font-bold bg-slate-100 text-slate-500">{{ item.severity }}</span>
               </td>
 
               <!-- Action Button -->
               <td class="py-3.5 px-4 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  [attr.data-testid]="'view-details-audit-' + item.id"
-                  (click)="openDetails(item.id, $event.currentTarget)"
+                  [attr.data-testid]="'view-details-audit-' + item.auditId"
+                  (click)="openDetails(item.auditId, $event.currentTarget)"
                   class="admin-view-details-btn"
                   [attr.aria-label]="'View details for audit event ' + item.id"
                 >
@@ -1055,11 +1000,11 @@
         </table>
       </div>
 
-      <!-- Pagination Controls -->
-      <div *ngIf="sortedAuditEvents().length > 0" class="px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[15px] text-slate-600">
+      <!-- Pagination Controls (server pages) -->
+      <div *ngIf="auditState() === 'loaded' && allAuditEvents().length > 0" class="px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[15px] text-slate-600">
         <div class="flex items-center gap-3">
-          <span>
-            Showing <span class="font-bold text-slate-900">{{ visibleRangeStart() }}</span>–<span class="font-bold text-slate-900">{{ visibleRangeEnd() }}</span> of <span class="font-bold text-slate-900">{{ sortedAuditEvents().length }}</span> records
+          <span data-testid="audit-range">
+            Showing <span class="font-bold text-slate-900">{{ visibleRangeStart() }}</span>–<span class="font-bold text-slate-900">{{ visibleRangeEnd() }}</span> of <span class="font-bold text-slate-900">{{ totalRecords() }}</span> records
           </span>
           <div class="flex items-center gap-1.5 ml-2">
             <span class="text-slate-400">Rows:</span>
@@ -1067,6 +1012,7 @@
               [value]="pageSize()"
               (change)="onPageSizeChange($event)"
               aria-label="Rows per page"
+              data-testid="audit-page-size"
               class="px-2 py-1 text-[15px] rounded-lg border border-slate-200 bg-slate-50 text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#1976d2] cursor-pointer"
             >
               <option [value]="10">10</option>
@@ -1077,11 +1023,12 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="text-slate-500 font-medium mr-1">
+          <span class="text-slate-500 font-medium mr-1" data-testid="audit-page-label">
             Page {{ currentPage() }} of {{ totalPages() }}
           </span>
           <button
             type="button"
+            data-testid="audit-prev-page"
             (click)="prevPage()"
             [disabled]="currentPage() <= 1"
             class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
@@ -1090,6 +1037,7 @@
           </button>
           <button
             type="button"
+            data-testid="audit-next-page"
             (click)="nextPage()"
             [disabled]="currentPage() >= totalPages()"
             class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
@@ -1100,22 +1048,22 @@
       </div>
 
       <!-- Empty State -->
-      <div *ngIf="sortedAuditEvents().length === 0" data-testid="empty-audit-state"
+      <div *ngIf="auditState() === 'loaded' && allAuditEvents().length === 0" data-testid="empty-audit-state"
         class="py-10 px-4 text-center">
         <div class="max-w-sm mx-auto flex flex-col items-center space-y-2.5">
           <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-[#232D39] text-slate-400 dark:text-[#98A6B6] flex items-center justify-center">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path *ngIf="allAuditEvents().length > 0" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              <path *ngIf="allAuditEvents().length === 0" stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              <path *ngIf="hasActiveFilters()" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <path *ngIf="!hasActiveFilters()" stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
             </svg>
           </div>
           <h3 class="text-lg font-bold text-[#0a192f] dark:text-[#EDF0F4]">
-            {{ allAuditEvents().length === 0 ? 'No audit records available' : 'No audit records match your filters' }}
+            {{ hasActiveFilters() ? 'No audit records match your filters' : 'No audit records available' }}
           </h3>
           <p class="text-[15px] text-slate-500 dark:text-[#B5C0CD] leading-relaxed">
-            {{ allAuditEvents().length === 0 ? 'There are currently no audit events recorded in this view.' : 'No audit events match your active search or filter criteria. Try adjusting your query or clearing filters.' }}
+            {{ hasActiveFilters() ? 'The server returned no audit events for the selected filters. Try adjusting or clearing them.' : 'The server has no audit events recorded.' }}
           </p>
-          <button *ngIf="allAuditEvents().length > 0" type="button" (click)="clearAuditFilters()"
+          <button *ngIf="hasActiveFilters()" type="button" (click)="clearAuditFilters()"
             class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[15px] font-semibold bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] hover:bg-sky-100 dark:hover:bg-[#2b3745] border border-sky-100 dark:border-[#354150] transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1976d2] dark:focus-visible:ring-[#88AFD6]">
             Clear Filters
           </button>
@@ -1151,7 +1099,7 @@
             <span>Download HTML Report</span>
           </button>
           <span class="text-xs font-semibold text-slate-500 dark:text-[#B5C0CD]" data-testid="audit-record-counter">
-            {{ currentRecordIndex() + 1 }} / {{ sortedAuditEvents().length }}
+            {{ currentRecordPosition() }} / {{ totalRecords() }}
           </span>
           <div class="inline-flex rounded-xl border border-slate-200 dark:border-[#354150] bg-white dark:bg-[#1C242F] overflow-hidden shadow-2xs">
             <button
@@ -1178,6 +1126,9 @@
         </div>
       </div>
 
+      <div *ngIf="detailState() === 'loading'" role="status" data-testid="audit-detail-loading" class="text-[15px] text-slate-500">Loading this audit record from the server…</div>
+      <div *ngIf="detailState() === 'error'" role="alert" data-testid="audit-detail-error" class="p-3 rounded-xl border border-rose-200 bg-rose-50 text-[15px] text-rose-800">{{ detailError() }} The details below come from the list and may be out of date.</div>
+
       <!-- Detail Card -->
       <div class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#354150] shadow-xs p-4 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#354150] pb-4">
@@ -1186,26 +1137,14 @@
               <span class="font-mono font-bold text-[15px] bg-sky-50 dark:bg-[#232D39] text-[#1976d2] dark:text-[#88AFD6] px-2.5 py-1 rounded border border-sky-100 dark:border-[#354150]">
                 {{ evt.id }}
               </span>
-              <span class="px-2.5 py-1 rounded text-[15px] font-bold" [ngClass]="{
-                  'bg-emerald-50 text-emerald-700 border border-emerald-200': evt.result === 'Success',
-                  'bg-amber-50 text-amber-700 border border-amber-200': evt.result === 'Under Review',
-                  'bg-rose-50 text-rose-700 border border-rose-200': evt.result === 'Rejected / Flagged'
-                }">
-                {{ evt.result }}
-              </span>
-              <span class="px-2.5 py-1 rounded text-[15px] font-bold" [ngClass]="{
-                  'bg-slate-100 text-slate-700': evt.severity === 'Info',
-                  'bg-amber-50 text-amber-700': evt.severity === 'Warning',
-                  'bg-rose-50 text-rose-700': evt.severity === 'Critical'
-                }">
-                {{ evt.severity }}
-              </span>
+              <span class="px-2.5 py-1 rounded text-[15px] font-bold bg-slate-100 text-slate-500" data-testid="audit-detail-result">Result: {{ evt.result }}</span>
+              <span class="px-2.5 py-1 rounded text-[15px] font-bold bg-slate-100 text-slate-500">Severity: {{ evt.severity }}</span>
             </div>
             <h2 id="audit-details-heading" tabindex="-1" class="text-lg sm:text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] pt-1 focus:outline-none">
               {{ evt.action }}
             </h2>
           </div>
-          <span class="text-[15px] font-semibold text-slate-500 dark:text-[#B5C0CD]">Simulated Demo Audit Record · Read-only</span>
+          <span class="text-[15px] font-semibold text-slate-500 dark:text-[#B5C0CD]">Server audit record · Read-only</span>
         </div>
 
         <!-- Metadata Grid -->
@@ -1215,15 +1154,15 @@
             <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ evt.domain }}</span>
           </div>
           <div>
-            <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Actor ID &amp; Role</span>
-            <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]">{{ evt.actorId }} ({{ evt.actorRole }})</span>
+            <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Actor</span>
+            <span class="font-semibold text-[#0a192f] dark:text-[#EDF0F4]" data-testid="audit-detail-actor">{{ evt.actorId }} (role: {{ evt.actorRole }})</span>
           </div>
           <div>
             <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Timestamp</span>
             <span class="font-mono text-[#0a192f] dark:text-[#EDF0F4]">{{ formatTimestamp(evt.timestamp) }}</span>
           </div>
           <div>
-            <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Affected Module</span>
+            <span class="block text-[15px] font-semibold text-slate-500 dark:text-[#98A6B6]">Affected Record</span>
             <span class="text-[#0a192f] dark:text-[#EDF0F4]">{{ evt.affectedModule }}</span>
           </div>
         </div>
@@ -1231,12 +1170,12 @@
         <!-- State Comparison Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
           <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#232D39] border border-slate-200/80 dark:border-[#354150] space-y-1.5">
-            <span class="text-[15px] font-bold text-slate-500 dark:text-[#98A6B6] uppercase block">Simulated Previous State</span>
-            <p class="font-mono text-[15px] sm:text-[15px] text-slate-700 dark:text-[#B5C0CD]">{{ evt.previousState || 'None' }}</p>
+            <span class="text-[15px] font-bold text-slate-500 dark:text-[#98A6B6] uppercase block">Previous Values</span>
+            <p class="font-mono text-[15px] sm:text-[15px] text-slate-700 dark:text-[#B5C0CD]" data-testid="audit-detail-previous">{{ evt.previousState || 'None' }}</p>
           </div>
           <div class="p-4 rounded-xl bg-sky-50/50 dark:bg-[#232D39] border border-sky-100 dark:border-[#1976D2]/40 space-y-1.5">
-            <span class="text-[15px] font-bold text-[#1976d2] dark:text-[#88AFD6] uppercase block">Simulated New State</span>
-            <p class="font-mono text-[15px] sm:text-[15px] text-[#0a192f] dark:text-[#EDF0F4] font-semibold">{{ evt.newState || 'None' }}</p>
+            <span class="text-[15px] font-bold text-[#1976d2] dark:text-[#88AFD6] uppercase block">New Values</span>
+            <p class="font-mono text-[15px] sm:text-[15px] text-[#0a192f] dark:text-[#EDF0F4] font-semibold" data-testid="audit-detail-new">{{ evt.newState || 'None' }}</p>
           </div>
         </div>
 

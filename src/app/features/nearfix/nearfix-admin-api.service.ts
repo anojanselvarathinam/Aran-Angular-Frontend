@@ -254,6 +254,54 @@ export interface AdminComplaint {
   relatedRatingModerationStatus: string | null;
 }
 
+export const REVIEW_MODERATION_STATUSES = ['Clear', 'Reported', 'Hidden'] as const;
+export const REVIEW_DIRECTIONS = ['CustomerToProvider', 'ProviderToCustomer'] as const;
+
+/**
+ * One rating from GET /api/admin/nearfix/reviews. Reviewer, reviewed-user and reporter identifiers in the
+ * server response are deliberately not mapped, so they can never be displayed.
+ */
+export interface AdminReview {
+  ratingId: string;
+  jobId: string;
+  direction: (typeof REVIEW_DIRECTIONS)[number];
+  stars: number;
+  reviewText: string | null;
+  submittedAtUtc: string;
+  /** Null until the rating is published. */
+  publishedAtUtc: string | null;
+  moderationStatus: (typeof REVIEW_MODERATION_STATUSES)[number];
+}
+
+export type NearFixReportKind ='bookings' | 'jobs' | 'finance';
+
+/** One month of a report series, grouped by Sri Lanka calendar month on the server. */
+export interface NearFixMonthly {
+  year: number;
+  month: number;
+  count: number;
+  amountLkr: number;
+}
+
+/**
+ * AdminReport. Series keys: bookings = createdAtUtc, cancelledAtUtc; jobs = confirmedAtUtc, terminatedAtUtc,
+ * complaintCreatedAtUtc; finance = realPaidAtUtc, realCommissionCalculatedAtPaidUtc, realCommissionCollectedAtUtc,
+ * simulatedPaidAtUtc, simulatedProviderEarningsAtPaidUtc. Missing keys are malformed, never empty.
+ */
+export interface NearFixReport {
+  from: string;
+  toExclusive: string;
+  series: Record<string, NearFixMonthly[]>;
+  /** Finance only: current real outstanding commission (a stock, not a flow for the period). */
+  currentRealOutstandingCommissionLkr: number | null;
+}
+
+export const NEARFIX_REPORT_SERIES: Readonly<Record<NearFixReportKind, readonly string[]>> = {
+  bookings: ['createdAtUtc', 'cancelledAtUtc'],
+  jobs: ['confirmedAtUtc', 'terminatedAtUtc', 'complaintCreatedAtUtc'],
+  finance: ['realPaidAtUtc', 'realCommissionCalculatedAtPaidUtc', 'realCommissionCollectedAtUtc', 'simulatedPaidAtUtc', 'simulatedProviderEarningsAtPaidUtc'],
+};
+
 /** Approved progressive model: 10% of the first LKR 10,000, 15% of the next 40,000, 20% above 50,000. */
 export const APPROVED_COMMISSION = { firstLimit: 10000, secondLimit: 50000, rates: [10, 15, 20] } as const;
 
@@ -383,6 +431,20 @@ export class NearFixAdminApi {
 
   updateServiceCategory(id: string, name: string, description: string): Observable<AdminServiceCategory> {
     return this.http.put<unknown>(`${SERVICE_CATEGORIES_URL}/${id}`, categoryBody(name, description)).pipe(map(parseServiceCategory));
+  }
+
+  /** Ratings of every moderation state, newest submission first. */
+  reviews(page: number, pageSize: number, status: string | null = null): Observable<AdminPage<AdminReview>> {
+    return this.http
+      .get<unknown>(`${this.base}/reviews`, { params: pageParams(page, pageSize, { status }) })
+      .pipe(map((body) => parsePage(body, parseReview)));
+  }
+
+  /** Monthly report for Sri Lanka calendar dates [from, toExclusive), both `YYYY-MM-DD`. */
+  report(kind: NearFixReportKind, from: string, toExclusive: string): Observable<NearFixReport> {
+    return this.http
+      .get<unknown>(`${this.base}/reports/${kind}`, { params: new HttpParams().set('from', from).set('toExclusive', toExclusive) })
+      .pipe(map((body) => parseReport(body, kind)));
   }
 
   /** Display name only; the customer's login identifier is never mapped. */
@@ -698,4 +760,40 @@ export function parseServiceCategory(body: unknown): AdminServiceCategory {
 
 function categoryBody(name: string, description: string): { name: string; description: string | null } {
   return { name: name.trim(), description: description.trim() || null };
+}
+
+export function parseReport(body: unknown, kind: NearFixReportKind): NearFixReport {
+  const report = record(body);
+  const seriesRecord = record(report['series']);
+  const series: Record<string, NearFixMonthly[]> = {};
+  for (const key of NEARFIX_REPORT_SERIES[kind]) {
+    series[key] = list(seriesRecord[key]).map((row) => {
+      const point = record(row);
+      return { year: count(point['year'], 1), month: count(point['month'], 1), count: count(point['count'], 0), amountLkr: num(point['amountLkr']) };
+    });
+  }
+  return {
+    from: str(report['from']),
+    toExclusive: str(report['toExclusive']),
+    series,
+    currentRealOutstandingCommissionLkr: kind === 'finance' ? num(report['currentRealOutstandingCommissionLkr']) : null,
+  };
+}
+
+export function parseReview(body: unknown): AdminReview {
+  const row = record(body);
+  const stars = count(row['stars'], 1);
+  const direction = REVIEW_DIRECTIONS.find((d) => d === row['direction']);
+  const moderationStatus = REVIEW_MODERATION_STATUSES.find((s) => s === row['moderationStatus']);
+  if (stars > 5 || !direction || !moderationStatus) throw new Error('Unexpected NearFix admin response.');
+  return {
+    ratingId: str(row['ratingId']),
+    jobId: str(row['jobId']),
+    direction,
+    stars,
+    reviewText: optString(row['reviewText']),
+    submittedAtUtc: str(row['submittedAtUtc']),
+    publishedAtUtc: optString(row['publishedAtUtc']),
+    moderationStatus,
+  };
 }

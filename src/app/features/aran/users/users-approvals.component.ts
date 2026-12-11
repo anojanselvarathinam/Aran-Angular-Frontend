@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { EMPTY, expand, forkJoin, of, reduce, Subscription } from 'rxjs';
 import { catchError, switchMap, tap, timeout } from 'rxjs/operators';
 import { UsersApprovalsService } from './users-approvals.service';
+import { describeAdminHttpError } from '../../../core/services/admin-http-error';
 
 export type PlatformWorkflow = 'NearFix' | 'RescueLink LK' | '—';
 export type AccountStatus = string;
@@ -57,7 +58,10 @@ export class UsersApprovalsComponent implements OnInit {
   private readonly api = inject(UsersApprovalsService);
   readonly totalAccountsCount = signal<number | string>('...');
   readonly pendingApprovalsCount = signal<number | string>('...');
-  readonly underReviewCount = signal<string>('—');
+  /** The backend has no "Under Review" application status. */
+  readonly underReviewCount = signal<string>('Not available');
+  readonly actionBusy = signal(false);
+  readonly actionError = signal<string | null>(null);
   readonly roleChangeRequestsCount = signal<number | string>('...');
   readonly directoryState = signal<'loading' | 'error' | 'ready'>('loading');
   readonly guestAccounts = signal<GuestAccount[]>([]);
@@ -128,7 +132,7 @@ export class UsersApprovalsComponent implements OnInit {
           reviewStatus: application?.status ?? (validApplications ? 'No Pending Change' : '—'),
           submissionDate: application?.createdAt ?? '—',
           requestReason: application?.reason ?? '—',
-          reviewHistory: application?.reviewedAt && application.reviewedBy ? [{ timestamp: application.reviewedAt, reviewerId: application.reviewedBy, actionNote: application.reviewNotes || application.status }] : [],
+          reviewHistory: application?.reviewedAt && application.reviewedBy ? [{ timestamp: application.reviewedAt, reviewerId: `Admin …${application.reviewedBy.replace(/-/g, '').slice(-8)}`, actionNote: application.reviewNotes || application.status }] : [],
         };
       }));
       this.directoryState.set('ready');
@@ -288,6 +292,7 @@ export class UsersApprovalsComponent implements OnInit {
 
   // User Actions
   openDetails(id: string, triggerBtn?: HTMLElement | EventTarget | null): void {
+    this.actionError.set(null);
     if (typeof window !== 'undefined') {
       this.savedScrollPosition = window.scrollY;
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -358,9 +363,12 @@ export class UsersApprovalsComponent implements OnInit {
 
   approveSelected(reviewNotes = ''): void {
     const account = this.selectedAccount();
-    if (!account?.applicationId) return;
+    if (!account?.applicationId || this.actionBusy()) return;
+    this.actionBusy.set(true);
+    this.actionError.set(null);
     this.api.approveApplication(account.applicationId, reviewNotes || undefined).subscribe({
-      next: () => this.ngOnInit(),
+      next: () => { this.actionBusy.set(false); this.ngOnInit(); },
+      error: (error: unknown) => { this.actionBusy.set(false); this.actionError.set(describeAdminHttpError(error, 'approve this application')); },
     });
   }
 
@@ -372,9 +380,12 @@ export class UsersApprovalsComponent implements OnInit {
 
   rejectSelected(reviewNotes: string): void {
     const account = this.selectedAccount();
-    if (!account?.applicationId || !reviewNotes.trim()) return;
+    if (!account?.applicationId || !reviewNotes.trim() || this.actionBusy()) return;
+    this.actionBusy.set(true);
+    this.actionError.set(null);
     this.api.rejectApplication(account.applicationId, reviewNotes.trim()).subscribe({
-      next: () => this.ngOnInit(),
+      next: () => { this.actionBusy.set(false); this.ngOnInit(); },
+      error: (error: unknown) => { this.actionBusy.set(false); this.actionError.set(describeAdminHttpError(error, 'reject this application')); },
     });
   }
 

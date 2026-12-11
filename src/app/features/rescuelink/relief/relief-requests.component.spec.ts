@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RESCUELINK_DEMO_MODE } from '../rescuelink-admin-api.service';
 import { ReliefRequestsComponent } from './relief-requests.component';
 
 describe('ReliefRequestsComponent', () => {
@@ -8,6 +9,8 @@ describe('ReliefRequestsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ReliefRequestsComponent],
+      // These specs cover the page UI with its labelled demo fixtures; live API behaviour is in *.live.spec.ts.
+      providers: [{ provide: RESCUELINK_DEMO_MODE, useValue: true }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ReliefRequestsComponent);
@@ -173,14 +176,14 @@ describe('ReliefRequestsComponent', () => {
     const fulfilledReq = component.allRequests().find((r) => r.id === 'RR-1003')!;
     expect(fulfilledReq.status).toBe('Fulfilled');
     expect(
-      fulfilledReq.items.every((item) => item.confirmedReceived >= item.requested)
+      fulfilledReq.items.every((item) => (item.confirmedReceived ?? 0) >= item.requested)
     ).toBe(true);
 
     // RR-1004 has unconfirmed remaining items, so it cannot be Fulfilled
     const partialReq = component.allRequests().find((r) => r.id === 'RR-1004')!;
     expect(partialReq.status).not.toBe('Fulfilled');
     expect(
-      partialReq.items.every((item) => item.confirmedReceived >= item.requested)
+      partialReq.items.every((item) => (item.confirmedReceived ?? 0) >= item.requested)
     ).toBe(false);
   });
 

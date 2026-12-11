@@ -1,8 +1,14 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ThemeSettingsService } from '../../../core/services/theme-settings.service';
-import { HttpClient } from '@angular/common/http';
-import { API_BASE } from '../../../core/config/api.config';
+import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
+import {
+  DONATION_DELIVERY_METHODS,
+  DONATION_STATUSES,
+  enumName,
+  humanizeEnum,
+  RescueLinkAdminApi,
+} from '../rescuelink-admin-api.service';
 
 export type ActiveTab = 'donations' | 'volunteers';
 export type DonationStatus = 'Accepted' | 'Pending Review' | 'Closed';
@@ -21,6 +27,49 @@ export interface DonationOffer {
   receiverConfirmation: ReceiverConfirmationStatus;
   offeredAt: string;
   notes: string;
+  /** Exact backend status label; absent for demo fixtures. */
+  statusLabel?: string;
+}
+
+const DONATION_STATUS_GROUP: Record<(typeof DONATION_STATUSES)[number], DonationStatus> = {
+  Pending: 'Pending Review',
+  Accepted: 'Accepted',
+  AwaitingReceipt: 'Accepted',
+  PartiallyReceived: 'Accepted',
+  Received: 'Accepted',
+  Rejected: 'Closed',
+  Withdrawn: 'Closed',
+};
+
+/**
+ * Maps one DonationResponse. The admin API deliberately returns no donor identity or district,
+ * so those fields say so instead of showing invented values.
+ */
+export function mapDonation(row: Record<string, unknown>): DonationOffer {
+  const apiStatus = enumName(DONATION_STATUSES, row['status']);
+  const method = enumName(DONATION_DELIVERY_METHODS, row['deliveryMethod']);
+  const items = Array.isArray(row['items']) ? (row['items'] as Array<Record<string, unknown>>) : [];
+  const units = [...new Set(items.map((item) => item['unitOfMeasurement']?.toString() ?? ''))];
+  const sameUnit = units.length === 1;
+  const firstName = items[0]?.['name']?.toString() || 'Unnamed item';
+  const statusLabel = apiStatus ? humanizeEnum(apiStatus) : `Unknown status (${String(row['status'] ?? 'missing')})`;
+  const methodLabel = method ? humanizeEnum(method) : 'Not recorded';
+  const reliefRequestId = row['reliefRequestId']?.toString();
+  return {
+    id: String(row['id'] ?? ''),
+    donorPseudonym: 'Identity protected',
+    itemName: items.length === 0 ? 'No items listed' : items.length === 1 ? firstName : `${firstName} + ${items.length - 1} more`,
+    // Quantities are only added up when every line uses the same unit.
+    quantity: sameUnit ? items.reduce((sum, item) => sum + Number(item['quantity'] ?? 0), 0) : items.length,
+    unit: sameUnit ? units[0] : 'item lines',
+    district: 'Not recorded',
+    targetDestination: reliefRequestId ? `Relief request ${reliefRequestId}` : `Delivery method: ${methodLabel}`,
+    status: apiStatus ? DONATION_STATUS_GROUP[apiStatus] : 'Closed',
+    receiverConfirmation: apiStatus === 'Received' ? 'Confirmed' : 'Pending',
+    offeredAt: row['createdAtUtc']?.toString() ?? '',
+    notes: `Server status: ${statusLabel}. Delivery method: ${methodLabel}.`,
+    statusLabel,
+  };
 }
 
 export interface VolunteerAssignment {
@@ -49,7 +98,7 @@ export interface VolunteerAssignment {
 })
 export class DonorsVolunteersComponent implements OnInit {
   readonly themeService = inject(ThemeSettingsService);
-  private readonly http = inject(HttpClient, { optional: true });
+  private readonly api = inject(RescueLinkAdminApi);
 
   // Tab State: 'donations' | 'volunteers'
   readonly activeTab = signal<ActiveTab>('donations');
@@ -64,39 +113,56 @@ export class DonorsVolunteersComponent implements OnInit {
   private savedScrollPosition = 0;
   private lastTriggerElement: HTMLElement | null = null;
 
-  readonly allDonations = signal<DonationOffer[]>([
-    { id: 'DON-2041', donorPseudonym: 'Donor #2041', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', district: 'Colombo', targetDestination: 'Shelter A - Colombo', status: 'Accepted', receiverConfirmation: 'Pending', offeredAt: '2026-11-23', notes: 'Demo fixture' },
-    { id: 'DON-2042', donorPseudonym: 'Donor #2042', itemName: 'Drinking Water', quantity: 100, unit: 'bottles', district: 'Galle', targetDestination: 'Galle Relief Hub', status: 'Pending Review', receiverConfirmation: 'Pending', offeredAt: '2026-11-24', notes: 'Demo fixture' },
-    { id: 'DON-2043', donorPseudonym: 'Donor #2043', itemName: 'First Aid Medicine Packs', quantity: 25, unit: 'packs', district: 'Kandy', targetDestination: 'Peradeniya Community Health Post', status: 'Accepted', receiverConfirmation: 'Confirmed', offeredAt: '2026-11-25', notes: 'Demo fixture' },
-    { id: 'DON-2044', donorPseudonym: 'Donor #2044', itemName: 'Blankets', quantity: 50, unit: 'pieces', district: 'Jaffna', targetDestination: 'Jaffna Relief Hub', status: 'Accepted', receiverConfirmation: 'Pending', offeredAt: '2026-11-26', notes: 'Demo fixture' },
-    { id: 'DON-2045', donorPseudonym: 'Donor #2045', itemName: 'Tents', quantity: 10, unit: 'tents', district: 'Mullaitivu', targetDestination: 'Mullaitivu Relief Hub', status: 'Closed', receiverConfirmation: 'Confirmed', offeredAt: '2026-11-27', notes: 'Demo fixture' },
-  ]);
-
-  readonly allAssignments = signal<VolunteerAssignment[]>([
-    { id: 'ASG-3078', linkedDonationId: 'DON-2041', itemName: 'Dry Ration Food Packs', totalQuantity: 40, confirmedReceivedQuantity: 0, unit: 'packs', district: 'Colombo', targetDestination: 'Shelter A - Colombo', volunteerTeamPseudonym: 'Volunteer Team #04', currentStage: 'Delivered', receiverConfirmationState: 'Receiver confirmation pending', plannedPickup: '2026-11-24', plannedDelivery: '2026-11-24', notes: 'Demo fixture' },
-    { id: 'ASG-3079', linkedDonationId: 'DON-2042', itemName: 'Drinking Water', totalQuantity: 100, confirmedReceivedQuantity: 60, unit: 'bottles', district: 'Galle', targetDestination: 'Galle Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #02', currentStage: 'Delivered', receiverConfirmationState: 'Partial confirmation', plannedPickup: '2026-11-25', plannedDelivery: '2026-11-25', notes: 'Demo fixture' },
-    { id: 'ASG-3080', linkedDonationId: 'DON-2043', itemName: 'First Aid Medicine Packs', totalQuantity: 25, confirmedReceivedQuantity: 25, unit: 'packs', district: 'Kandy', targetDestination: 'Peradeniya Community Health Post', volunteerTeamPseudonym: 'Volunteer Team #06', currentStage: 'Receiver confirmed', receiverConfirmationState: 'Confirmed Received', plannedPickup: '2026-11-26', plannedDelivery: '2026-11-26', notes: 'Demo fixture' },
-    { id: 'ASG-3081', linkedDonationId: 'DON-2044', itemName: 'Blankets', totalQuantity: 50, confirmedReceivedQuantity: 50, unit: 'pieces', district: 'Jaffna', targetDestination: 'Jaffna Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #07', currentStage: 'Assigned', receiverConfirmationState: 'Receiver confirmation pending', plannedPickup: '2026-11-27', plannedDelivery: '2026-11-28', notes: 'Demo fixture' },
-  ]);
+  // Never pre-filled: live mode shows only server records, demo fixtures are loaded in demo mode only.
+  readonly allDonations = signal<DonationOffer[]>([]);
+  readonly allAssignments = signal<VolunteerAssignment[]>([]);
   readonly isLiveData = signal(false);
+  readonly donationLoadState = signal<AdminLoadState>('loading');
+  readonly donationLoadError = signal<string | null>(null);
+  /** No administrator endpoint lists volunteer assignments; volunteer task APIs are volunteer-only. */
+  readonly volunteerDataAvailable = computed(() => !this.isLiveData());
+  private loadGeneration = 0;
 
   ngOnInit(): void {
-    if (!this.http) {
+    if (!this.api.available) {
+      this.donationLoadState.set('loaded');
       this.allDonations.set([
-        { id: 'DON-2041', donorPseudonym: 'Donor #2041', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', district: 'Badulla', targetDestination: 'Badulla Relief Hub', status: 'Accepted', receiverConfirmation: 'Pending', offeredAt: '2026-11-23', notes: 'Demo fixture' },
-        { id: 'DON-2042', donorPseudonym: 'Donor #2042', itemName: 'Drinking Water', quantity: 100, unit: 'bottles', district: 'Colombo', targetDestination: 'Colombo Relief Hub', status: 'Pending Review', receiverConfirmation: 'Pending', offeredAt: '2026-11-24', notes: 'Demo fixture' },
-        { id: 'DON-2043', donorPseudonym: 'Donor #2043', itemName: 'Blankets', quantity: 25, unit: 'pieces', district: 'Galle', targetDestination: 'Galle Relief Hub', status: 'Accepted', receiverConfirmation: 'Confirmed', offeredAt: '2026-11-25', notes: 'Demo fixture' },
+      { id: 'DON-2041', donorPseudonym: 'Donor #2041', itemName: 'Dry Ration Food Packs', quantity: 40, unit: 'packs', district: 'Colombo', targetDestination: 'Shelter A - Colombo', status: 'Accepted', receiverConfirmation: 'Pending', offeredAt: '2026-11-23', notes: 'Demo fixture' },
+      { id: 'DON-2042', donorPseudonym: 'Donor #2042', itemName: 'Drinking Water', quantity: 100, unit: 'bottles', district: 'Galle', targetDestination: 'Galle Relief Hub', status: 'Pending Review', receiverConfirmation: 'Pending', offeredAt: '2026-11-24', notes: 'Demo fixture' },
+      { id: 'DON-2043', donorPseudonym: 'Donor #2043', itemName: 'First Aid Medicine Packs', quantity: 25, unit: 'packs', district: 'Kandy', targetDestination: 'Peradeniya Community Health Post', status: 'Accepted', receiverConfirmation: 'Confirmed', offeredAt: '2026-11-25', notes: 'Demo fixture' },
+      { id: 'DON-2044', donorPseudonym: 'Donor #2044', itemName: 'Blankets', quantity: 50, unit: 'pieces', district: 'Jaffna', targetDestination: 'Jaffna Relief Hub', status: 'Accepted', receiverConfirmation: 'Pending', offeredAt: '2026-11-26', notes: 'Demo fixture' },
+      { id: 'DON-2045', donorPseudonym: 'Donor #2045', itemName: 'Tents', quantity: 10, unit: 'tents', district: 'Mullaitivu', targetDestination: 'Mullaitivu Relief Hub', status: 'Closed', receiverConfirmation: 'Confirmed', offeredAt: '2026-11-27', notes: 'Demo fixture' },
       ]);
       this.allAssignments.set([
-        { id: 'ASG-3078', linkedDonationId: 'DON-2041', itemName: 'Dry Ration Food Packs', totalQuantity: 40, confirmedReceivedQuantity: 0, unit: 'packs', district: 'Badulla', targetDestination: 'Badulla Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #04', currentStage: 'Delivered', receiverConfirmationState: 'Receiver confirmation pending', plannedPickup: '2026-11-24', plannedDelivery: '2026-11-24', notes: 'Demo fixture' },
-        { id: 'ASG-3079', linkedDonationId: 'DON-2042', itemName: 'Drinking Water', totalQuantity: 100, confirmedReceivedQuantity: 60, unit: 'bottles', district: 'Colombo', targetDestination: 'Colombo Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #02', currentStage: 'Delivered', receiverConfirmationState: 'Partial confirmation', plannedPickup: '2026-11-25', plannedDelivery: '2026-11-25', notes: 'Demo fixture' },
-        { id: 'ASG-3080', linkedDonationId: 'DON-2043', itemName: 'Blankets', totalQuantity: 25, confirmedReceivedQuantity: 25, unit: 'pieces', district: 'Galle', targetDestination: 'Galle Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #06', currentStage: 'Receiver confirmed', receiverConfirmationState: 'Confirmed Received', plannedPickup: '2026-11-26', plannedDelivery: '2026-11-26', notes: 'Demo fixture' },
+      { id: 'ASG-3078', linkedDonationId: 'DON-2041', itemName: 'Dry Ration Food Packs', totalQuantity: 40, confirmedReceivedQuantity: 0, unit: 'packs', district: 'Colombo', targetDestination: 'Shelter A - Colombo', volunteerTeamPseudonym: 'Volunteer Team #04', currentStage: 'Delivered', receiverConfirmationState: 'Receiver confirmation pending', plannedPickup: '2026-11-24', plannedDelivery: '2026-11-24', notes: 'Demo fixture' },
+      { id: 'ASG-3079', linkedDonationId: 'DON-2042', itemName: 'Drinking Water', totalQuantity: 100, confirmedReceivedQuantity: 60, unit: 'bottles', district: 'Galle', targetDestination: 'Galle Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #02', currentStage: 'Delivered', receiverConfirmationState: 'Partial confirmation', plannedPickup: '2026-11-25', plannedDelivery: '2026-11-25', notes: 'Demo fixture' },
+      { id: 'ASG-3080', linkedDonationId: 'DON-2043', itemName: 'First Aid Medicine Packs', totalQuantity: 25, confirmedReceivedQuantity: 25, unit: 'packs', district: 'Kandy', targetDestination: 'Peradeniya Community Health Post', volunteerTeamPseudonym: 'Volunteer Team #06', currentStage: 'Receiver confirmed', receiverConfirmationState: 'Confirmed Received', plannedPickup: '2026-11-26', plannedDelivery: '2026-11-26', notes: 'Demo fixture' },
+      { id: 'ASG-3081', linkedDonationId: 'DON-2044', itemName: 'Blankets', totalQuantity: 50, confirmedReceivedQuantity: 50, unit: 'pieces', district: 'Jaffna', targetDestination: 'Jaffna Relief Hub', volunteerTeamPseudonym: 'Volunteer Team #07', currentStage: 'Assigned', receiverConfirmationState: 'Receiver confirmation pending', plannedPickup: '2026-11-27', plannedDelivery: '2026-11-28', notes: 'Demo fixture' },
       ]);
       return;
     }
-    // Donation and delivery controllers remain production-hidden.
-    // Keep labeled demo fixtures visible in unit/UI mode and do not claim live delivery.
-    this.isLiveData.set(false);
+    this.isLiveData.set(true);
+    this.loadDonations();
+  }
+
+  loadDonations(): void {
+    if (!this.api.available) return;
+    const generation = ++this.loadGeneration;
+    this.donationLoadState.set('loading');
+    this.donationLoadError.set(null);
+    this.api.donations().subscribe({
+      next: (rows) => {
+        if (generation !== this.loadGeneration) return;
+        this.allDonations.set(rows.map(mapDonation));
+        this.donationLoadState.set('loaded');
+      },
+      error: (error) => {
+        if (generation !== this.loadGeneration) return;
+        this.allDonations.set([]);
+        this.donationLoadError.set(describeAdminHttpError(error, 'load donation offers'));
+        this.donationLoadState.set('error');
+      },
+    });
   }
 
   // Donation Tab Filters & Sorting
@@ -116,33 +182,63 @@ export class DonorsVolunteersComponent implements OnInit {
   readonly selectedAssignmentId = signal<string>('');
 
   // Derived KPI Counts for Donation Offers
-  readonly totalDonationsCount = computed(() => this.allDonations().length);
+  // Live counts are null until the list has loaded, so a failed request is never shown as zero.
+  readonly totalDonationsCount = computed(() =>
+    this.isLiveData() && this.donationLoadState() !== 'loaded' ? null : this.allDonations().length
+  );
   readonly acceptedDonationsCount = computed(
-    () => this.allDonations().filter((d) => d.status === 'Accepted').length
+    () => this.donationCount('Accepted')
   );
   readonly pendingReviewDonationsCount = computed(
-    () => this.allDonations().filter((d) => d.status === 'Pending Review').length
+    () => this.donationCount('Pending Review')
   );
   readonly closedDonationsCount = computed(
-    () => this.allDonations().filter((d) => d.status === 'Closed').length
+    () => this.donationCount('Closed')
   );
 
   // Derived KPI Counts for Volunteer Assignments
-  readonly totalAssignmentsCount = computed(() => this.allAssignments().length);
+  readonly donationEmptyTitle = computed(() => {
+    if (this.isLiveData() && this.donationLoadState() === 'loading') return 'Loading donation offers…';
+    if (this.isLiveData() && this.donationLoadState() === 'error') return 'Donation offers could not be loaded';
+    return this.allDonations().length === 0 ? 'No donation offers available' : 'No donation offers match your criteria';
+  });
+  readonly donationEmptyBody = computed(() => {
+    if (this.isLiveData() && this.donationLoadState() !== 'loaded') return 'No records are shown until the server responds.';
+    return this.allDonations().length === 0
+      ? 'There are currently no donation offers recorded.'
+      : 'Try adjusting your search query or donation status filter.';
+  });
+  readonly volunteerEmptyTitle = computed(() => {
+    if (!this.volunteerDataAvailable()) return 'Volunteer assignments unavailable';
+    return this.allAssignments().length === 0 ? 'No volunteer assignments available' : 'No volunteer assignments match your criteria';
+  });
+  readonly volunteerEmptyBody = computed(() => {
+    if (!this.volunteerDataAvailable()) return 'The backend does not provide an administrator listing of volunteer assignments.';
+    return this.allAssignments().length === 0
+      ? 'There are currently no volunteer assignments recorded.'
+      : 'Try adjusting your search query or assignment stage filter.';
+  });
+
+  private donationCount(status: DonationStatus): number | null {
+    if (this.isLiveData() && this.donationLoadState() !== 'loaded') return null;
+    return this.allDonations().filter((d) => d.status === status).length;
+  }
+
+  readonly totalAssignmentsCount = computed(() => (this.volunteerDataAvailable() ? this.allAssignments().length : null));
   readonly inProgressAssignmentsCount = computed(
     () =>
-      this.allAssignments().filter(
+      !this.volunteerDataAvailable() ? null : this.allAssignments().filter(
         (a) => a.currentStage === 'Assigned' || a.currentStage === 'Picked up' || a.currentStage === 'Delivered'
       ).length
   );
   readonly pendingConfirmationAssignmentsCount = computed(
     () =>
-      this.allAssignments().filter(
+      !this.volunteerDataAvailable() ? null : this.allAssignments().filter(
         (a) => a.receiverConfirmationState === 'Receiver confirmation pending' || a.receiverConfirmationState === 'Partial confirmation'
       ).length
   );
   readonly confirmedAssignmentsCount = computed(
-    () => this.allAssignments().filter((a) => a.currentStage === 'Receiver confirmed').length
+    () => !this.volunteerDataAvailable() ? null : this.allAssignments().filter((a) => a.currentStage === 'Receiver confirmed').length
   );
 
   // Filtered Donations

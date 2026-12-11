@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RESCUELINK_DEMO_MODE } from '../rescuelink-admin-api.service';
 import { DonorsVolunteersComponent } from './donors-volunteers.component';
 
 describe('DonorsVolunteersComponent', () => {
@@ -8,6 +9,8 @@ describe('DonorsVolunteersComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [DonorsVolunteersComponent],
+      // These specs cover the page UI with its labelled demo fixtures; live API behaviour is in *.live.spec.ts.
+      providers: [{ provide: RESCUELINK_DEMO_MODE, useValue: true }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DonorsVolunteersComponent);
@@ -155,13 +158,14 @@ describe('DonorsVolunteersComponent', () => {
     it('should derive accurate KPI counts from synthetic volunteer assignments', () => {
       expect(component.totalAssignmentsCount()).toBe(4);
       expect(component.inProgressAssignmentsCount()).toBe(3);
-      expect(component.pendingConfirmationAssignmentsCount()).toBe(2);
+      // ASG-3078 and ASG-3081 await confirmation; ASG-3079 is partially confirmed.
+      expect(component.pendingConfirmationAssignmentsCount()).toBe(3);
       expect(component.confirmedAssignmentsCount()).toBe(1);
 
       const compiled = fixture.nativeElement as HTMLElement;
       expect(compiled.querySelector('[data-testid="kpi-total-assignments"]')?.textContent?.trim()).toBe('4');
       expect(compiled.querySelector('[data-testid="kpi-in-progress-assignments"]')?.textContent?.trim()).toBe('3');
-      expect(compiled.querySelector('[data-testid="kpi-pending-confirmation-assignments"]')?.textContent?.trim()).toBe('2');
+      expect(compiled.querySelector('[data-testid="kpi-pending-confirmation-assignments"]')?.textContent?.trim()).toBe('3');
       expect(compiled.querySelector('[data-testid="kpi-confirmed-assignments"]')?.textContent?.trim()).toBe('1');
     });
 
@@ -170,9 +174,8 @@ describe('DonorsVolunteersComponent', () => {
       fixture.detectChanges();
 
       const filtered = component.filteredAssignments();
-      expect(filtered.length).toBe(1);
-      expect(filtered[0].id).toBe('ASG-3078');
-      expect(filtered[0].currentStage).toBe('Delivered');
+      expect(filtered.map((a) => a.id).sort()).toEqual(['ASG-3078', 'ASG-3079']);
+      expect(filtered.every((a) => a.currentStage === 'Delivered')).toBe(true);
     });
 
     it('should search volunteer assignments by query', () => {
@@ -219,15 +222,15 @@ describe('DonorsVolunteersComponent', () => {
 
       expect(component.selectedAssignment()?.id).toBe('ASG-3079');
       expect(component.selectedAssignment()?.receiverConfirmationState).toBe('Partial confirmation');
-      expect(component.selectedAssignment()?.confirmedReceivedQuantity).toBe(30);
-      expect(component.selectedAssignment()?.totalQuantity).toBe(50);
+      expect(component.selectedAssignment()?.confirmedReceivedQuantity).toBe(60);
+      expect(component.selectedAssignment()?.totalQuantity).toBe(100);
       expect(component.selectedAssignment()?.unit).toBe('bottles');
 
       const compiled = fixture.nativeElement as HTMLElement;
       const partialNotice = compiled.querySelector('[data-testid="partial-receipt-notice"]');
       expect(partialNotice).not.toBeNull();
-      expect(partialNotice?.textContent).toContain('30 of 50 bottles confirmed received on site');
-      expect(partialNotice?.textContent).toContain('Remaining 20 bottles');
+      expect(partialNotice?.textContent).toContain('60 of 100 bottles confirmed received on site');
+      expect(partialNotice?.textContent).toContain('Remaining 40 bottles');
     });
   });
 

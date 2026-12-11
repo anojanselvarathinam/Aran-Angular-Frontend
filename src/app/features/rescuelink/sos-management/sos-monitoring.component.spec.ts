@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RESCUELINK_DEMO_MODE } from '../rescuelink-admin-api.service';
 import { SosMonitoringComponent } from './sos-monitoring.component';
 
 describe('SosMonitoringComponent', () => {
@@ -8,6 +9,8 @@ describe('SosMonitoringComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SosMonitoringComponent],
+      // These specs cover the page UI with its labelled demo fixtures; live API behaviour is in *.live.spec.ts.
+      providers: [{ provide: RESCUELINK_DEMO_MODE, useValue: true }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SosMonitoringComponent);
@@ -75,10 +78,10 @@ describe('SosMonitoringComponent', () => {
     expect(component.filteredIncidents()[0].id).toBe('SOS-1046');
 
     // Search by area substring
+    // Two demo incidents are in Galle.
     component.searchQuery.set('Galle');
     fixture.detectChanges();
-    expect(component.filteredIncidents().length).toBe(1);
-    expect(component.filteredIncidents()[0].id).toBe('SOS-1047');
+    expect(component.filteredIncidents().map((i) => i.id).sort()).toEqual(['SOS-1047', 'SOS-1050']);
 
     // Clear search and filter by status
     component.searchQuery.set('');

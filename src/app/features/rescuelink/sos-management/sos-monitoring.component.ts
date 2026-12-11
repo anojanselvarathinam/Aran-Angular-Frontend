@@ -1,17 +1,42 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { API_BASE } from '../../../core/config/api.config';
+import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
+import {
+  enumName,
+  RescueLinkAdminApi,
+  RescueLinkAdminSummary,
+  SOS_MAX_PAGE_SIZE,
+  SOS_REVIEW_STATUSES,
+  SosApiReviewStatus,
+  statusCount,
+} from '../rescuelink-admin-api.service';
 
 export type SosReviewStatus = 'Awaiting review' | 'Under review' | 'Reviewed';
+/** Urgency values with dedicated badge styles; any other server value is displayed unchanged. */
 export type SosUrgency = 'Critical' | 'High' | 'Moderate';
-export type LocationSource = 'Network Cell Triangulation' | 'GPS Sensor' | 'User Declared Landmark';
+export type LocationSource =
+  | 'Network Cell Triangulation'
+  | 'GPS Sensor'
+  | 'User Declared Landmark'
+  // The admin API does not report how a location was captured; never present it as GPS.
+  | 'Coordinates provided (source not reported)'
+  | 'No coordinates (description only)';
+
+const REVIEW_STATUS_LABELS: Record<SosApiReviewStatus, SosReviewStatus> = {
+  AwaitingReview: 'Awaiting review',
+  UnderReview: 'Under review',
+  Reviewed: 'Reviewed',
+};
+
+const SOS_PAGE_SIZE = 25;
 
 export interface SosIncident {
   id: string;
-  category: 'Flood' | 'Landslide' | 'Cyclone' | 'Medical Emergency' | 'Structural Collapse';
-  reportedUrgency: SosUrgency;
-  affectedCount: number;
+  /** Category exactly as submitted; free text on the server. */
+  category: string;
+  reportedUrgency: string;
+  /** null when the reporter did not give a count; never shown as zero. */
+  affectedCount: number | null;
   approximateArea: string;
   serverReceiptTime: string;
   reviewStatus: SosReviewStatus;
@@ -23,6 +48,29 @@ export interface SosIncident {
   situationSummary: string;
 }
 
+/** Maps one admin SOS summary row. Category and urgency are shown as received, never substituted. */
+export function mapSosIncident(row: Record<string, unknown>): SosIncident {
+  const status = enumName(SOS_REVIEW_STATUSES, row['reviewStatus']);
+  const hasCoordinates = row['latitude'] != null && row['longitude'] != null;
+  return {
+    id: String(row['id'] ?? ''),
+    category: row['emergencyCategory']?.toString().trim() || 'Not specified',
+    reportedUrgency: row['urgency']?.toString().trim() || 'Not specified',
+    affectedCount: row['affectedPeopleCount'] == null ? null : Number(row['affectedPeopleCount']),
+    approximateArea: row['locationDescription']?.toString()
+      || row['nearbyLandmark']?.toString()
+      || (hasCoordinates ? `${row['latitude']}, ${row['longitude']}` : 'Location unavailable'),
+    serverReceiptTime: row['serverReceivedAtUtc']?.toString() ?? '',
+    reviewStatus: status ? REVIEW_STATUS_LABELS[status] : 'Awaiting review',
+    serverAcknowledged: row['serverReceiptStatus'] === 'Received',
+    locationSource: hasCoordinates ? 'Coordinates provided (source not reported)' : 'No coordinates (description only)',
+    locationCorrected: row['correctedLatitude'] != null && row['correctedLongitude'] != null,
+    correctionNotes: row['locationCorrectionReason']?.toString(),
+    contactPseudonym: row['reporterType'] === 'Guest' ? 'Authorized guest' : 'Registered account',
+    situationSummary: row['description']?.toString() || 'No additional description provided.',
+  };
+}
+
 @Component({
   selector: 'app-sos-monitoring',
   standalone: true,
@@ -31,96 +79,107 @@ export interface SosIncident {
   styleUrl: './sos-monitoring.component.css',
 })
 export class SosMonitoringComponent implements OnInit {
-  private readonly http = inject(HttpClient, { optional: true });
-  readonly allIncidents = signal<SosIncident[]>([
-    { id: 'SOS-1045', category: 'Flood', reportedUrgency: 'Critical', affectedCount: 12, approximateArea: 'Mannar', serverReceiptTime: '2026-11-20T09:00:00Z', reviewStatus: 'Awaiting review', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Flooded low-lying homes.' },
-    { id: 'SOS-1046', category: 'Medical Emergency', reportedUrgency: 'Critical', affectedCount: 1, approximateArea: 'Jaffna', serverReceiptTime: '2026-11-20T09:10:00Z', reviewStatus: 'Under review', serverAcknowledged: true, locationSource: 'Network Cell Triangulation', locationCorrected: true, correctionNotes: 'Coordinates adjusted 400m east', contactPseudonym: 'Registered account', situationSummary: 'Urgent medical assistance.' },
-    { id: 'SOS-1047', category: 'Landslide', reportedUrgency: 'High', affectedCount: 4, approximateArea: 'Galle', serverReceiptTime: '2026-11-20T09:20:00Z', reviewStatus: 'Reviewed', serverAcknowledged: true, locationSource: 'User Declared Landmark', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Road blocked by landslide.' },
-    { id: 'SOS-1048', category: 'Structural Collapse', reportedUrgency: 'High', affectedCount: 3, approximateArea: 'Colombo', serverReceiptTime: '2026-11-20T09:30:00Z', reviewStatus: 'Awaiting review', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Authorized guest', situationSummary: 'Damaged structure.' },
-    { id: 'SOS-1049', category: 'Cyclone', reportedUrgency: 'Moderate', affectedCount: 8, approximateArea: 'Mullaitivu', serverReceiptTime: '2026-11-20T09:40:00Z', reviewStatus: 'Under review', serverAcknowledged: true, locationSource: 'Network Cell Triangulation', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Cyclone shelter request.' },
-    { id: 'SOS-1050', category: 'Cyclone', reportedUrgency: 'Moderate', affectedCount: 2, approximateArea: 'Galle', serverReceiptTime: '2026-11-20T09:50:00Z', reviewStatus: 'Reviewed', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'House fire.' },
-    { id: 'SOS-1099', category: 'Flood', reportedUrgency: 'Moderate', affectedCount: 1, approximateArea: 'Offline Test Area', serverReceiptTime: '', reviewStatus: 'Awaiting review', serverAcknowledged: false, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Offline Queue Item' },
-  ]);
+  private readonly api = inject(RescueLinkAdminApi);
+  // Never pre-filled: live mode shows only server records, demo fixtures are loaded in demo mode only.
+  readonly allIncidents = signal<SosIncident[]>([]);
   readonly isLiveData = signal(false);
 
+  // Live paging and request state (GET /api/admin/sos is paged and returns the matching total)
+  readonly loadState = signal<AdminLoadState>('loading');
+  readonly loadError = signal<string | null>(null);
+  readonly page = signal(1);
+  readonly pageSize = SOS_PAGE_SIZE;
+  readonly totalMatching = signal(0);
+  readonly serverStatusFilter = signal<SosApiReviewStatus | null>(null);
+  readonly summary = signal<RescueLinkAdminSummary | null>(null);
+  readonly summaryError = signal<string | null>(null);
+  readonly detailError = signal<string | null>(null);
+  readonly actionError = signal<string | null>(null);
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalMatching() / this.pageSize)));
+  readonly pageStart = computed(() => (this.totalMatching() === 0 ? 0 : (this.page() - 1) * this.pageSize + 1));
+  readonly pageEnd = computed(() => Math.min(this.page() * this.pageSize, this.totalMatching()));
+  private loadGeneration = 0;
+
   ngOnInit(): void {
-    if (!this.http) {
+    if (!this.api.available) {
+      this.loadState.set('loaded');
       this.allIncidents.set([
-        { id: 'SOS-1045', category: 'Flood', reportedUrgency: 'Critical', affectedCount: 12, approximateArea: 'Mannar', serverReceiptTime: '2026-11-20T09:00:00Z', reviewStatus: 'Awaiting review', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Flooded low-lying homes.' },
-        { id: 'SOS-1046', category: 'Medical Emergency', reportedUrgency: 'Critical', affectedCount: 1, approximateArea: 'Jaffna', serverReceiptTime: '2026-11-20T09:10:00Z', reviewStatus: 'Under review', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: true, correctionNotes: 'Corrected by authorized review.', contactPseudonym: 'Registered account', situationSummary: 'Urgent medical assistance.' },
-        { id: 'SOS-1047', category: 'Landslide', reportedUrgency: 'High', affectedCount: 4, approximateArea: 'Badulla', serverReceiptTime: '2026-11-20T09:20:00Z', reviewStatus: 'Reviewed', serverAcknowledged: true, locationSource: 'User Declared Landmark', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Road blocked by landslide.' },
-        { id: 'SOS-1048', category: 'Structural Collapse', reportedUrgency: 'High', affectedCount: 3, approximateArea: 'Colombo', serverReceiptTime: '2026-11-20T09:30:00Z', reviewStatus: 'Awaiting review', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Authorized guest', situationSummary: 'Damaged structure.' },
-        { id: 'SOS-1049', category: 'Cyclone', reportedUrgency: 'Moderate', affectedCount: 8, approximateArea: 'Mullaitivu', serverReceiptTime: '2026-11-20T09:40:00Z', reviewStatus: 'Under review', serverAcknowledged: true, locationSource: 'Network Cell Triangulation', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Cyclone shelter request.' },
-        { id: 'SOS-1050', category: 'Cyclone', reportedUrgency: 'Moderate', affectedCount: 2, approximateArea: 'Galle', serverReceiptTime: '2026-11-20T09:50:00Z', reviewStatus: 'Reviewed', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'House fire.' },
-        { id: 'SOS-1099', category: 'Flood', reportedUrgency: 'Moderate', affectedCount: 1, approximateArea: 'Offline Test Area', serverReceiptTime: '', reviewStatus: 'Awaiting review', serverAcknowledged: false, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Offline Queue Item' },
+      { id: 'SOS-1045', category: 'Flood', reportedUrgency: 'Critical', affectedCount: 12, approximateArea: 'Mannar', serverReceiptTime: '2026-11-20T09:00:00Z', reviewStatus: 'Awaiting review', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Flooded low-lying homes.' },
+      { id: 'SOS-1046', category: 'Medical Emergency', reportedUrgency: 'Critical', affectedCount: 1, approximateArea: 'Jaffna', serverReceiptTime: '2026-11-20T09:10:00Z', reviewStatus: 'Under review', serverAcknowledged: true, locationSource: 'Network Cell Triangulation', locationCorrected: true, correctionNotes: 'Coordinates adjusted 400m east', contactPseudonym: 'Registered account', situationSummary: 'Urgent medical assistance.' },
+      { id: 'SOS-1047', category: 'Landslide', reportedUrgency: 'High', affectedCount: 4, approximateArea: 'Galle', serverReceiptTime: '2026-11-20T09:20:00Z', reviewStatus: 'Reviewed', serverAcknowledged: true, locationSource: 'User Declared Landmark', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Road blocked by landslide.' },
+      { id: 'SOS-1048', category: 'Structural Collapse', reportedUrgency: 'High', affectedCount: 3, approximateArea: 'Colombo', serverReceiptTime: '2026-11-20T09:30:00Z', reviewStatus: 'Awaiting review', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Authorized guest', situationSummary: 'Damaged structure.' },
+      { id: 'SOS-1049', category: 'Cyclone', reportedUrgency: 'Moderate', affectedCount: 8, approximateArea: 'Mullaitivu', serverReceiptTime: '2026-11-20T09:40:00Z', reviewStatus: 'Under review', serverAcknowledged: true, locationSource: 'Network Cell Triangulation', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Cyclone shelter request.' },
+      { id: 'SOS-1050', category: 'Cyclone', reportedUrgency: 'Moderate', affectedCount: 2, approximateArea: 'Galle', serverReceiptTime: '2026-11-20T09:50:00Z', reviewStatus: 'Reviewed', serverAcknowledged: true, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'House fire.' },
+      { id: 'SOS-1099', category: 'Flood', reportedUrgency: 'Moderate', affectedCount: 1, approximateArea: 'Offline Test Area', serverReceiptTime: '', reviewStatus: 'Awaiting review', serverAcknowledged: false, locationSource: 'GPS Sensor', locationCorrected: false, contactPseudonym: 'Registered account', situationSummary: 'Offline Queue Item' },
       ]);
       return;
     }
-    this.isLiveData.set(false);
-    this.http.get<{ items: Array<Record<string, unknown>> }>(
-      `${API_BASE}/admin/sos`,
-      { params: { page: '1', pageSize: '100' } },
-    ).subscribe({
-      next: response => {
-        this.isLiveData.set(true);
-        const rows = Array.isArray(response?.items) ? response.items : [];
-        this.allIncidents.set(rows.map(row => {
-          const id = String(row['id'] ?? '');
-          const category = String(row['emergencyCategory'] ?? 'Other');
-          const urgency = String(row['urgency'] ?? 'Moderate');
-          const status = String(row['reviewStatus'] ?? 'AwaitingReview');
-          const area = row['locationDescription']?.toString()
-            || row['nearbyLandmark']?.toString()
-            || (row['latitude'] != null && row['longitude'] != null
-              ? `${row['latitude']}, ${row['longitude']}`
-              : 'Location unavailable');
-          return {
-            id,
-            category: (['Flood', 'Landslide', 'Cyclone', 'Medical Emergency', 'Structural Collapse'].includes(category)
-              ? category : 'Flood') as SosIncident['category'],
-            reportedUrgency: (['Critical', 'High', 'Moderate'].includes(urgency)
-              ? urgency : 'Moderate') as SosUrgency,
-            affectedCount: Number(row['affectedPeopleCount'] ?? 0),
-            approximateArea: area,
-            serverReceiptTime: String(row['serverReceivedAtUtc'] ?? ''),
-            reviewStatus: status === 'UnderReview'
-              ? 'Under review'
-              : status === 'Reviewed'
-                ? 'Reviewed'
-                : 'Awaiting review',
-            serverAcknowledged: row['serverReceiptStatus'] === 'Received',
-            locationSource: row['latitude'] != null && row['longitude'] != null
-              ? 'GPS Sensor'
-              : 'User Declared Landmark',
-            locationCorrected: row['correctedLatitude'] != null && row['correctedLongitude'] != null,
-            correctionNotes: row['locationCorrectionReason']?.toString(),
-            contactPseudonym: row['reporterType'] === 'Guest' ? 'Authorized guest' : 'Registered account',
-            situationSummary: row['description']?.toString() || 'No additional description provided.',
-          } satisfies SosIncident;
-        }));
+    this.isLiveData.set(true);
+    this.reload();
+  }
+
+  /** Loads the current page and the server-wide review totals. */
+  reload(): void {
+    if (!this.api.available) return;
+    const generation = ++this.loadGeneration;
+    this.loadState.set('loading');
+    this.loadError.set(null);
+    this.api.sosPage(this.page(), this.pageSize, this.serverStatusFilter()).subscribe({
+      next: (result) => {
+        if (generation !== this.loadGeneration) return;
+        this.totalMatching.set(result.total);
+        this.allIncidents.set(result.items.map(mapSosIncident));
+        this.loadState.set('loaded');
+        // A shrinking result set (e.g. after other admins review reports) can leave this page empty.
+        if (result.items.length === 0 && result.total > 0 && this.page() > this.totalPages()) {
+          this.page.set(this.totalPages());
+          this.reload();
+        }
       },
-      error: () => this.isLiveData.set(false),
+      error: (error) => {
+        if (generation !== this.loadGeneration) return;
+        this.allIncidents.set([]);
+        this.totalMatching.set(0);
+        this.loadError.set(describeAdminHttpError(error, 'load SOS reports'));
+        this.loadState.set('error');
+      },
+    });
+    this.api.summary().subscribe({
+      next: (summary) => {
+        if (generation !== this.loadGeneration) return;
+        this.summary.set(summary);
+        this.summaryError.set(null);
+      },
+      error: (error) => {
+        if (generation !== this.loadGeneration) return;
+        this.summary.set(null);
+        this.summaryError.set(describeAdminHttpError(error, 'load SOS totals'));
+      },
     });
   }
 
-  reviewIncident(id: string, status: 'AwaitingReview' | 'UnderReview' | 'Reviewed', note?: string): void {
-    if (!this.http) return;
-    this.http.patch<Record<string, unknown>>(`${API_BASE}/admin/sos/${id}/review`, {
-      status,
-      note: note ?? null,
-    }).subscribe({
-      next: () => this.ngOnInit(),
+  goToPage(page: number): void {
+    const target = Math.min(Math.max(1, page), this.totalPages());
+    if (target === this.page() || this.loadState() === 'loading') return;
+    this.page.set(target);
+    this.reload();
+  }
+
+  reviewIncident(id: string, status: SosApiReviewStatus, note?: string): void {
+    if (!this.api.available) return;
+    this.actionError.set(null);
+    this.api.reviewSos(id, status, note ?? null).subscribe({
+      next: () => this.reload(),
+      error: (error) => this.actionError.set(describeAdminHttpError(error, 'update the SOS review status')),
     });
   }
 
   correctIncidentLocation(id: string, latitude: number, longitude: number, reason: string): void {
-    if (!this.http) return;
-    this.http.patch<Record<string, unknown>>(`${API_BASE}/admin/sos/${id}/location`, {
-      latitude,
-      longitude,
-      reason,
-    }).subscribe({
-      next: () => this.ngOnInit(),
+    if (!this.api.available) return;
+    this.actionError.set(null);
+    this.api.correctSosLocation(id, latitude, longitude, reason).subscribe({
+      next: () => this.reload(),
+      error: (error) => this.actionError.set(describeAdminHttpError(error, 'correct the SOS location')),
     });
   }
 
@@ -129,22 +188,47 @@ export class SosMonitoringComponent implements OnInit {
     this.allIncidents().filter((item) => item.serverAcknowledged)
   );
 
-  // Derived summary counts exclusively from acknowledged records
-  readonly totalReceivedCount = computed(() => this.acknowledgedQueue().length);
-  readonly awaitingReviewCount = computed(
-    () => this.acknowledgedQueue().filter((i) => i.reviewStatus === 'Awaiting review').length
+  // KPI counts: server-wide totals in live mode (null when unavailable), fixture counts in demo mode.
+  private liveReviewCount(status: SosApiReviewStatus): number | null {
+    const summary = this.summary();
+    return summary ? statusCount(summary.sos.byReviewStatus, status) : null;
+  }
+
+  private demoReviewCount(status: SosReviewStatus): number {
+    return this.acknowledgedQueue().filter((i) => i.reviewStatus === status).length;
+  }
+
+  readonly totalReceivedCount = computed(() =>
+    this.isLiveData() ? this.summary()?.sos.total ?? null : this.acknowledgedQueue().length
   );
-  readonly underReviewCount = computed(
-    () => this.acknowledgedQueue().filter((i) => i.reviewStatus === 'Under review').length
+  readonly awaitingReviewCount = computed(() =>
+    this.isLiveData() ? this.liveReviewCount('AwaitingReview') : this.demoReviewCount('Awaiting review')
   );
-  readonly reviewedCount = computed(
-    () => this.acknowledgedQueue().filter((i) => i.reviewStatus === 'Reviewed').length
+  readonly underReviewCount = computed(() =>
+    this.isLiveData() ? this.liveReviewCount('UnderReview') : this.demoReviewCount('Under review')
   );
+  readonly reviewedCount = computed(() =>
+    this.isLiveData() ? this.liveReviewCount('Reviewed') : this.demoReviewCount('Reviewed')
+  );
+
+  readonly emptyTitle = computed(() => {
+    if (this.isLiveData() && this.loadState() === 'loading') return 'Loading SOS reports…';
+    if (this.isLiveData() && this.loadState() === 'error') return 'SOS reports could not be loaded';
+    return this.allIncidents().length === 0
+      ? 'No SOS incident reports available'
+      : 'No incident reports match the current search or filter criteria';
+  });
 
   // Filter signals
   readonly searchQuery = signal<string>('');
   readonly statusFilter = signal<string>('all');
   readonly urgencyFilter = signal<string>('all');
+  // Live urgency is a free-text value, so options come from the loaded reports rather than a fixed demo list.
+  readonly urgencyOptions = computed(() =>
+    this.isLiveData()
+      ? [...new Set(this.allIncidents().map((item) => item.reportedUrgency))].sort()
+      : ['Critical', 'High', 'Moderate']
+  );
 
   // Sorting signals: Default to 'urgency' priority (Critical -> High -> Moderate)
   readonly sortColumn = signal<'urgency' | 'id' | 'affectedCount' | 'reviewStatus'>('urgency');
@@ -202,7 +286,9 @@ export class SosMonitoringComponent implements OnInit {
         return dir === 'asc' ? numA - numB : numB - numA;
       }
       if (col === 'affectedCount') {
-        return dir === 'asc' ? a.affectedCount - b.affectedCount : b.affectedCount - a.affectedCount;
+        const countA = a.affectedCount ?? -1;
+        const countB = b.affectedCount ?? -1;
+        return dir === 'asc' ? countA - countB : countB - countA;
       }
       const valA = a[col] || '';
       const valB = b[col] || '';
@@ -257,6 +343,7 @@ export class SosMonitoringComponent implements OnInit {
   // Open full-page details view for selected incident
   openDetails(id: string, triggerElement?: HTMLElement): void {
     this.selectedIncidentId.set(id);
+    this.loadDetail(id);
     this.isDetailView.set(true);
     if (triggerElement) {
       this.lastTriggerElement = triggerElement;
@@ -330,6 +417,14 @@ export class SosMonitoringComponent implements OnInit {
   onStatusFilter(event: Event): void {
     const target = event.target as HTMLSelectElement;
     this.statusFilter.set(target.value);
+    if (this.isLiveData()) {
+      // Review status is filtered on the server so the page and total cover every matching report.
+      const apiStatus = (Object.keys(REVIEW_STATUS_LABELS) as SosApiReviewStatus[])
+        .find((key) => REVIEW_STATUS_LABELS[key] === target.value) ?? null;
+      this.serverStatusFilter.set(apiStatus);
+      this.page.set(1);
+      this.reload();
+    }
   }
 
   onUrgencyFilter(event: Event): void {
@@ -341,5 +436,32 @@ export class SosMonitoringComponent implements OnInit {
     this.searchQuery.set('');
     this.statusFilter.set('all');
     this.urgencyFilter.set('all');
+    if (this.isLiveData() && this.serverStatusFilter()) {
+      this.serverStatusFilter.set(null);
+      this.page.set(1);
+      this.reload();
+    }
+  }
+
+  /** The list endpoint returns summaries only; the description and correction details come from the detail endpoint. */
+  private loadDetail(id: string): void {
+    if (!this.isLiveData()) return;
+    this.detailError.set(null);
+    this.api.sosDetail(id).subscribe({
+      next: (detail) => {
+        const summary = detail['request'];
+        if (!summary || typeof summary !== 'object') return;
+        // Contact phone numbers in the detail response are intentionally not mapped or displayed.
+        const merged = mapSosIncident({
+          ...(summary as Record<string, unknown>),
+          description: detail['description'],
+          correctedLatitude: detail['correctedLatitude'],
+          correctedLongitude: detail['correctedLongitude'],
+          locationCorrectionReason: detail['locationCorrectionReason'],
+        });
+        this.allIncidents.update((list) => list.map((item) => (item.id === merged.id ? merged : item)));
+      },
+      error: (error) => this.detailError.set(describeAdminHttpError(error, 'load the full SOS report')),
+    });
   }
 }

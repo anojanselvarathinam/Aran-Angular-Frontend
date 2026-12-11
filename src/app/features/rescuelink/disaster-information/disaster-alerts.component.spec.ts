@@ -1,226 +1,234 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { DisasterAlertsComponent, DEMO_REFERENCE_TIME } from './disaster-alerts.component';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { DisasterAlertsComponent } from './disaster-alerts.component';
+import { parseDisaster } from '../rescuelink-admin-api.service';
 
-describe('DisasterAlertsComponent', () => {
-  let component: DisasterAlertsComponent;
+const URL = '/api/rescuelink/admin/disasters';
+const HOUR = 3_600_000;
+const iso = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
+
+// DisasterInformationResponseDto with numeric enums, as the backend serialises it.
+// verificationStatus: 0 Pending, 1 Verified, 2 Rejected. publicationStatus: 0 Draft, 1 Scheduled, 2 Published, 3 Archived.
+function disaster(id: string, extra: Record<string, unknown> = {}) {
+  return {
+    id, titleEnglish: `Title ${id}`, titleSinhala: 's', titleTamil: 't',
+    contentEnglish: `Summary ${id}`, contentSinhala: 'c', contentTamil: 'c',
+    category: 'Flood', sourceAttribution: 'DMC bulletin',
+    verificationStatus: 1, publicationStatus: 2,
+    createdAt: iso(-48 * HOUR), updatedAt: iso(-HOUR), publishedAt: iso(-24 * HOUR), expiresAt: iso(24 * HOUR),
+    ...extra,
+  };
+}
+
+const records = () => [
+  disaster('a-active'),
+  disaster('b-expired', { expiresAt: iso(-HOUR) }),
+  disaster('c-draft', { verificationStatus: 0, publicationStatus: 0, publishedAt: null, expiresAt: null }),
+  disaster('d-noexpiry', { expiresAt: null, category: 'Cyclone' }),
+  disaster('e-rejected', { verificationStatus: 2, publicationStatus: 3 }),
+];
+
+describe('DisasterAlertsComponent (live RescueLink admin disaster API)', () => {
   let fixture: ComponentFixture<DisasterAlertsComponent>;
+  let component: DisasterAlertsComponent;
+  let http: HttpTestingController;
+  let compiled: HTMLElement;
+
+  const byTestId = (id: string): HTMLElement | null => compiled.querySelector(`[data-testid="${id}"]`);
+  const text = (id: string) => byTestId(id)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const expectList = (): TestRequest => http.expectOne((r) => r.method === 'GET' && r.url === URL);
+  const start = (items: unknown[] = records()) => {
+    expectList().flush(items);
+    fixture.detectChanges();
+  };
+  const rowIds = () => Array.from(compiled.querySelectorAll('tbody tr[data-testid^="row-"]')).map((r) => r.getAttribute('data-testid')!.slice(4));
+  const openDetail = (id: string, body: unknown = records().find((r) => r.id === id)) => {
+    (byTestId(`view-details-${id}`) as HTMLButtonElement).click();
+    http.expectOne((r) => r.method === 'GET' && r.url === `${URL}/${id}`).flush(body as object);
+    fixture.detectChanges();
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [DisasterAlertsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DisasterAlertsComponent);
     component = fixture.componentInstance;
+    compiled = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
   });
 
-  it('should create the disaster alerts component', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => http.verify());
+
+  it('loads every record from the admin endpoint with no demo data', () => {
+    expect(byTestId('list-loading')).not.toBeNull();
+    expect(text('kpi-total-alerts')).toBe('…');
+    start();
+    expect(text('live-badge')).toBe('Live admin records');
+    expect(compiled.textContent).not.toMatch(/demo|DA-100/i);
+    expect(rowIds()).toEqual(['a-active', 'b-expired', 'c-draft', 'd-noexpiry', 'e-rejected']);
   });
 
-  it('should render the demo badge and page heading', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const h1 = compiled.querySelector('h1');
-    expect(h1?.textContent?.trim()).toBe('Disaster Alerts');
-
-    const badge = compiled.querySelector('span.rounded-full');
-    expect(badge?.textContent).toContain('Demo Data · Not live warnings');
+  it('maps numeric verification and publication enums and keeps them separate from expiry', () => {
+    start();
+    expect(text('verification-a-active')).toBe('Verified');
+    expect(text('verification-c-draft')).toContain('Pending verification');
+    expect(text('verification-e-rejected')).toContain('Rejected');
+    expect(text('publication-a-active')).toBe('Publication: Published');
+    expect(text('publication-c-draft')).toBe('Publication: Draft');
+    expect(text('publication-e-rejected')).toBe('Publication: Archived');
+    expect(text('expiry-b-expired')).toBe('Expired notice');
+    expect(text('expiry-c-draft')).toBe('No expiry specified');
+    expect(text('expiry-a-active')).toMatch(/^Expires /);
   });
 
-  it('should compute KPI counts dynamically relative to the fixed reference time', () => {
-    // 6 total alerts: 4 active (DA-1001, 1002, 1003, 1005), 2 expired (DA-1004, 1006), 2 unverified (DA-1003, 1006)
-    expect(component.totalAlertsCount()).toBe(6);
-    expect(component.activeAlertsCount()).toBe(4);
-    expect(component.unverifiedAlertsCount()).toBe(2);
-    expect(component.expiredAlertsCount()).toBe(2);
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('[data-testid="kpi-total-alerts"]')?.textContent?.trim()).toBe('6');
-    expect(compiled.querySelector('[data-testid="kpi-active-alerts"]')?.textContent?.trim()).toBe('4');
-    expect(compiled.querySelector('[data-testid="kpi-unverified-alerts"]')?.textContent?.trim()).toBe('2');
-    expect(compiled.querySelector('[data-testid="kpi-expired-alerts"]')?.textContent?.trim()).toBe('2');
+  it('treats only published, verified, unexpired records as active; missing expiry alone does not make a record active', () => {
+    start();
+    expect(byTestId('active-a-active')).not.toBeNull();
+    expect(byTestId('active-d-noexpiry')).not.toBeNull(); // published + verified, no expiry specified
+    expect(byTestId('active-c-draft')).toBeNull(); // no expiry, but draft and pending
+    expect(byTestId('active-b-expired')).toBeNull();
+    expect(byTestId('active-e-rejected')).toBeNull(); // not yet expired, but rejected and archived
   });
 
-  it('should filter alerts by district, active/expired status, and search query', () => {
-    // 1. Filter by District
-    component.districtFilter.set('Colombo');
-    fixture.detectChanges();
-    expect(component.filteredAlerts().length).toBe(1);
-    expect(component.filteredAlerts()[0].id).toBe('DA-1001');
+  it('computes KPI counts from the actual admin records against the current time', () => {
+    start();
+    expect(text('kpi-total-alerts')).toBe('5');
+    expect(text('kpi-active-alerts')).toBe('2');
+    expect(text('kpi-unverified-alerts')).toBe('2');
+    expect(text('kpi-expired-alerts')).toBe('1');
+  });
 
-    // 2. Filter by Status (Active only)
-    component.districtFilter.set('all');
-    component.statusFilter.set('Active');
-    fixture.detectChanges();
-    expect(component.filteredAlerts().length).toBe(4);
-    expect(component.filteredAlerts().every((a) => component.isAlertActive(a))).toBe(true);
+  it('shows district and severity as Not recorded with their filter and sorts disabled', () => {
+    start();
+    const district = byTestId('district-filter') as HTMLSelectElement;
+    expect(district.disabled).toBe(true);
+    expect(byTestId('district-header')?.querySelector('button')).toBeNull();
+    expect(byTestId('severity-header')?.querySelector('button')).toBeNull();
+    const row = byTestId('row-a-active')!;
+    expect(row.textContent).toContain('Not recorded');
+    expect(row.textContent).toContain('Severity: Not recorded');
+  });
 
-    // 3. Filter by Status (Expired only)
-    component.statusFilter.set('Expired');
+  it('filters by search and active/expired status, and resets filters', () => {
+    start();
+    component.searchQuery.set('cyclone');
     fixture.detectChanges();
-    expect(component.filteredAlerts().length).toBe(2);
-    expect(component.filteredAlerts().every((a) => !component.isAlertActive(a))).toBe(true);
-
-    // 4. Search query
-    component.statusFilter.set('all');
-    component.searchQuery.set('DA-1004');
-    fixture.detectChanges();
-    expect(component.filteredAlerts().length).toBe(1);
-    expect(component.filteredAlerts()[0].id).toBe('DA-1004');
-
-    // 5. Reset Filters
+    expect(rowIds()).toEqual(['d-noexpiry']);
     component.clearFilters();
+    const status = byTestId('status-filter') as HTMLSelectElement;
+    status.value = 'Active';
+    status.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(component.filteredAlerts().length).toBe(6);
+    expect(rowIds()).toEqual(['a-active', 'd-noexpiry']);
+    status.value = 'Expired';
+    status.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(rowIds()).toEqual(['b-expired']);
+    (byTestId('reset-filters-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(rowIds().length).toBe(5);
   });
 
-  it('should show an empty state when no alerts match filters', () => {
-    component.searchQuery.set('NON_EXISTENT_ID_9999');
+  it('sorts by Alert ID in both directions', () => {
+    start([disaster('b'), disaster('c'), disaster('a')]);
+    expect(rowIds()).toEqual(['b', 'c', 'a']); // server order
+    (byTestId('sort-id-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
-
-    expect(component.filteredAlerts().length).toBe(0);
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const tableText = compiled.querySelector('table')?.textContent || '';
-    expect(tableText).toContain('No disaster alerts match the selected filters');
+    expect(rowIds()).toEqual(['a', 'b', 'c']);
+    (byTestId('sort-id-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(rowIds()).toEqual(['c', 'b', 'a']);
   });
 
-  it('should update the details panel when an alert is selected', () => {
-    component.selectAlert('DA-1002');
+  it('shows the server empty state and an error with Retry, never fake records', () => {
+    expectList().flush({}, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
-
-    expect(component.selectedAlert()?.id).toBe('DA-1002');
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const detailId = compiled.querySelector('[data-testid="detail-alert-id"]');
-    expect(detailId?.textContent?.trim()).toBe('DA-1002');
-    expect(compiled.querySelector('[data-testid="detail-district"]')?.textContent?.trim()).toBe('Galle');
+    expect(text('list-error')).toContain('not authorized');
+    expect(text('kpi-total-alerts')).toBe('N/A');
+    expect(byTestId('empty-state')).toBeNull();
+    (byTestId('list-error')!.querySelector('button') as HTMLButtonElement).click();
+    start([]);
+    expect(text('empty-state')).toContain('The server returned no disaster records.');
+    expect(text('kpi-total-alerts')).toBe('0');
   });
 
-  it('should clearly display source attribution on the selected alert', () => {
-    component.selectAlert('DA-1001');
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const sourceEl = compiled.querySelector('[data-testid="detail-source"]');
-    expect(sourceEl?.textContent?.trim()).toBe('Public Hydrological Bulletin (Sample)');
+  it('rejects malformed records instead of guessing', () => {
+    expect(() => parseDisaster({ ...disaster('x'), verificationStatus: 7 })).toThrow();
+    expect(() => parseDisaster({ ...disaster('x'), titleEnglish: undefined })).toThrow();
+    expect(parseDisaster({ ...disaster('x'), expiresAt: null }).expiresAt).toBeNull();
+    start();
   });
 
-  it('should display separate text labels for expiry status and source verification', () => {
-    // Select DA-1003: Active notice, but Unverified source (Not for publication)
-    component.selectAlert('DA-1003');
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const expiryEl = compiled.querySelector('[data-testid="detail-expiry-status"]');
-    const verificationEl = compiled.querySelector('[data-testid="detail-verification-state"]');
-
-    expect(expiryEl?.textContent).toContain('Active notice');
-    expect(verificationEl?.textContent).toContain('Unverified source · Not for publication');
-
-    // Unverified warning banner must be visible
-    const unverifiedBanner = compiled.querySelector('[data-testid="unverified-warning-banner"]');
-    expect(unverifiedBanner).not.toBeNull();
-    expect(unverifiedBanner?.textContent).toContain('Not for publication');
+  it('loads the detail from the admin detail endpoint and shows separate states for an unverified draft', () => {
+    start();
+    openDetail('c-draft');
+    expect(byTestId('alert-details-view')).not.toBeNull();
+    expect(text('detail-alert-id')).toBe('c-draft');
+    expect(text('detail-verification-state')).toContain('Pending verification');
+    expect(text('detail-publication-state')).toBe('Draft');
+    expect(text('detail-expiry-status')).toBe('Not active');
+    expect(text('detail-expiry')).toBe('No expiry specified');
+    expect(text('detail-published')).toBe('Not published');
+    expect(text('detail-district')).toBe('Not recorded');
+    expect(text('detail-severity')).toBe('Not recorded');
+    expect(text('detail-summary')).toBe('Summary c-draft');
+    expect(byTestId('unverified-warning-banner')).not.toBeNull();
+    expect(byTestId('expired-archive-banner')).toBeNull();
+    const broadcast = byTestId('broadcast-btn') as HTMLButtonElement;
+    expect(broadcast.disabled).toBe(true);
   });
 
-  it('should ensure expired notices are clearly labeled and do not look current', () => {
-    // Select DA-1004: Expired notice, but Verified source
-    component.selectAlert('DA-1004');
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const expiryEl = compiled.querySelector('[data-testid="detail-expiry-status"]');
-    const verificationEl = compiled.querySelector('[data-testid="detail-verification-state"]');
-
-    expect(expiryEl?.textContent).toContain('Expired notice');
-    expect(verificationEl?.textContent).toContain('Verified source');
-
-    // Expired archive banner must be visible
-    const expiredBanner = compiled.querySelector('[data-testid="expired-archive-banner"]');
-    expect(expiredBanner).not.toBeNull();
-    expect(expiredBanner?.textContent).toContain('Expired Notice · Historical Archive');
+  it('labels an expired record clearly in the detail view', () => {
+    start();
+    openDetail('b-expired');
+    expect(text('detail-expiry-status')).toBe('Expired notice');
+    expect(byTestId('expired-archive-banner')).not.toBeNull();
+    expect(byTestId('unverified-warning-banner')).toBeNull();
   });
 
-  it('should maintain layout rules with w-full min-w-0 and no max-w-* or mx-auto on page root', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const rootEl = compiled.firstElementChild as HTMLElement;
-
-    expect(rootEl).not.toBeNull();
-    expect(rootEl.classList.contains('w-full')).toBe(true);
-    expect(rootEl.classList.contains('min-w-0')).toBe(true);
-
-    const classList = Array.from(rootEl.classList);
-    const hasMaxWidth = classList.some((cls) => cls.startsWith('max-w-'));
-    const hasMxAuto = classList.includes('mx-auto');
-
-    expect(hasMaxWidth).toBe(false);
-    expect(hasMxAuto).toBe(false);
+  it('shows a detail error (for example 404) without falling back to list data', () => {
+    start();
+    (byTestId('view-details-a-active') as HTMLButtonElement).click();
+    http.expectOne(`${URL}/a-active`).flush({}, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(text('detail-error')).toContain('not found');
+    expect(byTestId('detail-alert-id')).toBeNull();
   });
 
-  it('should switch between list view and full-page details view on View Details and Back button click', () => {
-    // Initially list view is displayed, details view is not
-    expect(component.isDetailView()).toBe(false);
-    expect(fixture.nativeElement.querySelector('[data-testid="alert-details-view"]')).toBeNull();
-
-    // Click View Details button for DA-1001
-    const viewBtn = fixture.nativeElement.querySelector('[data-testid="view-details-DA-1001"]') as HTMLButtonElement;
-    expect(viewBtn).not.toBeNull();
-    viewBtn.click();
+  it('navigates previous/next through the current results and returns to the list', () => {
+    start();
+    openDetail('a-active');
+    expect(text('record-counter')).toBe('1 / 5');
+    expect((byTestId('prev-record-btn') as HTMLButtonElement).disabled).toBe(true);
+    (byTestId('next-record-btn') as HTMLButtonElement).click();
+    http.expectOne(`${URL}/b-expired`).flush(records()[1]);
     fixture.detectChanges();
-
-    // Full-page details view should now be displayed
-    expect(component.isDetailView()).toBe(true);
-    const detailsView = fixture.nativeElement.querySelector('[data-testid="alert-details-view"]') as HTMLElement;
-    expect(detailsView).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="detail-alert-id"]')?.textContent?.trim()).toBe('DA-1001');
-
-    // Click Back to Alerts button
-    const backBtn = fixture.nativeElement.querySelector('[data-testid="back-to-list-btn"]') as HTMLButtonElement;
-    expect(backBtn).not.toBeNull();
-    backBtn.click();
+    expect(text('record-counter')).toBe('2 / 5');
+    expect(text('detail-alert-id')).toBe('b-expired');
+    (byTestId('back-to-list-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
-
-    expect(component.isDetailView()).toBe(false);
-    expect(fixture.nativeElement.querySelector('[data-testid="alert-details-view"]')).toBeNull();
+    expect(byTestId('alert-details-view')).toBeNull();
+    expect(rowIds().length).toBe(5);
   });
 
-  it('should navigate between previous and next alert records within the details view', () => {
-    // Open first record (DA-1001)
-    component.openDetails('DA-1001');
-    fixture.detectChanges();
-
-    expect(component.currentRecordIndex()).toBe(0);
-    expect(component.canNavigatePrevious()).toBe(false);
-    expect(component.canNavigateNext()).toBe(true);
-
-    const counter = fixture.nativeElement.querySelector('[data-testid="record-counter"]');
-    expect(counter?.textContent?.trim()).toBe('1 / 6');
-
-    // Navigate next
-    component.selectNext();
-    fixture.detectChanges();
-
-    expect(component.selectedAlert()?.id).toBe('DA-1002');
-    expect(component.currentRecordIndex()).toBe(1);
-    expect(component.canNavigatePrevious()).toBe(true);
-    expect(counter?.textContent?.trim()).toBe('2 / 6');
-
-    // Navigate previous
-    component.selectPrevious();
-    fixture.detectChanges();
-
-    expect(component.selectedAlert()?.id).toBe('DA-1001');
-    expect(component.currentRecordIndex()).toBe(0);
-  });
-
-  it('should not open details when clicking or pressing Enter on a table row', () => {
-    const row = fixture.nativeElement.querySelector('[data-testid="row-DA-1001"]') as HTMLTableRowElement;
-    expect(row).not.toBeNull();
-    expect(row.hasAttribute('tabindex')).toBe(false);
-    row.click();
+  it('does not open details when a table row is clicked', () => {
+    start();
+    (byTestId('row-a-active') as HTMLElement).click();
     fixture.detectChanges();
     expect(component.isDetailView()).toBe(false);
+    http.expectNone(`${URL}/a-active`);
+  });
+
+  it('keeps w-full min-w-0 and no max-w-* or mx-auto on the page root', () => {
+    start();
+    const root = compiled.firstElementChild as HTMLElement;
+    expect(root.classList.contains('w-full')).toBe(true);
+    expect(root.classList.contains('min-w-0')).toBe(true);
+    expect(root.className).not.toMatch(/max-w-/);
+    expect(root.className).not.toMatch(/\bmx-auto\b/);
   });
 });

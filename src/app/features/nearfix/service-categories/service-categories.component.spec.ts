@@ -1,158 +1,172 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ServiceCategoriesComponent } from './service-categories.component';
 
-describe('ServiceCategoriesComponent', () => {
-  let component: ServiceCategoriesComponent;
+const URL = '/api/nearfix/service-categories';
+
+// Shape of ServiceCategoryResponse as serialised by ServiceCategoriesController.
+const category = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+  categoryId: id, name, description: null, isActive: true,
+  createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', ...extra,
+});
+
+describe('ServiceCategoriesComponent (live NearFix category API)', () => {
   let fixture: ComponentFixture<ServiceCategoriesComponent>;
+  let component: ServiceCategoriesComponent;
+  let http: HttpTestingController;
   let compiled: HTMLElement;
+
+  const byTestId = (id: string): HTMLElement | null => compiled.querySelector(`[data-testid="${id}"]`);
+  const expectList = (): TestRequest =>
+    http.expectOne((r) => r.method === 'GET' && r.url === URL && r.params.get('includeInactive') === 'true');
+  const start = (items: unknown[] = [
+    category('c-1', 'Plumbing', { description: 'Pipes and leaks' }),
+    category('c-2', 'Electrical', { isActive: false }),
+  ]) => {
+    expectList().flush(items);
+    fixture.detectChanges();
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ServiceCategoriesComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
-
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ServiceCategoriesComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
     compiled = fixture.nativeElement as HTMLElement;
-  });
-
-  it('should create the categories component', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should render Demo Data badge and category header', () => {
-    expect(compiled.querySelector('h1')?.textContent).toContain('Service Categories');
-    expect(compiled.textContent).toContain('Demo Data');
-  });
-
-  it('should display the 6 standard categories plus the zero-provider demo delete category', () => {
-    expect(component.categories().length).toBe(7);
-    const zeroProviderCat = component.categories().find((c) => c.providersCount === 0);
-    expect(zeroProviderCat).toBeDefined();
-    expect(zeroProviderCat?.name).toBe('Appliance Repair');
-
-    const rows = compiled.querySelectorAll('tbody tr');
-    expect(rows.length).toBe(7);
-    expect(compiled.textContent).toContain('Plumbing');
-    expect(compiled.textContent).toContain('Electrical');
-    expect(compiled.textContent).toContain('AC Servicing');
-    expect(compiled.textContent).toContain('Carpentry');
-    expect(compiled.textContent).toContain('Vehicle Repair');
-    expect(compiled.textContent).toContain('Locksmith');
-    expect(compiled.textContent).toContain('Appliance Repair');
-    expect(compiled.textContent).toContain('0 Providers · Test Delete');
-  });
-
-  it('should have disabled Add Category button with preview title and note', () => {
-    const addBtn = compiled.querySelector('button[disabled]') as HTMLButtonElement;
-    expect(addBtn).not.toBeNull();
-    expect(addBtn.textContent?.trim()).toBe('Add Category');
-    expect(addBtn.disabled).toBe(true);
-    expect(addBtn.getAttribute('aria-disabled')).toBe('true');
-    expect(compiled.textContent).toContain('Category modifications and new additions are disabled');
-  });
-
-  it('should have disabled edit buttons for all categories', () => {
-    const editButtons = compiled.querySelectorAll('tbody button[disabled]');
-    expect(editButtons.length).toBe(7);
-    editButtons.forEach((btn) => {
-      expect((btn as HTMLButtonElement).disabled).toBe(true);
-      expect(btn.getAttribute('aria-disabled')).toBe('true');
-    });
-  });
-
-  it('should block deletion of a category with linked providers and show why', () => {
-    const linkedCat = component.categories().find((c) => c.name === 'Plumbing')!;
-    expect(linkedCat.providersCount).toBe(12);
-
-    // Trigger delete on linked category
-    component.onDeleteClick(linkedCat);
     fixture.detectChanges();
-
-    // Must block deletion: blockedCategory is set, categoryToDelete remains null
-    expect(component.blockedCategory()).toBe(linkedCat);
-    expect(component.categoryToDelete()).toBeNull();
-    expect(component.categories().length).toBe(7);
-
-    // Blocked dialog is displayed explaining why
-    const blockedDialog = compiled.querySelector('[role="alertdialog"]');
-    expect(blockedDialog).not.toBeNull();
-    expect(blockedDialog?.textContent).toContain('Deletion Blocked');
-    expect(blockedDialog?.textContent).toContain('Plumbing');
-    expect(blockedDialog?.textContent).toContain('12 active service providers');
-
-    // Dismissing blocked dialog
-    component.dismissBlocked();
-    fixture.detectChanges();
-    expect(component.blockedCategory()).toBeNull();
-    expect(compiled.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
-  it('should open confirmation dialog when deleting an unlinked (0-provider) category', () => {
-    const zeroCat = component.categories().find((c) => c.providersCount === 0)!;
-    expect(zeroCat).toBeDefined();
+  afterEach(() => http.verify());
 
-    // Trigger delete on 0-provider category
-    component.onDeleteClick(zeroCat);
-    fixture.detectChanges();
-
-    // Confirmation dialog state
-    expect(component.categoryToDelete()).toBe(zeroCat);
-    expect(component.blockedCategory()).toBeNull();
-
-    // Dialog is visible in DOM
-    const dialog = compiled.querySelector('[role="dialog"]');
-    expect(dialog).not.toBeNull();
-    expect(dialog?.textContent).toContain('Delete Category');
-    expect(dialog?.textContent).toContain('Appliance Repair');
-    expect(dialog?.textContent).toContain('Cancel');
-    expect(dialog?.textContent).toContain('Delete category');
+  it('shows a loading state, then the categories returned by the server with real status', () => {
+    expect(byTestId('list-loading')).not.toBeNull();
+    start();
+    expect(byTestId('live-badge')?.textContent).toContain('Live data');
+    expect(compiled.textContent).not.toContain('Demo');
+    expect(compiled.querySelectorAll('tbody tr[data-testid^="category-row-"]').length).toBe(2);
+    const electrical = byTestId('category-row-c-2')!;
+    expect(electrical.textContent).toContain('Inactive');
+    expect(byTestId('category-row-c-1')?.textContent).toContain('Active');
+    expect(byTestId('category-row-c-1')?.textContent).toContain('Pipes and leaks');
   });
 
-  it('should cancel deletion and leave list unchanged when Cancel is selected', () => {
-    const zeroCat = component.categories().find((c) => c.providersCount === 0)!;
-    component.onDeleteClick(zeroCat);
-    fixture.detectChanges();
-
-    expect(component.categoryToDelete()).toBe(zeroCat);
-    expect(component.categories().length).toBe(7);
-
-    // User cancels
-    component.cancelDelete();
-    fixture.detectChanges();
-
-    expect(component.categoryToDelete()).toBeNull();
-    expect(component.categories().length).toBe(7);
-    expect(component.categories().some((c) => c.id === zeroCat.id)).toBe(true);
-    expect(compiled.querySelector('[role="dialog"]')).toBeNull();
+  it('never invents provider counts', () => {
+    start();
+    const row = byTestId('category-row-c-1')!;
+    expect(row.textContent).toContain('Not reported');
+    expect(row.querySelectorAll('td')[1].textContent?.trim()).not.toMatch(/^\d+$/);
   });
 
-  it('should remove row from in-memory list when deletion is confirmed', () => {
-    const zeroCat = component.categories().find((c) => c.providersCount === 0)!;
-    component.onDeleteClick(zeroCat);
+  it('shows an error with Retry, not an empty list, when the request fails', () => {
+    expectList().flush({}, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
-
-    // User confirms delete
-    component.confirmDelete();
-    fixture.detectChanges();
-
-    expect(component.categoryToDelete()).toBeNull();
-    expect(component.categories().length).toBe(6);
-    expect(component.categories().some((c) => c.id === zeroCat.id)).toBe(false);
-
-    // Feedback status banner is displayed
-    const feedbackBanner = compiled.querySelector('[role="status"]');
-    expect(feedbackBanner).not.toBeNull();
-    expect(feedbackBanner?.textContent).toContain('Appliance Repair');
-    expect(feedbackBanner?.textContent).toContain('deleted');
+    expect(byTestId('list-error')?.textContent).toContain('not authorized');
+    expect(byTestId('empty-state')).toBeNull();
+    expect((byTestId('add-category-btn') as HTMLButtonElement).disabled).toBe(true);
+    (byTestId('list-error')!.querySelector('button') as HTMLButtonElement).click();
+    start();
+    expect(byTestId('list-error')).toBeNull();
   });
 
-  it('should display note that demo changes reset on reload', () => {
-    expect(compiled.textContent).toContain('reset on page reload');
+  it('treats a malformed response as an error', () => {
+    expectList().flush([{ categoryId: 'x', name: 'X' }]);
+    fixture.detectChanges();
+    expect(byTestId('list-error')).not.toBeNull();
+  });
+
+  it('shows the server empty state, and a search empty state that can be cleared', () => {
+    start([]);
+    expect(byTestId('empty-state')?.textContent).toContain('The server returned no service categories.');
+
+    component.categories.set([]);
+    component.load();
+    start();
+    component.searchQuery.set('zzz');
+    fixture.detectChanges();
+    expect(byTestId('empty-state')?.textContent).toContain('No service categories match your search');
+    component.clearSearch();
+    fixture.detectChanges();
+    expect(compiled.querySelectorAll('tbody tr[data-testid^="category-row-"]').length).toBe(2);
+  });
+
+  it('sorts by name and filters by search', () => {
+    start();
+    const names = () => Array.from(compiled.querySelectorAll('tbody tr[data-testid^="category-row-"]')).map((r) => r.querySelector('.font-bold')?.textContent?.trim());
+    expect(names()).toEqual(['Electrical', 'Plumbing']);
+    component.toggleSort();
+    fixture.detectChanges();
+    expect(names()).toEqual(['Plumbing', 'Electrical']);
+    component.searchQuery.set('plum');
+    fixture.detectChanges();
+    expect(names()).toEqual(['Plumbing']);
+  });
+
+  it('keeps Delete disabled because the backend has no delete route', () => {
+    start();
+    const del = byTestId('delete-c-1') as HTMLButtonElement;
+    expect(del.disabled).toBe(true);
+    expect(del.getAttribute('aria-disabled')).toBe('true');
+    expect(del.getAttribute('title')).toContain('not supported');
+    del.click();
+    http.expectNone((r) => r.method === 'DELETE');
+  });
+
+  it('creates a category only after confirmation, with trimmed values, then reloads', () => {
+    start();
+    (byTestId('add-category-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(byTestId('category-dialog')?.textContent).toContain('Add Category');
+    const save = byTestId('category-save-btn') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    component.formName.set('   ');
+    fixture.detectChanges();
+    expect(save.disabled).toBe(true);
+    component.formName.set('  Masonry ');
+    component.formDescription.set('  ');
+    fixture.detectChanges();
+    http.expectNone((r) => r.method === 'POST');
+    save.click();
+    const post = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    expect(post.request.body).toEqual({ name: 'Masonry', description: null });
+    post.flush(category('c-3', 'Masonry'));
+    start([category('c-1', 'Plumbing'), category('c-3', 'Masonry')]);
+    expect(byTestId('category-dialog')).toBeNull();
+    expect(compiled.querySelector('[role="status"]')?.textContent).toContain('Masonry');
+    expect(byTestId('category-row-c-3')).not.toBeNull();
+  });
+
+  it('edits through PUT and keeps the dialog open with the server message on a duplicate name', () => {
+    start();
+    (byTestId('edit-c-1') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect((byTestId('category-name-input') as HTMLInputElement).value).toBe('Plumbing');
+    component.formName.set('Electrical');
+    fixture.detectChanges();
+    (byTestId('category-save-btn') as HTMLButtonElement).click();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${URL}/c-1`);
+    expect(put.request.body).toEqual({ name: 'Electrical', description: 'Pipes and leaks' });
+    put.flush({ title: 'A service category with this name already exists.' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(byTestId('category-form-error')?.textContent).toContain('already exists');
+    expect(byTestId('category-dialog')).not.toBeNull();
+  });
+
+  it('cancelling the dialog sends nothing', () => {
+    start();
+    (byTestId('edit-c-1') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (byTestId('category-cancel-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(byTestId('category-dialog')).toBeNull();
+    http.expectNone((r) => r.method === 'PUT' || r.method === 'POST');
   });
 
   it('should ensure page root has w-full min-w-0 without max-w-* or mx-auto', () => {
+    start();
     const root = compiled.firstElementChild as HTMLElement;
     expect(root.classList.contains('w-full')).toBe(true);
     expect(root.classList.contains('min-w-0')).toBe(true);

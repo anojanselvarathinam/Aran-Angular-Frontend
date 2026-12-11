@@ -73,13 +73,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'administration/complaints-disputes',
-        loadComponent: () =>
-          import(
-            './features/nearfix/complaints/complaints-disputes.component'
-          ).then((m) => m.ComplaintsDisputesComponent),
-      },
-      {
         path: 'administration/reports-analytics',
         loadComponent: () =>
           import(
@@ -113,13 +106,6 @@ export const routes: Routes = [
           import(
             './features/rescuelink/relief/relief-requests.component'
           ).then((m) => m.ReliefRequestsComponent),
-      },
-      {
-        path: 'rescuelink/disaster-alerts',
-        loadComponent: () =>
-          import(
-            './features/rescuelink/disaster-information/disaster-alerts.component'
-          ).then((m) => m.DisasterAlertsComponent),
       },
       {
         path: 'rescuelink/donors',

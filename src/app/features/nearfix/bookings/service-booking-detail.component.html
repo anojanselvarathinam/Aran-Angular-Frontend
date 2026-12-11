@@ -21,7 +21,7 @@
 
     <!-- Tabs within the bookings area -->
     <div role="tablist" aria-label="Bookings area" class="relative z-10 flex flex-wrap gap-2">
-      @for (t of [{ id: 'bookings', name: 'Bookings' }, { id: 'jobs', name: 'Jobs' }, { id: 'reviews', name: 'Completion Reviews' }]; track t.id) {
+      @for (t of [{ id: 'bookings', name: 'Bookings' }, { id: 'jobs', name: 'Jobs' }, { id: 'reviews', name: 'Completion Reviews' }, { id: 'cancellations', name: 'Cancellation Requests' }]; track t.id) {
         <button type="button" role="tab" [attr.aria-selected]="tab() === t.id" [attr.data-testid]="'tab-' + t.id"
           (click)="setTab($any(t.id))"
           class="px-4 py-2 rounded-xl text-sm font-semibold border transition-colors"
@@ -33,6 +33,11 @@
       }
     </div>
 
+    @if (tab() === 'cancellations') {
+      <div class="relative z-10">
+        <app-cancellation-requests />
+      </div>
+    } @else {
     <section class="bg-white dark:bg-[#1C242F] rounded-2xl border border-sky-100/90 dark:border-[#232D39] shadow-xs p-4 relative z-10 w-full min-w-0 space-y-4">
       <!-- Filters (server-side) -->
       <div class="flex flex-wrap items-end gap-3 text-sm">
@@ -151,6 +156,7 @@
         </nav>
       }
     </section>
+    }
   } @else {
     <!-- DETAIL VIEW -->
     <button type="button" data-testid="back-to-list" (click)="backToList()" class="relative z-10 text-sm font-semibold text-[#1976d2] dark:text-[#88AFD6] hover:underline">← Back to bookings</button>

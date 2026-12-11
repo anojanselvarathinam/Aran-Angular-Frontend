@@ -201,7 +201,7 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
 
   approve(provider: ServiceProvider): void {
     const identity = this.identity();
-    if (this.busy() || !identity || !this.frontUrl() || !this.backUrl() || provider.status !== 'Pending') return;
+    if (this.busy() || !identity || provider.status !== 'Pending') return;
     const identityStep = identity.status === 'Submitted';
     if (!identityStep && identity.status !== 'Approved') return;
     this.busy.set(true);

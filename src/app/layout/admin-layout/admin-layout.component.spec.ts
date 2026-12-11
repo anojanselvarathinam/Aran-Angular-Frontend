@@ -127,7 +127,7 @@ describe('AdminLayoutComponent', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('should render Dashboard, Service Bookings, Service Providers, Service Categories, Payments, Ratings & Reviews, Users & Approvals, Complaints & Disputes, Reports & Analytics, Settings & Audit Logs, SOS Monitoring, Relief Requests, Disaster Alerts, Donors & Volunteers, and Shelters & Inventory navigation links in sidebar', () => {
+  it('should render Dashboard, Service Bookings, Service Providers, Service Categories, Payments, Ratings & Reviews, Users & Approvals, Complaints & Disputes, Reports & Analytics, Settings & Audit Logs, SOS Monitoring, Relief Requests, Disaster Alerts, Donors, Volunteers, and Shelters & Inventory navigation links in sidebar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('app-sidebar a'));
     const linkTexts = links.map((l) => l.textContent?.trim());
@@ -144,10 +144,24 @@ describe('AdminLayoutComponent', () => {
     expect(linkTexts).toContain('SOS Monitoring');
     expect(linkTexts).toContain('Relief Requests');
     expect(linkTexts).toContain('Disaster Alerts');
-    expect(linkTexts).toContain('Donors & Volunteers');
+    expect(linkTexts).toContain('Donors');
+    expect(linkTexts).toContain('Volunteers');
     expect(linkTexts).toContain('Shelters & Inventory');
+    expect(linkTexts).not.toContain('Donors & Volunteers');
     expect(linkTexts.some((l) => l?.includes('Notifications'))).toBe(true);
     expect(linkTexts).not.toContain('Payments & Commissions');
+
+    const sosIdx = linkTexts.indexOf('SOS Monitoring');
+    const reliefIdx = linkTexts.indexOf('Relief Requests');
+    const alertsIdx = linkTexts.indexOf('Disaster Alerts');
+    const donorsIdx = linkTexts.indexOf('Donors');
+    const volunteersIdx = linkTexts.indexOf('Volunteers');
+    const sheltersIdx = linkTexts.indexOf('Shelters & Inventory');
+    expect(sosIdx).toBeLessThan(reliefIdx);
+    expect(reliefIdx).toBeLessThan(alertsIdx);
+    expect(alertsIdx).toBeLessThan(donorsIdx);
+    expect(donorsIdx).toBeLessThan(volunteersIdx);
+    expect(volunteersIdx).toBeLessThan(sheltersIdx);
   });
 
   it('should render header notification bell linking to notifications screen', () => {

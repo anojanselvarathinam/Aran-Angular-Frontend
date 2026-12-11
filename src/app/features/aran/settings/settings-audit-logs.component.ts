@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   DateFormat,
@@ -8,6 +8,16 @@ import {
   TimeFormat,
 } from '../../../core/services/theme-settings.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
+import {
+  AUDIT_ACTIONS,
+  AuditAction,
+  AuditChanges,
+  AuditLogApi,
+  AuditLogEntry,
+  AuditLogFilter,
+  AuditModule,
+} from './audit-log-api.service';
 
 export type SettingsTab =
   | 'appearance'
@@ -18,30 +28,86 @@ export type SettingsTab =
   | 'audit-logs';
 
 export type AuditDomain = 'NearFix' | 'RescueLink LK' | 'Administration';
-export type AuditSeverity = 'Info' | 'Warning' | 'Critical';
-export type AuditResult = 'Success' | 'Under Review' | 'Rejected / Flagged';
-export type ActionCategory =
-  | 'Dispute & Complaints'
-  | 'Verification & Onboarding'
-  | 'Emergency Triage'
-  | 'Relief Coordination'
-  | 'System & Governance';
 export type AuditDateRange = 'all' | 'today' | 'yesterday' | 'last-7-days';
 
+/** Values the backend does not record. */
+export const NOT_RECORDED = 'Not recorded';
+
+/** One server audit entry, shaped for the existing table and detail view. */
 export interface AuditEventRecord {
-  id: string; // e.g. 'AUD-1041'
-  timestamp: string; // ISO string format
-  actorId: string; // e.g. 'SYS-AUTO', 'ADM-02'
-  actorRole: string; // e.g. 'Automated Gateway', 'Senior Dispute Officer'
+  /** Full server audit ID, used only for requests. */
+  auditId: string;
+  /** Short reference shown on screen. */
+  id: string;
+  timestamp: string;
+  actorId: string;
+  actorRole: string;
   domain: AuditDomain;
-  actionCategory: ActionCategory;
   action: string;
   affectedModule: string;
-  result: AuditResult;
-  severity: AuditSeverity;
+  result: string;
+  severity: string;
   previousState: string | null;
   newState: string | null;
   notes: string;
+}
+
+const DOMAIN_BY_MODULE: Record<AuditModule, AuditDomain> = {
+  Shared: 'Administration',
+  NearFix: 'NearFix',
+  RescueLink: 'RescueLink LK',
+};
+const MODULE_BY_DOMAIN: Record<AuditDomain, AuditModule> = {
+  Administration: 'Shared',
+  NearFix: 'NearFix',
+  'RescueLink LK': 'RescueLink',
+};
+
+const SRI_LANKA_OFFSET_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+
+/** Splits PascalCase server names into words: StatusChanged → Status changed. */
+export function humanize(value: string): string {
+  const words = value.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Inclusive Sri Lanka calendar-day bounds for the date filter, as ISO instants. */
+export function auditDateBounds(range: AuditDateRange, nowMs: number): { from: string; to: string } | null {
+  if (range === 'all') return null;
+  const localMidnight = Math.floor((nowMs + SRI_LANKA_OFFSET_MS) / DAY_MS) * DAY_MS - SRI_LANKA_OFFSET_MS;
+  const startDays = range === 'today' ? 0 : range === 'yesterday' ? 1 : 6;
+  const endDays = range === 'yesterday' ? 0 : 1;
+  return {
+    from: new Date(localMidnight - startDays * DAY_MS).toISOString(),
+    to: new Date(localMidnight + endDays * DAY_MS - 1).toISOString(),
+  };
+}
+
+function describeChanges(changes: AuditChanges | null): string | null {
+  if (!changes) return null;
+  const shown = changes.fields.map((c) => `${c.field}: ${c.value}`);
+  if (changes.withheld > 0) shown.push(`${changes.withheld} field(s) withheld`);
+  return shown.length > 0 ? shown.join(' · ') : null;
+}
+
+export function toAuditRecord(entry: AuditLogEntry): AuditEventRecord {
+  const entity = humanize(entry.entityType);
+  return {
+    auditId: entry.auditId,
+    id: entry.auditId.slice(0, 8).toUpperCase(),
+    timestamp: entry.createdAt,
+    actorId: entry.actorRef ? `User ${entry.actorRef}` : 'System',
+    actorRole: NOT_RECORDED,
+    domain: DOMAIN_BY_MODULE[entry.module],
+    action: `${humanize(entry.action)} · ${entity}`,
+    affectedModule: entry.entityRef ? `${entity} ${entry.entityRef}` : entity,
+    result: NOT_RECORDED,
+    severity: NOT_RECORDED,
+    previousState: describeChanges(entry.oldValues),
+    newState: describeChanges(entry.newValues),
+    notes: 'Only server-approved operational fields are shown. Identifiers are shortened, and personal details are not recorded in audit changes.',
+  };
 }
 
 @Component({
@@ -51,9 +117,10 @@ export interface AuditEventRecord {
   templateUrl: './settings-audit-logs.component.html',
   styleUrl: './settings-audit-logs.component.css',
 })
-export class SettingsAuditLogsComponent {
+export class SettingsAuditLogsComponent implements OnInit {
   readonly themeService = inject(ThemeSettingsService);
   private readonly toastService = inject(ToastService);
+  private readonly auditApi = inject(AuditLogApi);
 
   readonly activeTab = signal<SettingsTab>('audit-logs');
   readonly isDetailView = signal<boolean>(false);
@@ -76,139 +143,146 @@ export class SettingsAuditLogsComponent {
     );
   });
 
-  readonly allAuditEvents = signal<AuditEventRecord[]>([]);
+  readonly auditActions = AUDIT_ACTIONS;
+  readonly humanize = humanize;
+  readonly notRecorded = NOT_RECORDED;
 
-  // Audit Filters & Sorting
-  readonly searchQuery = signal<string>('');
+  // Current server page of audit records (newest first)
+  readonly auditState = signal<AdminLoadState>('loading');
+  readonly auditError = signal<string | null>(null);
+  readonly allAuditEvents = signal<AuditEventRecord[]>([]);
+  readonly totalRecords = signal<number>(0);
+  private listGeneration = 0;
+
+  // Unfiltered KPI counts from the server's totalCount; null when unavailable
+  readonly kpiState = signal<AdminLoadState>('loading');
+  readonly totalEventsCount = signal<number | null>(null);
+  readonly administrativeCount = signal<number | null>(null);
+
+  // Detail record loaded by ID
+  readonly detailState = signal<AdminLoadState | null>(null);
+  readonly detailError = signal<string | null>(null);
+  private readonly detailRecord = signal<AuditEventRecord | null>(null);
+
+  // Server-supported filters
   readonly domainFilter = signal<string>('all');
-  readonly severityFilter = signal<string>('all');
-  readonly resultFilter = signal<string>('all');
   readonly dateRangeFilter = signal<AuditDateRange>('all');
   readonly actionCategoryFilter = signal<string>('all');
-  readonly sortColumn = signal<'id' | 'timestamp' | 'actorId' | 'domain' | 'severity' | 'result'>('timestamp');
-  readonly sortDirection = signal<'asc' | 'desc'>('desc');
 
-  // Pagination for Enterprise Audit Log
+  // Server pagination
   readonly pageSize = signal<number>(10);
   readonly currentPage = signal<number>(1);
 
-  // Selected Audit Event for Details Flyout
   readonly selectedEventId = signal<string>('');
 
-  // Derived KPI Counts
-  readonly totalEventsCount = computed(() => this.allAuditEvents().length);
-  readonly administrativeCount = computed(
-    () => this.allAuditEvents().filter((e) => e.domain === 'Administration').length
-  );
-  readonly securityCount = computed(
-    () => this.allAuditEvents().filter((e) => e.severity === 'Critical').length
-  );
-  readonly reviewRequiredCount = computed(
-    () => this.allAuditEvents().filter((e) => e.result === 'Under Review' || e.result === 'Rejected / Flagged').length
+  readonly sortedAuditEvents = computed(() => this.allAuditEvents());
+  readonly paginatedAuditEvents = this.sortedAuditEvents;
+  readonly hasActiveFilters = computed(
+    () => this.domainFilter() !== 'all' || this.dateRangeFilter() !== 'all' || this.actionCategoryFilter() !== 'all',
   );
 
-  // Filtered Audit Records
-  readonly filteredAuditEvents = computed(() => {
-    let list = this.allAuditEvents();
-    const query = this.searchQuery().trim().toLowerCase();
-
-    if (query) {
-      list = list.filter(
-        (e) =>
-          e.id.toLowerCase().includes(query) ||
-          e.actorId.toLowerCase().includes(query) ||
-          e.action.toLowerCase().includes(query)
-      );
-    }
-
-    const domain = this.domainFilter();
-    if (domain !== 'all') {
-      list = list.filter((e) => e.domain === domain);
-    }
-
-    const severity = this.severityFilter();
-    if (severity !== 'all') {
-      list = list.filter((e) => e.severity === severity);
-    }
-
-    const result = this.resultFilter();
-    if (result !== 'all') {
-      list = list.filter((e) => e.result === result);
-    }
-
-    const dateRange = this.dateRangeFilter();
-    if (dateRange !== 'all') {
-      list = list.filter((e) => {
-        const dateStr = e.timestamp.slice(0, 10);
-        if (dateRange === 'today') return dateStr === '2026-11-21';
-        if (dateRange === 'yesterday') return dateStr === '2026-11-20';
-        if (dateRange === 'last-7-days') return dateStr >= '2026-11-15' && dateStr <= '2026-11-21';
-        return true;
-      });
-    }
-
-    const category = this.actionCategoryFilter();
-    if (category !== 'all') {
-      list = list.filter((e) => e.actionCategory === category);
-    }
-
-    return list;
-  });
-
-  // Sorted Audit Events
-  readonly sortedAuditEvents = computed(() => {
-    const list = [...this.filteredAuditEvents()];
-    const col = this.sortColumn();
-    const dir = this.sortDirection();
-
-    return list.sort((a, b) => {
-      if (col === 'id') {
-        const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
-        const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
-        return dir === 'asc' ? numA - numB : numB - numA;
-      }
-      if (col === 'timestamp') {
-        const timeA = new Date(a.timestamp).getTime();
-        const timeB = new Date(b.timestamp).getTime();
-        return dir === 'asc' ? timeA - timeB : timeB - timeA;
-      }
-      const valA = a[col] || '';
-      const valB = b[col] || '';
-      const cmp = valA.localeCompare(valB, undefined, { sensitivity: 'base' });
-      return dir === 'asc' ? cmp : -cmp;
-    });
-  });
-
-  // Pagination Computations
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.sortedAuditEvents().length / this.pageSize())));
-
-  readonly paginatedAuditEvents = computed(() => {
-    const start = (this.currentPage() - 1) * this.pageSize();
-    return this.sortedAuditEvents().slice(start, start + this.pageSize());
-  });
-
-  readonly visibleRangeStart = computed(() => (this.sortedAuditEvents().length === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1));
-  readonly visibleRangeEnd = computed(() => Math.min(this.currentPage() * this.pageSize(), this.sortedAuditEvents().length));
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalRecords() / this.pageSize())));
+  readonly visibleRangeStart = computed(() =>
+    this.allAuditEvents().length === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1,
+  );
+  readonly visibleRangeEnd = computed(() =>
+    this.allAuditEvents().length === 0 ? 0 : this.visibleRangeStart() + this.allAuditEvents().length - 1,
+  );
 
   readonly selectedEvent = computed(() => {
-    const list = this.sortedAuditEvents();
     const id = this.selectedEventId();
-    const found = list.find((e) => e.id === id);
-    if (found) return found;
-    return list.length > 0 ? list[0] : null;
+    const detail = this.detailRecord();
+    if (detail && detail.auditId === id) return detail;
+    const list = this.allAuditEvents();
+    return list.find((e) => e.auditId === id) ?? list[0] ?? null;
   });
 
   readonly currentRecordIndex = computed(() => {
     const selected = this.selectedEvent();
-    if (!selected) return -1;
-    return this.sortedAuditEvents().findIndex((e) => e.id === selected.id);
+    return selected ? this.allAuditEvents().findIndex((e) => e.auditId === selected.auditId) : -1;
   });
+  /** Position across all server pages, for the detail counter. */
+  readonly currentRecordPosition = computed(() =>
+    this.currentRecordIndex() < 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + this.currentRecordIndex() + 1,
+  );
 
   readonly canNavigatePrevious = computed(() => this.currentRecordIndex() > 0);
   readonly canNavigateNext = computed(() => {
     const idx = this.currentRecordIndex();
-    return idx >= 0 && idx < this.sortedAuditEvents().length - 1;
+    return idx >= 0 && idx < this.allAuditEvents().length - 1;
   });
+
+  ngOnInit(): void {
+    this.loadAuditCounts();
+    this.loadAuditPage();
+  }
+
+  /** Fetches the current server page with the active filters. */
+  loadAuditPage(): void {
+    const generation = ++this.listGeneration;
+    this.auditState.set('loading');
+    this.auditError.set(null);
+    this.auditApi.list(this.currentPage(), this.pageSize(), this.serverFilter()).subscribe({
+      next: (page) => {
+        if (generation !== this.listGeneration) return;
+        this.allAuditEvents.set(page.items.map(toAuditRecord));
+        this.totalRecords.set(page.totalCount);
+        this.auditState.set('loaded');
+      },
+      error: (error: unknown) => {
+        if (generation !== this.listGeneration) return;
+        this.allAuditEvents.set([]);
+        this.totalRecords.set(0);
+        this.auditError.set(describeAdminHttpError(error, 'load audit logs'));
+        this.auditState.set('error');
+      },
+    });
+  }
+
+  /** KPI cards count every record, independent of the table filters. */
+  loadAuditCounts(): void {
+    this.kpiState.set('loading');
+    let pending = 2;
+    let failed = false;
+    const done = (ok: boolean) => {
+      failed ||= !ok;
+      if (--pending === 0) this.kpiState.set(failed ? 'error' : 'loaded');
+    };
+    const count = (filter: AuditLogFilter, target: typeof this.totalEventsCount) =>
+      this.auditApi.list(1, 1, filter).subscribe({
+        next: (page) => { target.set(page.totalCount); done(true); },
+        error: () => { target.set(null); done(false); },
+      });
+    count({}, this.totalEventsCount);
+    count({ module: 'Shared' }, this.administrativeCount);
+  }
+
+  retryAudit(): void {
+    this.loadAuditCounts();
+    this.loadAuditPage();
+  }
+
+  kpiValue(value: number | null): string {
+    if (this.kpiState() === 'loading' && value === null) return '…';
+    return value === null ? 'N/A' : String(value);
+  }
+
+  private serverFilter(): AuditLogFilter {
+    const domain = this.domainFilter();
+    const action = this.actionCategoryFilter();
+    const bounds = auditDateBounds(this.dateRangeFilter(), Date.now());
+    return {
+      module: domain === 'all' ? null : MODULE_BY_DOMAIN[domain as AuditDomain] ?? null,
+      action: action === 'all' ? null : (AUDIT_ACTIONS.find((a) => a === action) as AuditAction | undefined) ?? null,
+      from: bounds?.from ?? null,
+      to: bounds?.to ?? null,
+    };
+  }
+
+  private applyFilters(): void {
+    this.currentPage.set(1);
+    this.loadAuditPage();
+  }
 
   // UI Actions
   setTab(tab: SettingsTab): void {
@@ -317,8 +391,28 @@ export class SettingsAuditLogsComponent {
     this.selectedEventId.set(id);
   }
 
+  /** Shows the record and refreshes it from GET /api/admin/audit-logs/{id}. */
+  private loadDetail(auditId: string): void {
+    this.selectedEventId.set(auditId);
+    this.detailRecord.set(null);
+    this.detailState.set('loading');
+    this.detailError.set(null);
+    this.auditApi.get(auditId).subscribe({
+      next: (entry) => {
+        if (this.selectedEventId() !== auditId) return;
+        this.detailRecord.set(toAuditRecord(entry));
+        this.detailState.set('loaded');
+      },
+      error: (error: unknown) => {
+        if (this.selectedEventId() !== auditId) return;
+        this.detailError.set(describeAdminHttpError(error, 'load this audit record'));
+        this.detailState.set('error');
+      },
+    });
+  }
+
   openDetails(id: string, triggerEl?: EventTarget | null): void {
-    this.selectedEventId.set(id);
+    this.loadDetail(id);
     this.isDetailView.set(true);
     this.lastTriggerElement = triggerEl instanceof HTMLElement ? triggerEl : null;
 
@@ -341,24 +435,20 @@ export class SettingsAuditLogsComponent {
     }
   }
 
+  /** Previous and Next move within the current server page. */
   selectPrevious(): void {
     const idx = this.currentRecordIndex();
-    const list = this.sortedAuditEvents();
-    if (idx > 0) {
-      this.selectedEventId.set(list[idx - 1].id);
-    }
+    if (idx > 0) this.loadDetail(this.allAuditEvents()[idx - 1].auditId);
   }
 
   selectNext(): void {
     const idx = this.currentRecordIndex();
-    const list = this.sortedAuditEvents();
-    if (idx >= 0 && idx < list.length - 1) {
-      this.selectedEventId.set(list[idx + 1].id);
-    }
+    const list = this.allAuditEvents();
+    if (idx >= 0 && idx < list.length - 1) this.loadDetail(list[idx + 1].auditId);
   }
 
   getAuditReportFilename(record: AuditEventRecord): string {
-    return `${record.id}-Audit-Report.html`;
+    return `AUD-${record.id}-Audit-Report.html`;
   }
 
   buildAuditReportHtml(record: AuditEventRecord): string {
@@ -395,7 +485,7 @@ export class SettingsAuditLogsComponent {
     <div>
       <p class="eyebrow">ARAN Admin Console</p>
       <h1>Individual Audit Record Report</h1>
-      <p class="notice">Simulated, read-only demonstration record. No live backend or system-wide audit state is represented.</p>
+      <p class="notice">Read-only copy of one server audit record. Identifiers are shortened; withheld fields are not included.</p>
     </div>
     <div style="text-align:right">
       <div class="value mono">${escapeHtml(record.id)}</div>
@@ -405,14 +495,14 @@ export class SettingsAuditLogsComponent {
   <section class="grid">
     <div><span class="label">Event ID</span><span class="value mono">${escapeHtml(record.id)}</span></div>
     <div><span class="label">Timestamp</span><span class="value mono">${escapeHtml(this.formatTimestamp(record.timestamp))}</span></div>
-    <div><span class="label">Actor ID &amp; Role</span><span class="value">${escapeHtml(record.actorId)} (${escapeHtml(record.actorRole)})</span></div>
+    <div><span class="label">Actor</span><span class="value">${escapeHtml(record.actorId)}</span></div>
     <div><span class="label">Workflow Domain</span><span class="value">${escapeHtml(record.domain)}</span></div>
-    <div><span class="label">Affected Module</span><span class="value">${escapeHtml(record.affectedModule)}</span></div>
-    <div><span class="label">Result &amp; Severity</span><span class="value">${escapeHtml(record.result)} · ${escapeHtml(record.severity)}</span></div>
+    <div><span class="label">Affected Record</span><span class="value">${escapeHtml(record.affectedModule)}</span></div>
+    <div><span class="label">Result &amp; Severity</span><span class="value">${escapeHtml(NOT_RECORDED)}</span></div>
   </section>
   <section class="card"><h2>Action Summary</h2><p>${escapeHtml(record.action)}</p></section>
-  <section class="card"><h2>Simulated Previous State</h2><p class="mono">${escapeHtml(record.previousState ?? 'None')}</p></section>
-  <section class="card"><h2>Simulated New State</h2><p class="mono">${escapeHtml(record.newState ?? 'None')}</p></section>
+  <section class="card"><h2>Previous Values</h2><p class="mono">${escapeHtml(record.previousState ?? 'None')}</p></section>
+  <section class="card"><h2>New Values</h2><p class="mono">${escapeHtml(record.newState ?? 'None')}</p></section>
   <section class="card"><h2>Audit Notes</h2><p>${escapeHtml(record.notes)}</p></section>
 </body>
 </html>`;
@@ -450,85 +540,47 @@ export class SettingsAuditLogsComponent {
     );
   }
 
-  toggleSort(column: 'id' | 'timestamp' | 'actorId' | 'domain' | 'severity' | 'result'): void {
-    if (this.sortColumn() === column) {
-      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
-    } else {
-      this.sortColumn.set(column);
-      this.sortDirection.set('desc');
-    }
-    this.currentPage.set(1);
-  }
-
   setPage(page: number): void {
-    if (page >= 1 && page <= this.totalPages()) {
+    if (page >= 1 && page <= this.totalPages() && page !== this.currentPage()) {
       this.currentPage.set(page);
+      this.loadAuditPage();
     }
   }
 
   nextPage(): void {
-    if (this.currentPage() < this.totalPages()) {
-      this.currentPage.set(this.currentPage() + 1);
-    }
+    this.setPage(this.currentPage() + 1);
   }
 
   prevPage(): void {
-    if (this.currentPage() > 1) {
-      this.currentPage.set(this.currentPage() - 1);
-    }
+    this.setPage(this.currentPage() - 1);
   }
 
   onPageSizeChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
-    const newSize = parseInt(target.value, 10) || 10;
-    this.pageSize.set(newSize);
-    this.currentPage.set(1);
-  }
-
-  onSearchInput(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.searchQuery.set(target.value);
-    this.currentPage.set(1);
+    this.pageSize.set(parseInt(target.value, 10) || 10);
+    this.applyFilters();
   }
 
   onDomainFilterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.domainFilter.set(target.value);
-    this.currentPage.set(1);
-  }
-
-  onSeverityFilterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.severityFilter.set(target.value);
-    this.currentPage.set(1);
-  }
-
-  onResultFilterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.resultFilter.set(target.value);
-    this.currentPage.set(1);
+    this.domainFilter.set((event.target as HTMLSelectElement).value);
+    this.applyFilters();
   }
 
   onDateRangeFilterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.dateRangeFilter.set(target.value as AuditDateRange);
-    this.currentPage.set(1);
+    this.dateRangeFilter.set((event.target as HTMLSelectElement).value as AuditDateRange);
+    this.applyFilters();
   }
 
   onActionCategoryFilterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.actionCategoryFilter.set(target.value);
-    this.currentPage.set(1);
+    this.actionCategoryFilter.set((event.target as HTMLSelectElement).value);
+    this.applyFilters();
   }
 
   clearAuditFilters(): void {
-    this.searchQuery.set('');
     this.domainFilter.set('all');
-    this.severityFilter.set('all');
-    this.resultFilter.set('all');
     this.dateRangeFilter.set('all');
     this.actionCategoryFilter.set('all');
-    this.currentPage.set(1);
+    this.applyFilters();
   }
 
   formatTimestamp(iso: string): string {

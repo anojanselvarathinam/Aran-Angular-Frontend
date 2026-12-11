@@ -9,6 +9,10 @@ interface LoginResponse { userId: string; accessToken: string; expiresAtUtc: str
 interface RefreshResponse { accessToken: string; expiresAtUtc: string; refreshToken: string; absoluteExpiresAtUtc: string; }
 interface Session { accessToken: string; refreshToken: string; accessExpiry: number; absoluteExpiry: number; activityExpiry: number; }
 
+// Kept in sessionStorage so a page refresh restores the admin session in this tab;
+// the 30-minute inactivity and absolute deadlines still apply to the restored session.
+const SESSION_STORAGE_KEY = 'aran.admin.session';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -20,6 +24,15 @@ export class AuthService {
   private lastActivitySent = 0;
   private generation = 0;
   readonly authenticated = signal(false);
+
+  constructor() {
+    const stored = this.readStoredSession();
+    if (stored) {
+      this.session = stored;
+      this.authenticated.set(true);
+      this.scheduleExpiry();
+    }
+  }
 
   hasSession(): boolean {
     if (!this.session || Math.min(this.session.absoluteExpiry, this.session.activityExpiry) <= Date.now()) {
@@ -40,6 +53,7 @@ export class AuthService {
         }
         this.clear(false);
         this.session = { accessToken: response.accessToken, refreshToken: response.refreshToken, accessExpiry, absoluteExpiry, activityExpiry: Date.now() + 30 * 60_000 };
+        this.storeSession();
         this.authenticated.set(true);
         this.scheduleExpiry();
       })
@@ -68,6 +82,7 @@ export class AuthService {
             !Number.isFinite(accessExpiry) || !Number.isFinite(absoluteExpiry) || accessExpiry <= Date.now() || absoluteExpiry <= Date.now() ||
             session.activityExpiry <= Date.now()) throw new Error('Session expired');
         Object.assign(session, { accessToken: response.accessToken, refreshToken: response.refreshToken, accessExpiry, absoluteExpiry });
+        this.storeSession();
         this.scheduleExpiry();
         return response.accessToken;
       }),
@@ -93,7 +108,7 @@ export class AuthService {
     this.lastActivitySent = Date.now();
     const activityAt = this.lastActivitySent;
     this.http.post<void>(`${API_BASE}/auth/admin/activity`, {}).pipe(
-      tap(() => { if (this.session === session) { session.activityExpiry = activityAt + 30 * 60_000; this.scheduleExpiry(); } }),
+      tap(() => { if (this.session === session) { session.activityExpiry = activityAt + 30 * 60_000; this.storeSession(); this.scheduleExpiry(); } }),
       finalize(() => { this.activityPending = false; })
     ).subscribe({ error: (error: unknown) => {
       if (this.session === session && error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) this.clear(true);
@@ -112,6 +127,7 @@ export class AuthService {
   clear(redirect: boolean): void {
     this.generation++;
     this.session = null;
+    this.removeStoredSession();
     this.refreshRequest = null;
     this.lastActivitySent = 0;
     this.authenticated.set(false);
@@ -124,5 +140,32 @@ export class AuthService {
     if (!this.session) return;
     const delay = Math.max(0, Math.min(this.session.absoluteExpiry, this.session.activityExpiry) - Date.now());
     this.expiryTimer = setTimeout(() => this.clear(true), delay);
+  }
+
+  private storeSession(): void {
+    if (!this.session) return;
+    try { sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(this.session)); } catch { /* storage unavailable */ }
+  }
+
+  private removeStoredSession(): void {
+    try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch { /* storage unavailable */ }
+  }
+
+  private readStoredSession(): Session | null {
+    try {
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (!raw) return null;
+      const value = JSON.parse(raw) as Partial<Session>;
+      const valid = typeof value.accessToken === 'string' && value.accessToken.length > 0 &&
+        typeof value.refreshToken === 'string' && value.refreshToken.length > 0 &&
+        Number.isFinite(value.accessExpiry) && Number.isFinite(value.absoluteExpiry) && Number.isFinite(value.activityExpiry) &&
+        Math.min(value.absoluteExpiry!, value.activityExpiry!) > Date.now();
+      if (!valid) { this.removeStoredSession(); return null; }
+      return { accessToken: value.accessToken!, refreshToken: value.refreshToken!, accessExpiry: value.accessExpiry!,
+        absoluteExpiry: value.absoluteExpiry!, activityExpiry: value.activityExpiry! };
+    } catch {
+      this.removeStoredSession();
+      return null;
+    }
   }
 }

@@ -4,6 +4,12 @@ import { HttpClient } from '@angular/common/http';
 import { EMPTY, expand, reduce, timeout, forkJoin, catchError, of, Subscription, tap } from 'rxjs';
 import { API_BASE } from '../../../core/config/api.config';
 import { describeAdminHttpError } from '../../../core/services/admin-http-error';
+import { ToastService } from '../../../core/services/toast.service';
+
+/** Applicant-visible reason (also sent in the rejection email) when no NIC photos were submitted. */
+export const MISSING_NIC_REJECTION_REASON = 'Your NIC (National Identity Card) photos were not received, so your service provider registration could not be verified and has been rejected. Please register again and upload clear photos of the front and back of your NIC.';
+/** A registration uploads its NIC right after the application is created; give that time to finish. */
+const MISSING_NIC_GRACE_MS = 30 * 60_000;
 
 export type ProviderTabFilter = 'all' | 'queue' | 'verified' | 're-verification';
 
@@ -27,9 +33,11 @@ export interface ServiceProvider {
   applicationId: string;
   experience: number | null;
   description: string | null;
+  phone: string;
+  email: string;
 }
 
-interface ProviderApplication { applicationId: string; userId: string; roleCode: string; scope: string; status: string; createdAt: string; specialization: string | null; experienceYears: number | null; serviceArea: string | null; professionalDescription: string | null; }
+interface ProviderApplication { applicationId: string; userId: string; roleCode: string; scope: string; status: string; createdAt: string; specialization: string | null; experienceYears: number | null; serviceArea: string | null; professionalDescription: string | null; applicantName?: string | null; applicantMobile?: string | null; applicantEmail?: string | null; }
 interface Page { items: ProviderApplication[]; page: number; pageSize: number; totalCount: number; }
 interface Identity { applicationId: string; status: string; frontUploaded: boolean; backUploaded: boolean; }
 interface AccountPage { items: {userId: string; accountStatus: string}[]; page: number; pageSize: number; totalCount: number; }
@@ -46,6 +54,7 @@ interface ProviderPage { items: AdminProviderRow[]; page: number; pageSize: numb
 })
 export class ServiceProvidersComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
+  private readonly toast = inject(ToastService);
   private detailRequest?: Subscription;
   private documentRequest?: Subscription;
   readonly loadState = signal<'loading' | 'error' | 'ready'>('loading');
@@ -96,7 +105,7 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
       next: applications => {
         if (applications.length !== expectedTotal) { this.loadState.set('error'); return; }
         this.providers.set(applications.filter(a => a.scope === 'nearfix' && a.status === 'Pending').map(a => ({
-          id: a.userId, applicationId: a.applicationId, name: '—', category: a.specialization ?? '—', declaredArea: a.serviceArea ?? '—',
+          id: a.userId, applicationId: a.applicationId, name: a.applicantName || '—', phone: a.applicantMobile || '—', email: a.applicantEmail || '—', category: a.specialization ?? '—', declaredArea: a.serviceArea ?? '—',
           availability: '—', submittedOn: a.createdAt, status: a.status, tabGroup: 'queue' as const,
           experience: a.experienceYears, description: a.professionalDescription, evidenceChecks: [
             {id: 'nic-front', name: 'NIC (Front)', status: 'Under Review', details: 'See identity status below.'},
@@ -125,7 +134,7 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
       next: rows => {
         if (rows.length !== expected) { this.verifiedState.set('error'); return; }
         this.verifiedProviders.set(rows.map(r => ({
-          id: r.userId, applicationId: '', name: r.displayName || '—', category: '—', declaredArea: '—',
+          id: r.userId, applicationId: '', name: r.displayName || '—', phone: '—', email: '—', category: '—', declaredArea: '—',
           availability: r.isActive ? (r.isAvailable ? 'Available' : 'Unavailable') : 'Inactive',
           submittedOn: '—', status: r.verificationStatus, tabGroup: 'verified' as const,
           experience: null, description: null, evidenceChecks: [],
@@ -147,17 +156,47 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
     this.detailRequest = this.http.get<Identity>(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity`).pipe(timeout({first: 12000})).subscribe({
       next: identity => {
         if (identity.applicationId !== provider.applicationId) { this.identityMessage.set('Identity response does not match this application.'); return; }
+        if (identity.status === 'Draft' && this.rejectMissingNic(provider)) return;
         this.identity.set(identity); this.identityMessage.set(`Identity: ${identity.status}`);
         if (identity.status !== 'Submitted' && identity.status !== 'Approved') return;
-        const document = (side: string, exists: boolean) => exists ? this.http.get(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity/${side}`, {responseType: 'blob'}).pipe(timeout({first: 12000}), catchError(() => of(null))) : of(null);
+        const document = (side: string, exists: boolean) => exists ? this.http.get(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity/${side}`, {responseType: 'blob'}).pipe(timeout({first: 45000}), catchError(() => of(null))) : of(null);
         this.documentRequest = forkJoin({front: document('front', identity.frontUploaded), back: document('back', identity.backUploaded)}).subscribe(({front, back}) => {
           if (front) this.frontUrl.set(URL.createObjectURL(front));
           if (back) this.backUrl.set(URL.createObjectURL(back));
           if (!front || !back) this.identityMessage.set(`Identity: ${identity.status}. Documents unavailable.`);
         });
       },
-      error: error => this.identityMessage.set(error.status === 404 ? 'No identity submission found.' : 'Identity status unavailable.'),
+      error: error => {
+        if (error.status === 404 && this.rejectMissingNic(provider)) return;
+        this.identityMessage.set(error.status === 404 ? 'No identity submission found.' : 'Identity status unavailable.');
+      },
     });
+  }
+
+  /**
+   * The applicant never submitted NIC photos (no identity case, or only a draft), so the application
+   * can never pass identity approval. Reject it through the normal reject endpoint, which also emails
+   * the applicant. Skipped while a fresh registration may still be uploading its photos.
+   */
+  private rejectMissingNic(provider: ServiceProvider): boolean {
+    const submittedAt = Date.parse(provider.submittedOn);
+    if (this.busy() || provider.status !== 'Pending' || !provider.applicationId || !Number.isFinite(submittedAt) ||
+        Date.now() - submittedAt < MISSING_NIC_GRACE_MS) return false;
+    this.busy.set(true);
+    this.identityMessage.set('NIC photos were not submitted. Rejecting this application automatically…');
+    this.http.patch<ProviderApplication>(`${API_BASE}/admin/role-applications/${provider.applicationId}/reject`, {reviewNotes: MISSING_NIC_REJECTION_REASON}).pipe(timeout({first: 12000})).subscribe({
+      next: updated => {
+        this.busy.set(false);
+        if (updated.applicationId === provider.applicationId && updated.status === 'Rejected') {
+          const who = provider.name !== '—' ? provider.name : 'The applicant';
+          this.toast.show({type: 'warning', title: 'Application rejected automatically',
+            message: `${who} did not submit NIC photos, so the provider registration was rejected. A rejection email is sent to the applicant.`});
+          this.backToList(); this.loadProviders();
+        } else this.identityMessage.set('Automatic rejection could not be confirmed.');
+      },
+      error: (error: unknown) => { this.busy.set(false); this.identityMessage.set(describeAdminHttpError(error, 'reject this application automatically')); },
+    });
+    return true;
   }
 
   approve(provider: ServiceProvider): void {
@@ -343,6 +382,22 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
     const list = this.sortedProviders();
     return idx >= 0 && idx < list.length - 1;
   });
+
+  /** Submitted date (local time), shown separately from the time. */
+  submittedDate(provider: ServiceProvider): string {
+    const at = new Date(provider.submittedOn);
+    if (provider.submittedOn === '—' || Number.isNaN(at.getTime())) return provider.submittedOn || '—';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+  }
+
+  /** Submitted time (local time, 12-hour). Empty when there is no valid date. */
+  submittedTime(provider: ServiceProvider): string {
+    const at = new Date(provider.submittedOn);
+    if (provider.submittedOn === '—' || Number.isNaN(at.getTime())) return '';
+    const hours = at.getHours() % 12 || 12;
+    return `${String(hours).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} ${at.getHours() < 12 ? 'AM' : 'PM'}`;
+  }
 
   toggleSort(column: 'id' | 'name' | 'category' | 'submittedOn' | 'status'): void {
     if (this.sortColumn() === column) {

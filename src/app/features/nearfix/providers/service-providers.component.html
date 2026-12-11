@@ -281,7 +281,7 @@
                 <!-- Name & Area -->
                 <td class="py-3.5 px-4">
                   <div class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ p.name }}</div>
-                  <div class="text-[11px] text-slate-500 dark:text-[#B5C0CD] font-medium truncate max-w-xs">{{ p.declaredArea }}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-[#B5C0CD] font-medium truncate max-w-xs">@if (p.phone !== '—') {<span>{{ p.phone }} &middot; </span>}{{ p.declaredArea }}</div>
                 </td>
 
                 <!-- Service Type -->
@@ -290,8 +290,8 @@
                 </td>
 
                 <!-- Submitted -->
-                <td class="py-3.5 px-4 text-slate-500 dark:text-[#B5C0CD] font-medium">
-                  {{ p.submittedOn }}
+                <td class="py-3.5 px-4 text-slate-500 dark:text-[#B5C0CD] font-medium whitespace-nowrap">
+                  <span>{{ submittedDate(p) }}</span>@if (submittedTime(p)) {<span class="ml-3">{{ submittedTime(p) }}</span>}
                 </td>
 
                 <!-- Status Pill -->
@@ -500,25 +500,19 @@
           <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             @for (check of provider.evidenceChecks; track check.id) {
               <div class="p-4 rounded-xl border border-sky-100/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] flex flex-col justify-between space-y-3">
-                <!-- Visual Mock Document / Icon Thumbnail -->
+                <!-- Document thumbnail: NIC cards only; Experience and Professional description are plain cards -->
+                @if (check.id === 'nic-front' || check.id === 'nic-back') {
                 <div class="w-full h-20 rounded-lg bg-sky-50/80 dark:bg-[#1C242F] border border-sky-100 dark:border-[#354150] flex flex-col items-center justify-center p-2 text-center">
                   @if ((check.id === 'nic-front' && frontUrl()) || (check.id === 'nic-back' && backUrl())) {
                     <a [href]="check.id === 'nic-front' ? frontUrl() : backUrl()" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Open ' + check.name + ' at full size'" class="w-full h-full"><img [src]="check.id === 'nic-front' ? frontUrl() : backUrl()" [alt]="check.name" class="w-full h-full object-contain" /></a>
-                  } @else if (check.id === 'nic-front' || check.id === 'nic-back') {
+                  } @else {
                     <svg class="w-6 h-6 text-sky-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
-                    </svg>
-                  } @else if (check.id === 'service-cert') {
-                    <svg class="w-6 h-6 text-amber-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
-                    </svg>
-                  } @else {
-                    <svg class="w-6 h-6 text-blue-600 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                   }
                   <span class="text-[15px] font-bold text-slate-500 dark:text-[#88AFD6] uppercase tracking-tight">Doc Preview</span>
                 </div>
+                }
 
                 <!-- Check Name & Status -->
                 <div>
@@ -551,13 +545,25 @@
           <!-- Right: Declared Area, Availability & Actions -->
           <div class="lg:col-span-4 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] p-4 space-y-4">
             <div class="space-y-2 text-[15px]">
+              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Name:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right">{{ provider.name }}</span>
+              </div>
+              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Phone Number:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right">{{ provider.phone }}</span>
+              </div>
+              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Email:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right break-all">{{ provider.email }}</span>
+              </div>
               <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
                 <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Service Type:</span>
                 <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.category }}</span>
               </div>
               <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
                 <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Submitted On:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.submittedOn }}</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap"><span>{{ submittedDate(provider) }}</span>@if (submittedTime(provider)) {<span class="ml-3">{{ submittedTime(provider) }}</span>}</span>
               </div>
               <div class="py-1 border-b border-slate-200/60 dark:border-[#354150]">
                 <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Declared Service Area:</span>

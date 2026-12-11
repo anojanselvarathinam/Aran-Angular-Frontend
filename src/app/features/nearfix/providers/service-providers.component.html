@@ -498,6 +498,39 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <!-- 4 Evidence Items Cards -->
           <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Provider details: shown above the evidence cards -->
+            <div class="sm:col-span-2 p-4 rounded-xl border border-slate-100 dark:border-[#354150] bg-slate-50/80 dark:bg-[#232D39]">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-[15px]">
+              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Name:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right">{{ provider.name }}</span>
+              </div>
+              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Phone Number:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right">{{ provider.phone }}</span>
+              </div>
+              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Email:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right break-all">{{ provider.email }}</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Service Type:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.category }}</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Submitted On:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap"><span>{{ submittedDate(provider) }}</span>@if (submittedTime(provider)) {<span class="ml-3">{{ submittedTime(provider) }}</span>}</span>
+              </div>
+              <div class="py-1 border-b border-slate-200/60 dark:border-[#354150]">
+                <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Declared Service Area:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.declaredArea }}</span>
+              </div>
+              <div class="py-1">
+                <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Account Status:</span>
+                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.status === 'Pending' ? 'Pending approval' : (accountStatuses()[provider.id] || '—') }}</span>
+              </div>
+            </div>
+            </div>
             @for (check of provider.evidenceChecks; track check.id) {
               <div class="p-4 rounded-xl border border-sky-100/80 dark:border-[#354150] bg-slate-50/60 dark:bg-[#232D39] flex flex-col justify-between space-y-3">
                 <!-- Document thumbnail: NIC cards only; Experience and Professional description are plain cards -->
@@ -544,37 +577,6 @@
 
           <!-- Right: Declared Area, Availability & Actions -->
           <div class="lg:col-span-4 bg-slate-50/80 dark:bg-[#232D39] rounded-xl border border-slate-100 dark:border-[#354150] p-4 space-y-4">
-            <div class="space-y-2 text-[15px]">
-              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
-                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Name:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right">{{ provider.name }}</span>
-              </div>
-              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
-                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Phone Number:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right">{{ provider.phone }}</span>
-              </div>
-              <div class="flex justify-between gap-3 py-1 border-b border-slate-200/60 dark:border-[#354150]">
-                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Email:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] text-right break-all">{{ provider.email }}</span>
-              </div>
-              <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
-                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Service Type:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.category }}</span>
-              </div>
-              <div class="flex justify-between py-1 border-b border-slate-200/60 dark:border-[#354150]">
-                <span class="text-slate-500 dark:text-[#B5C0CD] font-medium">Submitted On:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4] whitespace-nowrap"><span>{{ submittedDate(provider) }}</span>@if (submittedTime(provider)) {<span class="ml-3">{{ submittedTime(provider) }}</span>}</span>
-              </div>
-              <div class="py-1 border-b border-slate-200/60 dark:border-[#354150]">
-                <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Declared Service Area:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.declaredArea }}</span>
-              </div>
-              <div class="py-1">
-                <span class="block text-slate-500 dark:text-[#B5C0CD] font-medium mb-0.5">Account Status:</span>
-                <span class="font-bold text-[#0a192f] dark:text-[#EDF0F4]">{{ provider.status === 'Pending' ? 'Pending approval' : (accountStatuses()[provider.id] || '—') }}</span>
-              </div>
-            </div>
-
             <!-- Disabled Actions Matching Mockup (Approve & Request Update) -->
             <div class="pt-2 space-y-2">
               <div class="flex gap-2">

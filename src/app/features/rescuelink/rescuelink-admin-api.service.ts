@@ -33,6 +33,62 @@ export interface AdminDisaster {
   expiresAt: string | null;
 }
 
+/** ShelterAdminResponseDto. The backend records no district, shelter type, occupancy or stale-report state. */
+export interface AdminShelter {
+  id: string;
+  name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  contactName: string | null;
+  contactPhone: string | null;
+  capacity: number;
+  availablePlaces: number;
+  facilities: string[];
+  sourceAttribution: string;
+  isVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** Null when no evacuation guidance exists; otherwise its admin verification flag. */
+  evacuationGuidance: { isVerified: boolean } | null;
+}
+
+/** ShelterDto accepted by POST/PUT /api/rescuelink/admin/shelters. PUT replaces every field. */
+export interface ShelterWrite {
+  name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  contactName: string | null;
+  contactPhone: string | null;
+  capacity: number;
+  availablePlaces: number;
+  facilities: string[];
+  sourceAttribution: string;
+  isVerified: boolean;
+}
+
+/** ReliefHubResponse from the public hub list, which returns active hubs only. */
+export interface ReliefHub {
+  id: string;
+  name: string;
+  district: string;
+  isActive: boolean;
+}
+
+/** InventoryItemResponse. availableQuantity is already net of reserved stock. */
+export interface HubInventoryItem {
+  id: string;
+  reliefHubId: string;
+  name: string;
+  category: string | null;
+  unit: string;
+  availableQuantity: number;
+  reservedQuantity: number;
+  distributedQuantity: number;
+  updatedAt: string;
+}
+
 export type ReliefApiStatus = (typeof RELIEF_STATUSES)[number];
 export type SosApiReviewStatus = (typeof SOS_REVIEW_STATUSES)[number];
 
@@ -177,6 +233,51 @@ export class RescueLinkAdminApi {
       .pipe(map(parseDisaster));
   }
 
+  /** Every shelter, verified or not, with or without available places (admin only). */
+  shelters(): Observable<AdminShelter[]> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/shelters`)
+      .pipe(map((rows) => {
+        if (!Array.isArray(rows)) throw new Error('Unexpected shelter list response.');
+        return rows.map(parseShelter);
+      }));
+  }
+
+  shelter(id: string): Observable<AdminShelter> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/shelters/${encodeURIComponent(id)}`)
+      .pipe(map(parseShelter));
+  }
+
+  createShelter(body: ShelterWrite): Observable<AdminShelter> {
+    return this.client().post<unknown>(`${API_BASE}/rescuelink/admin/shelters`, body).pipe(map(parseShelter));
+  }
+
+  updateShelter(id: string, body: ShelterWrite): Observable<AdminShelter> {
+    return this.client()
+      .put<unknown>(`${API_BASE}/rescuelink/admin/shelters/${encodeURIComponent(id)}`, body)
+      .pipe(map(parseShelter));
+  }
+
+  /** Active relief hubs (the server excludes inactive hubs). */
+  reliefHubs(): Observable<ReliefHub[]> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/hubs`)
+      .pipe(map((rows) => {
+        if (!Array.isArray(rows)) throw new Error('Unexpected relief hub list response.');
+        return rows.map(parseHub);
+      }));
+  }
+
+  hubInventory(hubId: string): Observable<HubInventoryItem[]> {
+    return this.client()
+      .get<unknown>(`${API_BASE}/rescuelink/admin/hubs/${encodeURIComponent(hubId)}/inventory`)
+      .pipe(map((rows) => {
+        if (!Array.isArray(rows)) throw new Error('Unexpected hub inventory response.');
+        return rows.map(parseInventoryItem);
+      }));
+  }
+
   private client(): HttpClient {
     if (!this.http) throw new Error('HttpClient is not available.');
     return this.http;
@@ -256,5 +357,91 @@ export function parseDisaster(body: unknown): AdminDisaster {
     updatedAt: requiredText(record, 'updatedAt'),
     publishedAt: optionalDate(record, 'publishedAt'),
     expiresAt: optionalDate(record, 'expiresAt'),
+  };
+}
+
+function text(record: Record<string, unknown>, key: string, label: string): string {
+  const value = record[key];
+  if (typeof value !== 'string' || !value.trim()) throw new Error(`Unexpected ${label} ${key}.`);
+  return value;
+}
+
+function optText(record: Record<string, unknown>, key: string, label: string): string | null {
+  const value = record[key];
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string') throw new Error(`Unexpected ${label} ${key}.`);
+  return value.trim() ? value : null;
+}
+
+function finite(record: Record<string, unknown>, key: string, label: string): number {
+  const value = record[key];
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`Unexpected ${label} ${key}.`);
+  return value;
+}
+
+function quantity(record: Record<string, unknown>, key: string, label: string): number {
+  const value = finite(record, key, label);
+  if (value < 0) throw new Error(`Unexpected ${label} ${key}.`);
+  return value;
+}
+
+function flag(record: Record<string, unknown>, key: string, label: string): boolean {
+  const value = record[key];
+  if (typeof value !== 'boolean') throw new Error(`Unexpected ${label} ${key}.`);
+  return value;
+}
+
+export function parseShelter(body: unknown): AdminShelter {
+  const record = asRecord(body, 'shelter');
+  const capacity = quantity(record, 'capacity', 'shelter');
+  const availablePlaces = quantity(record, 'availablePlaces', 'shelter');
+  if (!Number.isInteger(capacity) || !Number.isInteger(availablePlaces)) throw new Error('Unexpected shelter capacity.');
+  const facilities = record['facilities'] ?? [];
+  if (!Array.isArray(facilities) || facilities.some((f) => typeof f !== 'string')) throw new Error('Unexpected shelter facilities.');
+  const guidance = record['evacuationGuidance'];
+  return {
+    id: text(record, 'id', 'shelter'),
+    name: text(record, 'name', 'shelter'),
+    address: optText(record, 'address', 'shelter'),
+    latitude: finite(record, 'latitude', 'shelter'),
+    longitude: finite(record, 'longitude', 'shelter'),
+    contactName: optText(record, 'contactName', 'shelter'),
+    contactPhone: optText(record, 'contactPhone', 'shelter'),
+    capacity,
+    availablePlaces,
+    facilities: facilities as string[],
+    sourceAttribution: text(record, 'sourceAttribution', 'shelter'),
+    isVerified: flag(record, 'isVerified', 'shelter'),
+    createdAt: text(record, 'createdAt', 'shelter'),
+    updatedAt: text(record, 'updatedAt', 'shelter'),
+    evacuationGuidance: guidance === null || guidance === undefined
+      ? null
+      : { isVerified: flag(asRecord(guidance, 'evacuation guidance'), 'isVerified', 'evacuation guidance') },
+  };
+}
+
+export function parseHub(body: unknown): ReliefHub {
+  const record = asRecord(body, 'relief hub');
+  return {
+    id: text(record, 'id', 'relief hub'),
+    name: text(record, 'name', 'relief hub'),
+    district: text(record, 'district', 'relief hub'),
+    isActive: flag(record, 'isActive', 'relief hub'),
+  };
+}
+
+export function parseInventoryItem(body: unknown): HubInventoryItem {
+  const record = asRecord(body, 'inventory item');
+  const category = enumName(DONATION_CATEGORIES, record['category']);
+  return {
+    id: text(record, 'id', 'inventory item'),
+    reliefHubId: text(record, 'reliefHubId', 'inventory item'),
+    name: text(record, 'name', 'inventory item'),
+    category: category ? humanizeEnum(category) : null,
+    unit: text(record, 'unitOfMeasurement', 'inventory item'),
+    availableQuantity: quantity(record, 'availableQuantity', 'inventory item'),
+    reservedQuantity: quantity(record, 'reservedQuantity', 'inventory item'),
+    distributedQuantity: quantity(record, 'distributedQuantity', 'inventory item'),
+    updatedAt: text(record, 'updatedAtUtc', 'inventory item'),
   };
 }

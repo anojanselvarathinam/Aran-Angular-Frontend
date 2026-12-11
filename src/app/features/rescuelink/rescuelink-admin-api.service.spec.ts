@@ -79,4 +79,63 @@ describe('RescueLinkAdminApi', () => {
     expect(describeAdminHttpError(fail(0), 'load data')).toContain('could not be reached');
     expect(describeAdminHttpError(fail(500, 'System.Exception at line 4'), 'load data')).toBe('Could not load data (server error 500).');
   });
+
+  it('requests volunteer applications, volunteer tasks, and task details', () => {
+    let distinctCount = -1;
+    api.volunteers('Pending', 2, 20).subscribe((res) => (distinctCount = res.distinctVolunteerCount));
+    const volReq = http.expectOne((r) => r.url === '/api/rescuelink/admin/volunteers');
+    expect(volReq.request.params.get('applicationStatus')).toBe('Pending');
+    expect(volReq.request.params.get('page')).toBe('2');
+    expect(volReq.request.params.get('pageSize')).toBe('20');
+    volReq.flush({ items: [], page: 2, pageSize: 20, totalCount: 7, distinctVolunteerCount: 5 });
+    expect(distinctCount).toBe(5);
+
+    let tasksTotal = -1;
+    api.volunteerTasks('Open', 1, 20).subscribe((res) => (tasksTotal = res.totalCount));
+    const tasksReq = http.expectOne((r) => r.url === '/api/rescuelink/admin/volunteer-tasks');
+    expect(tasksReq.request.params.get('stage')).toBe('Open');
+    tasksReq.flush({ items: [], page: 1, pageSize: 20, totalCount: 12 });
+    expect(tasksTotal).toBe(12);
+
+    let detailCode = '';
+    api.volunteerTaskDetail('task-1').subscribe((d) => (detailCode = d.summary.taskCode));
+    const detailReq = http.expectOne('/api/rescuelink/admin/volunteer-tasks/task-1');
+    detailReq.flush({
+      summary: {
+        taskId: 'task-1',
+        taskCode: 'DN-333333',
+        stage: 'Delivered',
+        isOpen: false,
+        donationId: 'don-1',
+        reliefRequestId: null,
+        pickupArea: 'Nallur',
+        dropoffArea: 'Jaffna',
+        volunteerUserId: 'u-1',
+        volunteerDisplayName: 'Kavya Example',
+        createdAtUtc: '2026-12-10T03:00:00Z',
+        acceptedAtUtc: '2026-12-10T04:00:00Z',
+        collectByUtc: null,
+        collectionOverdue: false,
+        pickedUpAtUtc: '2026-12-10T04:30:00Z',
+        deliveredAtUtc: '2026-12-10T05:00:00Z',
+        itemCount: 1,
+        isPartialDelivery: true,
+        receiverConfirmation: 'PartiallyConfirmed',
+      },
+      updatedAtUtc: '2026-12-10T05:10:00Z',
+      pickupArrivedAtUtc: null,
+      destinationArrivedAtUtc: null,
+      items: [],
+      assignments: [],
+      history: [],
+      receiverConfirmation: {
+        status: 'PartiallyConfirmed',
+        confirmedAtUtc: '2026-12-10T05:10:00Z',
+        confirmedItemCount: 1,
+        totalConfirmedQuantity: 15,
+        totalMissingQuantity: 5,
+      },
+    });
+    expect(detailCode).toBe('DN-333333');
+  });
 });

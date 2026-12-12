@@ -43,13 +43,6 @@ export const ADMIN_WORKSPACES: WorkspaceItem[] = [
     keywords: ['users', 'approvals', 'accounts', 'governance', 'roles', 'permissions', 'access'],
   },
   {
-    title: 'Complaints & Disputes',
-    category: 'Administration',
-    route: '/admin-preview/administration/complaints-disputes',
-    description: 'Customer dispute dossiers, service mediation and complaints resolution',
-    keywords: ['complaints', 'disputes', 'claims', 'arbitration', 'resolution', 'quality'],
-  },
-  {
     title: 'Reports & Analytics',
     category: 'Administration',
     route: '/admin-preview/administration/reports-analytics',

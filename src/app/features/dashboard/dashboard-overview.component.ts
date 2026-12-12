@@ -94,7 +94,6 @@ export class DashboardOverviewComponent implements OnInit {
   priorityActions: AdminAction[] = [
     { title: 'SOS forwarding failed (server/contact issue)', description: 'SOS forwarding status is unavailable from the current backend API.', count: unavailable, severity: 'high', icon: 'alert-triangle', route: '/admin-preview/rescuelink/sos-monitoring' },
     { title: 'User approvals pending (providers / general users)', description: 'Pending role applications reported by the shared admin API.', count: unavailable, severity: 'medium', icon: 'user', route: '/admin-preview/administration/users-approvals' },
-    { title: 'Complaints to resolve', description: 'NearFix complaints in Pending or UnderReview status.', count: unavailable, severity: 'medium', icon: 'chat', route: '/admin-preview/administration/complaints-disputes' },
     { title: 'Supply shortage alerts (shelters)', description: 'Shelter inventory summary is not connected to this dashboard.', count: unavailable, severity: 'info', icon: 'box', route: '/admin-preview/rescuelink/shelters-inventory' },
   ];
 
@@ -206,7 +205,6 @@ export class DashboardOverviewComponent implements OnInit {
       ? pendingComplaints + reviewedComplaints
       : null;
     this.kpis[2] = { ...this.kpis[2], value: String(total), period: 'All recorded NearFix bookings', ariaLabel: `Service Bookings: ${total}.` };
-    this.priorityActions[2] = { ...this.priorityActions[2], count: this.unresolvedComplaints === null ? unavailable : `${this.unresolvedComplaints} items` };
     const colors: Record<string, [string, string]> = {
       Pending: ['bg-amber-500', 'dark:bg-amber-500'], Accepted: ['bg-sky-500', 'dark:bg-sky-500'],
       Rejected: ['bg-rose-500', 'dark:bg-rose-500'], Cancelled: ['bg-slate-400', 'dark:bg-slate-500'],

@@ -73,13 +73,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'administration/complaints-disputes',
-        loadComponent: () =>
-          import(
-            './features/nearfix/complaints/complaints-disputes.component'
-          ).then((m) => m.ComplaintsDisputesComponent),
-      },
-      {
         path: 'administration/reports-analytics',
         loadComponent: () =>
           import(

@@ -58,7 +58,6 @@ describe('DashboardOverviewComponent', () => {
     expect(component.kpis[3].value).toBe('0');
     expect(component.totalBookings).toBe(0);
     expect(component.notificationCountDisplay()).toBe('0');
-    expect(component.priorityActions[2].count).toBe('0 items');
     expect(component.recentActivities).toEqual([]);
   });
 
@@ -93,7 +92,6 @@ describe('DashboardOverviewComponent', () => {
     expect(TestBed.inject(AdminNotificationService).unreadCountState()).toBe('error');
     expect(component.kpis[2].value).toBe('-');
     expect(component.kpis[3].value).toBe('-');
-    expect(component.priorityActions[2].count).toBe('-');
     expect(component.rescueLinkError).toBe(true);
     expect(component.kpis[1].value).toBe('-');
     expect(component.reliefTotal).toBeNull();

@@ -304,7 +304,7 @@
         </div>
 
         <!-- 4 Tinted Stat Boxes (Directly Navigable) -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4" aria-label="RescueLink LK Metrics">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4" aria-label="RescueLink LK Metrics">
           <!-- Stat 1: SOS Received -->
           <a routerLink="/admin-preview/rescuelink/sos-monitoring"
             class="group bg-sky-50/70 dark:bg-[#232D39] border border-sky-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-sky-300 dark:hover:border-[#88AFD6]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500"
@@ -335,20 +335,6 @@
             <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">All statuses</span>
           </a>
 
-          <!-- Stat 3: Active Alerts -->
-          <a routerLink="/admin-preview/rescuelink/disaster-alerts"
-            class="group bg-amber-50/70 dark:bg-[#232D39] border border-amber-100/70 dark:border-[#354150] rounded-xl p-3 text-center hover:border-amber-300 dark:hover:border-[#D8B77A]/60 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
-            [attr.aria-label]="'Active Alerts: ' + metric(activeAlerts, rescueLinkError) + '. View Disaster Alerts.'">
-            <div class="flex justify-center text-amber-600 dark:text-[#D8B77A] mb-1">
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            </div>
-            <span class="block text-[11px] font-bold text-amber-900/80 dark:text-[#D8B77A] truncate">Active Alerts</span>
-            <span class="block text-xl font-extrabold text-[#0a192f] dark:text-[#EDF0F4] mt-0.5" data-testid="active-alerts">{{ metric(activeAlerts, rescueLinkError) }}</span>
-            <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Published &amp; verified</span>
-          </a>
 
           <!-- Stat 4: Available Volunteers -->
           <a routerLink="/admin-preview/rescuelink/volunteers"

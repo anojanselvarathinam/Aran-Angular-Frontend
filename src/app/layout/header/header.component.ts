@@ -87,13 +87,6 @@ export const ADMIN_WORKSPACES: WorkspaceItem[] = [
     keywords: ['relief', 'requests', 'supplies', 'rations', 'food', 'water', 'aid', 'blankets'],
   },
   {
-    title: 'Disaster Alerts',
-    category: 'RescueLink LK',
-    route: '/admin-preview/rescuelink/disaster-alerts',
-    description: 'Early warning hazard notices, meteorological advisories and agency bulletins',
-    keywords: ['disaster', 'alerts', 'warnings', 'weather', 'cyclone', 'bulletins', 'hazard'],
-  },
-  {
     title: 'Donors',
     category: 'RescueLink LK',
     route: '/admin-preview/rescuelink/donors',

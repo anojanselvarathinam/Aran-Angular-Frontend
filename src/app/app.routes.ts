@@ -108,13 +108,6 @@ export const routes: Routes = [
           ).then((m) => m.ReliefRequestsComponent),
       },
       {
-        path: 'rescuelink/disaster-alerts',
-        loadComponent: () =>
-          import(
-            './features/rescuelink/disaster-information/disaster-alerts.component'
-          ).then((m) => m.DisasterAlertsComponent),
-      },
-      {
         path: 'rescuelink/donors',
         loadComponent: () =>
           import(

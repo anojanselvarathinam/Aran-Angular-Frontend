@@ -111,8 +111,8 @@ describe('DashboardOverviewComponent', () => {
       ['Submitted', 3, 60], ['Fulfilled', 2, 40],
     ]);
     expect(fixture.nativeElement.querySelector('[data-testid="relief-total"]').textContent.trim()).toBe('5');
-    // Active Alerts is the server count of published, verified, unexpired disaster alerts.
-    expect(fixture.nativeElement.querySelector('[data-testid="active-alerts"]').textContent.trim()).toBe('3');
+    // The Disaster Alerts screen was removed, so the dashboard has no Active Alerts card.
+    expect(fixture.nativeElement.querySelector('[data-testid="active-alerts"]')).toBeNull();
   });
 
   it('treats a malformed RescueLink summary as unavailable instead of zero', () => {

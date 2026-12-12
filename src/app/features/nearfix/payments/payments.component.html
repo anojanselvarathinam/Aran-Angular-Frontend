@@ -26,7 +26,7 @@
 
     <!-- Tabs within the payments area -->
     <div class="inline-flex items-center p-1 rounded-xl bg-slate-100/80 border border-slate-200/80 text-xs font-bold" role="tablist" aria-label="Payments area">
-      @for (t of [{ id: 'payments', name: 'Payments' }, { id: 'commissions', name: 'Commissions' }, { id: 'outstanding', name: 'Outstanding by provider' }]; track t.id) {
+      @for (t of [{ id: 'payments', name: 'Payments' }, { id: 'commissions', name: 'Commissions' }, { id: 'outstanding', name: 'Outstanding by provider' }, { id: 'charges', name: 'Charges' }]; track t.id) {
         <button
           type="button"
           role="tab"
@@ -46,6 +46,9 @@
   </div>
 
   @if (detailState() === null) {
+    @if (tab() === 'charges') {
+      <app-nearfix-charges-settings />
+    } @else {
     <!-- Commission rate settings (read-only) -->
     <section class="bg-white rounded-2xl border border-sky-100/90 shadow-xs p-4 relative z-10 text-sm" aria-label="Commission rates" data-testid="rates">
       @if (ratesError()) {
@@ -194,6 +197,7 @@
         </nav>
       }
     </section>
+    }
   } @else {
     <button type="button" data-testid="back-to-list" (click)="backToList()" class="relative z-10 text-sm font-semibold text-[#1976d2] hover:underline">← Back to payments</button>
 

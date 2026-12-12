@@ -155,6 +155,7 @@ export class ServiceBookingDetailComponent implements OnInit {
     this.customerName.set(null);
     this.providerName.set(null);
     this.serviceName.set(null);
+    this.toggleCancel(false);
 
     this.api.booking(bookingId).subscribe({
       next: (booking) => {
@@ -199,6 +200,48 @@ export class ServiceBookingDetailComponent implements OnInit {
     this.api.jobCase(jobId).subscribe({
       next: (jobCase) => current() && this.jobCase.set(jobCase),
       error: (error: unknown) => current() && this.jobCaseError.set(describeAdminHttpError(error, 'load the completion case')),
+    });
+  }
+
+  // Admin cancellation
+  readonly cancelOpen = signal(false);
+  readonly cancelReason = signal('');
+  readonly cancelBusy = signal(false);
+  readonly cancelError = signal<string | null>(null);
+  readonly cancelReasonValid = computed(() => {
+    const length = this.cancelReason().trim().length;
+    return length >= 3 && length <= 1000;
+  });
+
+  canCancel(booking: AdminBooking): boolean {
+    return booking.status === 'Pending' || booking.status === 'Accepted';
+  }
+
+  toggleCancel(open: boolean): void {
+    this.cancelOpen.set(open);
+    this.cancelReason.set('');
+    this.cancelError.set(null);
+  }
+
+  onCancelReasonInput(event: Event): void {
+    this.cancelReason.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  confirmCancel(booking: AdminBooking): void {
+    if (!this.cancelReasonValid() || this.cancelBusy()) return;
+    this.cancelBusy.set(true);
+    this.cancelError.set(null);
+    this.api.cancelBooking(booking.bookingId, this.cancelReason()).subscribe({
+      next: () => {
+        this.cancelBusy.set(false);
+        this.toggleCancel(false);
+        this.openBooking(booking.bookingId);
+        this.bookings.load();
+      },
+      error: (error: unknown) => {
+        this.cancelBusy.set(false);
+        this.cancelError.set(describeAdminHttpError(error, 'cancel this booking'));
+      },
     });
   }
 

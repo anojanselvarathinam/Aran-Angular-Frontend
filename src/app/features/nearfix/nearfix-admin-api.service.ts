@@ -335,6 +335,11 @@ export class NearFixAdminApi {
     return this.http.get<unknown>(`${this.base}/bookings/${id}`).pipe(map(parseBooking));
   }
 
+  /** Admin cancels a Pending or Accepted booking; the reason (3–1000 characters) is shared with both parties. */
+  cancelBooking(id: string, reason: string): Observable<unknown> {
+    return this.http.patch<unknown>(`${this.base}/bookings/${id}/cancel`, { reason: reason.trim() });
+  }
+
   bookingHistory(id: string): Observable<StatusHistoryEntry[]> {
     return this.http.get<unknown>(`${this.base}/bookings/${id}/history`).pipe(map((body) => parseList(body, parseHistory)));
   }

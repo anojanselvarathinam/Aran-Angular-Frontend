@@ -58,7 +58,6 @@ describe('DashboardOverviewComponent', () => {
     expect(component.kpis[3].value).toBe('0');
     expect(component.totalBookings).toBe(0);
     expect(component.notificationCountDisplay()).toBe('0');
-    expect(component.priorityActions[2].count).toBe('0 items');
     expect(component.recentActivities).toEqual([]);
   });
 
@@ -93,7 +92,6 @@ describe('DashboardOverviewComponent', () => {
     expect(TestBed.inject(AdminNotificationService).unreadCountState()).toBe('error');
     expect(component.kpis[2].value).toBe('-');
     expect(component.kpis[3].value).toBe('-');
-    expect(component.priorityActions[2].count).toBe('-');
     expect(component.rescueLinkError).toBe(true);
     expect(component.kpis[1].value).toBe('-');
     expect(component.reliefTotal).toBeNull();
@@ -113,8 +111,8 @@ describe('DashboardOverviewComponent', () => {
       ['Submitted', 3, 60], ['Fulfilled', 2, 40],
     ]);
     expect(fixture.nativeElement.querySelector('[data-testid="relief-total"]').textContent.trim()).toBe('5');
-    // Active Alerts is the server count of published, verified, unexpired disaster alerts.
-    expect(fixture.nativeElement.querySelector('[data-testid="active-alerts"]').textContent.trim()).toBe('3');
+    // The Disaster Alerts screen was removed, so the dashboard has no Active Alerts card.
+    expect(fixture.nativeElement.querySelector('[data-testid="active-alerts"]')).toBeNull();
   });
 
   it('treats a malformed RescueLink summary as unavailable instead of zero', () => {

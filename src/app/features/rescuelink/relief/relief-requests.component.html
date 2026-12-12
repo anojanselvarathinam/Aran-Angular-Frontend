@@ -663,7 +663,21 @@
                     <span class="text-[15px] font-bold text-slate-800 dark:text-[#EDF0F4]">{{ item.name }}</span>
                     <span class="text-[15px] text-slate-500 dark:text-[#98A6B6]">Unit: <strong class="text-slate-700 dark:text-[#EDF0F4]">{{ item.unit }}</strong></span>
                   </div>
+                  @if (item.category) {
+                    <p class="mb-2 text-[15px] text-slate-500 dark:text-[#98A6B6]" data-testid="item-category">
+                      Category: <strong class="text-slate-700 dark:text-[#EDF0F4]">{{ item.category }}</strong>
+                    </p>
+                  }
 
+                  @if (item.confirmedReceived === null) {
+                    <!-- Live data: the server reports only the requested quantity. -->
+                    <div class="text-center bg-white dark:bg-[#1C242F] p-2.5 rounded-lg border border-slate-100 dark:border-[#354150]">
+                      <span class="block text-[15px] text-slate-500 dark:text-[#98A6B6] uppercase font-semibold">Requested</span>
+                      <span class="text-[15px] font-bold text-slate-800 dark:text-[#EDF0F4]" data-testid="item-requested">
+                        {{ item.requested }} {{ item.unit }}
+                      </span>
+                    </div>
+                  } @else {
                   <!-- 3 Column Metrics: Requested / Confirmed Received / Still Needed -->
                   <div class="grid grid-cols-3 gap-2 text-center bg-white dark:bg-[#1C242F] p-2.5 rounded-lg border border-slate-100 dark:border-[#354150]">
                     <div class="p-1">
@@ -685,12 +699,13 @@
                       </span>
                     </div>
                   </div>
+                  }
                 </div>
 
                 <!-- Progress bar: only when the server reports received quantities -->
                 @if (item.confirmedReceived === null) {
                   <p class="pt-1 text-[15px] text-slate-500 dark:text-[#98A6B6]" data-testid="item-received-not-reported">
-                    Received quantities are not reported by the server yet.
+                    Delivery progress is not tracked on this page.
                   </p>
                 } @else {
                 <div class="space-y-1 pt-1">

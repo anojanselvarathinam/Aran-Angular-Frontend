@@ -151,6 +151,29 @@ describe('admin authentication', () => {
     mockedClock.mockRestore();
   });
 
+  it('restores the admin session after a page refresh', async () => {
+    const login = firstValueFrom(auth.login('admin', 'password'));
+    http.expectOne('/api/auth/login').flush(response());
+    await login;
+    const reloaded = TestBed.runInInjectionContext(() => new AuthService());
+    expect(reloaded.hasSession()).toBe(true);
+    expect(reloaded.authenticated()).toBe(true);
+    expect(await firstValueFrom(reloaded.accessToken())).toBe('access');
+    reloaded.clear(false);
+  });
+
+  it('does not restore a session that was inactive for 30 minutes', async () => {
+    const login = firstValueFrom(auth.login('admin', 'password'));
+    http.expectOne('/api/auth/login').flush(response());
+    await login;
+    const now = Date.now();
+    const mockedClock = vi.spyOn(Date, 'now').mockReturnValue(now + 30 * 60_000);
+    const reloaded = TestBed.runInInjectionContext(() => new AuthService());
+    expect(reloaded.hasSession()).toBe(false);
+    expect(reloaded.authenticated()).toBe(false);
+    mockedClock.mockRestore();
+  });
+
   it('enforces the absolute deadline even when inactivity has not expired', async () => {
     const login = firstValueFrom(auth.login('admin', 'password'));
     http.expectOne('/api/auth/login').flush({ ...response(), absoluteExpiresAtUtc: new Date(Date.now() + 10 * 60_000).toISOString() });

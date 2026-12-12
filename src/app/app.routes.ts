@@ -73,13 +73,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'administration/complaints-disputes',
-        loadComponent: () =>
-          import(
-            './features/nearfix/complaints/complaints-disputes.component'
-          ).then((m) => m.ComplaintsDisputesComponent),
-      },
-      {
         path: 'administration/reports-analytics',
         loadComponent: () =>
           import(
@@ -115,18 +108,23 @@ export const routes: Routes = [
           ).then((m) => m.ReliefRequestsComponent),
       },
       {
-        path: 'rescuelink/disaster-alerts',
-        loadComponent: () =>
-          import(
-            './features/rescuelink/disaster-information/disaster-alerts.component'
-          ).then((m) => m.DisasterAlertsComponent),
-      },
-      {
-        path: 'rescuelink/donors-volunteers',
+        path: 'rescuelink/donors',
         loadComponent: () =>
           import(
             './features/rescuelink/donations/donors-volunteers.component'
           ).then((m) => m.DonorsVolunteersComponent),
+      },
+      {
+        path: 'rescuelink/donors-volunteers',
+        redirectTo: 'rescuelink/donors',
+        pathMatch: 'full',
+      },
+      {
+        path: 'rescuelink/volunteers',
+        loadComponent: () =>
+          import(
+            './features/rescuelink/volunteers/volunteers.component'
+          ).then((m) => m.VolunteersComponent),
       },
       {
         path: 'rescuelink/shelters-inventory',

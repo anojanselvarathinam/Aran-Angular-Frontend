@@ -130,13 +130,15 @@ describe('ReliefRequestsComponent (live API)', () => {
     expect(text()).not.toContain('Dry Ration Food Packs');
   });
 
-  it('shows unreported received quantities as "Not reported", never as a confirmed zero', () => {
+  it('shows only the requested quantity when received quantities are not reported, never a confirmed zero', () => {
     load([row('a', 2)]);
     expect(component.allRequests()[0].items[0].confirmedReceived).toBeNull();
     component.openDetails('a');
     fixture.detectChanges();
-    expect(byTestId('item-confirmed')?.textContent?.trim()).toBe('Not reported');
-    expect(byTestId('item-still-needed')?.textContent?.trim()).toBe('Not reported');
+    expect(byTestId('item-requested')?.textContent?.trim()).toBe('20 kg');
+    expect(byTestId('item-category')?.textContent).toContain('Food');
+    expect(byTestId('item-confirmed')).toBeNull();
+    expect(byTestId('item-still-needed')).toBeNull();
     expect(byTestId('item-received-not-reported')).not.toBeNull();
     expect(text()).not.toContain('% confirmed received');
   });

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ServiceProvidersComponent } from './service-providers.component';
+import { ToastService } from '../../../core/services/toast.service';
 
 const PROVIDERS = '/api/admin/nearfix/providers';
 const flushVerified = (http: HttpTestingController, items: unknown[] = []) =>
@@ -10,7 +11,7 @@ const flushVerified = (http: HttpTestingController, items: unknown[] = []) =>
 describe('Service provider review', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [ServiceProvidersComponent], providers: [provideHttpClient(), provideHttpClientTesting()] }));
 
-  it('renders pending NearFix applications and requires separate identity and role approvals', async () => {
+  it('renders pending NearFix applications and approves identity then role in one click', async () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const fixture = TestBed.createComponent(ServiceProvidersComponent);
     fixture.detectChanges();
@@ -32,7 +33,6 @@ describe('Service provider review', () => {
     const provider = fixture.componentInstance.selectedProvider()!;
     fixture.componentInstance.approve(provider);
     http.expectOne('/api/admin/role-applications/application-1/identity/approve').flush({applicationId: 'application-1', status: 'Approved', frontUploaded: true, backUploaded: true});
-    fixture.componentInstance.approve(provider);
     http.expectOne('/api/admin/role-applications/application-1/approve').flush({applicationId: 'application-1', status: 'Approved'});
     http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
     http.expectOne('/api/admin/nearfix/dashboard/summary').flush({totalProviders: 4});
@@ -41,6 +41,71 @@ describe('Service provider review', () => {
     expect(fixture.componentInstance.queueCount()).toBe(0);
     expect(revoke).toHaveBeenCalled();
     create.mockRestore(); revoke.mockRestore();
+    http.verify();
+  });
+
+  it('shows the applicant registered details, split submitted date/time and plain detail cards', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const fixture = TestBed.createComponent(ServiceProvidersComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
+    http.expectOne('/api/admin/nearfix/dashboard/summary').flush({ totalProviders: 1 });
+    flushVerified(http);
+    http.expectOne(r => r.url === '/api/admin/role-applications').flush({page: 1, pageSize: 100, totalCount: 1, items: [{applicationId: 'application-1', userId: 'account-1', roleCode: 'service_provider', scope: 'nearfix', status: 'Pending', createdAt: '2026-12-11T14:29:43.625396Z', specialization: 'Electrical', experienceYears: 2, serviceArea: 'Jaffna', professionalDescription: 'Wiring', applicantName: 'Registered Provider', applicantMobile: '+94771234567', applicantEmail: 'provider@example.test'}]});
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const provider = component.providers()[0];
+    expect(provider.name).toBe('Registered Provider');
+    const listText = (fixture.nativeElement as HTMLElement).textContent!;
+    expect(listText).toContain('Registered Provider');
+    expect(listText).toContain('+94771234567');
+    expect(component.submittedDate(provider)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(component.submittedTime(provider)).toMatch(/^\d{2}:\d{2} (AM|PM)$/);
+    expect(component.submittedDate({...provider, submittedOn: '—'})).toBe('—');
+    expect(component.submittedTime({...provider, submittedOn: '—'})).toBe('');
+    component.openDetails('account-1');
+    http.expectOne('/api/admin/role-applications/application-1/identity').flush({applicationId: 'application-1', status: 'Submitted', frontUploaded: false, backUploaded: false});
+    fixture.detectChanges();
+    const detail = fixture.nativeElement as HTMLElement;
+    expect(detail.querySelector('#evidence-review-heading')!.textContent).toContain('Registered Provider');
+    expect(detail.textContent).toContain('provider@example.test');
+    expect((detail.textContent!.match(/Doc Preview/g) ?? []).length).toBe(2);
+    http.verify();
+  });
+
+  const openPendingWithoutNic = async (createdAt: string, identity: (r: ReturnType<HttpTestingController['expectOne']>) => void) => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const fixture = TestBed.createComponent(ServiceProvidersComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
+    http.expectOne('/api/admin/nearfix/dashboard/summary').flush({ totalProviders: 1 });
+    flushVerified(http);
+    http.expectOne(r => r.url === '/api/admin/role-applications').flush({page: 1, pageSize: 100, totalCount: 1, items: [{applicationId: 'application-1', userId: 'account-1', roleCode: 'service_provider', scope: 'nearfix', status: 'Pending', createdAt, specialization: 'Electrical', experienceYears: 2, serviceArea: 'Jaffna', professionalDescription: 'Wiring', applicantName: 'No Nic'}]});
+    await fixture.whenStable();
+    fixture.componentInstance.openDetails('account-1');
+    identity(http.expectOne('/api/admin/role-applications/application-1/identity'));
+    return {fixture, http};
+  };
+
+  it.each([
+    ['no identity case', (r: ReturnType<HttpTestingController['expectOne']>) => r.flush({}, {status: 404, statusText: 'Not Found'})],
+    ['a failed identity lookup', (r: ReturnType<HttpTestingController['expectOne']>) => r.flush({}, {status: 500, statusText: 'Error'})],
+    ['an unsubmitted draft', (r: ReturnType<HttpTestingController['expectOne']>) => r.flush({applicationId: 'application-1', status: 'Draft', frontUploaded: true, backUploaded: false})],
+  ])('never auto-rejects and approves the role directly when the applicant has %s', async (_label, identity) => {
+    const {fixture, http} = await openPendingWithoutNic(new Date(Date.now() - 31 * 60_000).toISOString(), identity);
+    http.expectNone('/api/admin/role-applications/application-1/reject');
+    fixture.componentInstance.approve(fixture.componentInstance.selectedProvider()!);
+    http.expectNone('/api/admin/role-applications/application-1/identity/approve');
+    http.expectOne('/api/admin/role-applications/application-1/approve').flush({applicationId: 'application-1', status: 'Approved'});
+    http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
+    http.expectOne('/api/admin/nearfix/dashboard/summary').flush({ totalProviders: 1 });
+    flushVerified(http);
+    http.expectOne(r => r.url === '/api/admin/role-applications').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
+    expect(fixture.componentInstance.isDetailView()).toBe(false);
+    expect(TestBed.inject(ToastService).toasts().some(t => t.message.includes('No Nic'))).toBe(true);
     http.verify();
   });
 
@@ -96,7 +161,9 @@ describe('Service providers: verified records and action errors', () => {
     http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 1, items: [{userId: 'verified-user', accountStatus: 'active'}]});
     http.expectOne('/api/admin/nearfix/dashboard/summary').flush({totalProviders: 2, verifiedProviders: 1});
     flushVerified(http, verified);
-    http.expectOne(r => r.url === '/api/admin/role-applications').flush({page: 1, pageSize: 100, totalCount: applications.length, items: applications});
+    if (verified.length) http.expectOne(r => r.url === '/api/admin/role-applications' && r.params.get('status') === 'Approved').flush({page: 1, pageSize: 100, totalCount: 1, items: [
+      {applicationId: 'approved-app', userId: 'verified-user', roleCode: 'service_provider', scope: 'nearfix', status: 'Approved', createdAt: '2026-01-02', specialization: 'Plumbing', experienceYears: 4, serviceArea: 'Galle', professionalDescription: 'Pipes', applicantMobile: '+94770000000', applicantEmail: 'verified@example.test'}]});
+    http.expectOne(r => r.url === '/api/admin/role-applications' && r.params.get('status') === 'Pending').flush({page: 1, pageSize: 100, totalCount: applications.length, items: applications});
     fixture.detectChanges();
     return { fixture, http, component: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
   }
@@ -111,12 +178,24 @@ describe('Service providers: verified records and action errors', () => {
     expect(el.querySelector('[data-testid="kpi-reverification"]')?.textContent?.trim()).toBe('Not available');
     component.selectTab('verified');
     expect(component.sortedProviders().map(p => p.name)).toEqual(['Verified Provider']);
+    const filled = component.verifiedProviders()[0];
+    expect([filled.phone, filled.email, filled.category, filled.declaredArea]).toEqual(['+94770000000', 'verified@example.test', 'Plumbing', 'Galle']);
     component.openDetails('verified-user');
     http.expectNone(r => r.url.includes('/identity'));
     expect(component.identityMessage()).toContain('no pending application');
     component.reviewReason.set('Some reason');
     component.review(component.selectedProvider()!, 'reject');
     http.expectNone(r => r.url.includes('/reject'));
+    component.block(component.selectedProvider()!);
+    const block = http.expectOne('/api/admin/nearfix/providers/verified-user/block');
+    expect(block.request.method).toBe('PATCH');
+    expect(block.request.body).toEqual({reason: 'Some reason'});
+    block.flush({userId: 'verified-user', status: 'Blocked'});
+    http.expectOne(r => r.url === '/api/admin/accounts').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
+    http.expectOne('/api/admin/nearfix/dashboard/summary').flush({totalProviders: 0});
+    flushVerified(http);
+    http.expectOne(r => r.url === '/api/admin/role-applications').flush({page: 1, pageSize: 100, totalCount: 0, items: []});
+    expect(component.isDetailView()).toBe(false);
     http.verify();
   });
 

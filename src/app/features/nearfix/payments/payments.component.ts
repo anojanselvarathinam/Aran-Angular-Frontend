@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Observable } from 'rxjs';
 import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
 import { PAGE_SIZE, PagedList, localDayStartUtc } from '../nearfix-paged-list';
+import { ChargesSettingsComponent } from './charges-settings.component';
 import {
   AdminCommission,
   AdminJob,
@@ -20,7 +21,7 @@ import {
   ratesMatchApproved,
 } from '../nearfix-admin-api.service';
 
-export type PaymentsTab = 'payments' | 'commissions' | 'outstanding';
+export type PaymentsTab = 'payments' | 'commissions' | 'outstanding' | 'charges';
 
 /** Difference smaller than half a cent is treated as equal. */
 const CENT_TOLERANCE = 0.005;
@@ -32,7 +33,7 @@ const CENT_TOLERANCE = 0.005;
 @Component({
   selector: 'app-payments',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ChargesSettingsComponent],
   templateUrl: './payments.component.html',
   styleUrl: './payments.component.css',
 })
@@ -124,6 +125,7 @@ export class PaymentsComponent implements OnInit {
 
   setTab(tab: PaymentsTab): void {
     this.tab.set(tab);
+    if (tab === 'charges') return;
     const list = this.listFor(tab);
     if (list.total() === null && list.state() !== 'error') list.load();
   }

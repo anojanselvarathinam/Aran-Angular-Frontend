@@ -248,6 +248,60 @@ describe('ServiceBookingDetailComponent (live NearFix admin API)', () => {
     expect(byTestId('case-reviews-empty')).not.toBeNull();
     expect(byTestId('case-counts')?.textContent).toContain('Reported issues: 0 · Dispute resolutions: 0');
   });
+  function openAccepted(): void {
+    expectGet('bookings').flush(page([]));
+    component.openBooking('b3');
+    expectGet('bookings/b3').flush(booking('b3'));
+    expectGet('bookings/b3/history').flush([]);
+    expectGet('customers/cust-1').flush({ displayName: 'C' });
+    expectGet('providers/prov-1').flush({ provider: { displayName: 'P' }, services: [] });
+    fixture.detectChanges();
+  }
+
+  it('lets the admin cancel an accepted booking with a reason, then reloads it', () => {
+    openAccepted();
+    (byTestId('cancel-booking') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const confirm = byTestId('confirm-cancel') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+
+    const reason = byTestId('cancel-reason') as HTMLTextAreaElement;
+    reason.value = '  Duplicate booking  ';
+    reason.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(confirm.disabled).toBe(false);
+    confirm.click();
+
+    const req = http.expectOne(`${BASE}/bookings/b3/cancel`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ reason: 'Duplicate booking' });
+    req.flush(booking('b3', { status: 'Cancelled' }));
+
+    expectGet('bookings/b3').flush(booking('b3', { status: 'Cancelled', cancelledAtUtc: '2026-12-12T05:00:00Z' }));
+    expectGet('bookings/b3/history').flush([]);
+    expectGet('customers/cust-1').flush({ displayName: 'C' });
+    expectGet('providers/prov-1').flush({ provider: { displayName: 'P' }, services: [] });
+    expectGet('bookings').flush(page([]));
+    fixture.detectChanges();
+    expect(byTestId('cancel-booking')).toBeNull();
+    expect(byTestId('state-cancellation')?.textContent).toContain('Cancelled');
+  });
+
+  it('shows the server reason when cancellation is refused', () => {
+    openAccepted();
+    component.toggleCancel(true);
+    component.cancelReason.set('Customer asked');
+    fixture.detectChanges();
+    (byTestId('confirm-cancel') as HTMLButtonElement).click();
+    http.expectOne(`${BASE}/bookings/b3/cancel`).flush(
+      { detail: 'Work has started; normal cancellation is unavailable.' },
+      { status: 409, statusText: 'Conflict' }
+    );
+    fixture.detectChanges();
+    expect(byTestId('cancel-error')?.textContent).toContain('Work has started');
+    expect(byTestId('cancel-panel')).not.toBeNull();
+  });
+
   it('shows a not-found error for a missing booking', () => {
     expectGet('bookings').flush(page([]));
     component.openBooking('missing');

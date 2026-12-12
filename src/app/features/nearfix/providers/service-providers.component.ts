@@ -1,9 +1,11 @@
 import { Component, computed, signal, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { EMPTY, expand, reduce, timeout, forkJoin, catchError, of, Subscription, tap } from 'rxjs';
+import { EMPTY, expand, reduce, timeout, forkJoin, catchError, of, Subscription, tap, switchMap } from 'rxjs';
 import { API_BASE } from '../../../core/config/api.config';
 import { describeAdminHttpError } from '../../../core/services/admin-http-error';
+import { ToastService } from '../../../core/services/toast.service';
+
 
 export type ProviderTabFilter = 'all' | 'queue' | 'verified' | 're-verification';
 
@@ -27,9 +29,11 @@ export interface ServiceProvider {
   applicationId: string;
   experience: number | null;
   description: string | null;
+  phone: string;
+  email: string;
 }
 
-interface ProviderApplication { applicationId: string; userId: string; roleCode: string; scope: string; status: string; createdAt: string; specialization: string | null; experienceYears: number | null; serviceArea: string | null; professionalDescription: string | null; }
+interface ProviderApplication { applicationId: string; userId: string; roleCode: string; scope: string; status: string; createdAt: string; specialization: string | null; experienceYears: number | null; serviceArea: string | null; professionalDescription: string | null; applicantName?: string | null; applicantMobile?: string | null; applicantEmail?: string | null; }
 interface Page { items: ProviderApplication[]; page: number; pageSize: number; totalCount: number; }
 interface Identity { applicationId: string; status: string; frontUploaded: boolean; backUploaded: boolean; }
 interface AccountPage { items: {userId: string; accountStatus: string}[]; page: number; pageSize: number; totalCount: number; }
@@ -46,6 +50,7 @@ interface ProviderPage { items: AdminProviderRow[]; page: number; pageSize: numb
 })
 export class ServiceProvidersComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
+  private readonly toast = inject(ToastService);
   private detailRequest?: Subscription;
   private documentRequest?: Subscription;
   readonly loadState = signal<'loading' | 'error' | 'ready'>('loading');
@@ -96,7 +101,7 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
       next: applications => {
         if (applications.length !== expectedTotal) { this.loadState.set('error'); return; }
         this.providers.set(applications.filter(a => a.scope === 'nearfix' && a.status === 'Pending').map(a => ({
-          id: a.userId, applicationId: a.applicationId, name: '—', category: a.specialization ?? '—', declaredArea: a.serviceArea ?? '—',
+          id: a.userId, applicationId: a.applicationId, name: a.applicantName || '—', phone: a.applicantMobile || '—', email: a.applicantEmail || '—', category: a.specialization ?? '—', declaredArea: a.serviceArea ?? '—',
           availability: '—', submittedOn: a.createdAt, status: a.status, tabGroup: 'queue' as const,
           experience: a.experienceYears, description: a.professionalDescription, evidenceChecks: [
             {id: 'nic-front', name: 'NIC (Front)', status: 'Under Review', details: 'See identity status below.'},
@@ -125,15 +130,41 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
       next: rows => {
         if (rows.length !== expected) { this.verifiedState.set('error'); return; }
         this.verifiedProviders.set(rows.map(r => ({
-          id: r.userId, applicationId: '', name: r.displayName || '—', category: '—', declaredArea: '—',
+          id: r.userId, applicationId: '', name: r.displayName || '—', phone: '—', email: '—', category: '—', declaredArea: '—',
           availability: r.isActive ? (r.isAvailable ? 'Available' : 'Unavailable') : 'Inactive',
           submittedOn: '—', status: r.verificationStatus, tabGroup: 'verified' as const,
           experience: null, description: null, evidenceChecks: [],
         })));
         this.verifiedState.set('ready');
+        this.fillVerifiedDetails();
       },
       error: () => this.verifiedState.set('error'),
     });
+  }
+
+  /** Verified rows carry no contact/application details; fill them from the approved application. */
+  private fillVerifiedDetails(): void {
+    if (!this.verifiedProviders().length) return;
+    this.http.get<Page>(`${API_BASE}/admin/role-applications`, {params: {roleCode: 'service_provider', status: 'Approved', page: '1', pageSize: '100'}})
+      .pipe(timeout({first: 60000}), catchError(() => of(null))).subscribe(page => {
+        const latest = new Map<string, ProviderApplication>();
+        for (const a of page?.items ?? []) {
+          if (a.scope !== 'nearfix') continue;
+          const seen = latest.get(a.userId);
+          if (!seen || Date.parse(a.createdAt) > Date.parse(seen.createdAt)) latest.set(a.userId, a);
+        }
+        if (!latest.size) return;
+        this.verifiedProviders.update(rows => rows.map(r => {
+          const a = latest.get(r.id);
+          return !a ? r : {...r,
+            name: r.name !== '—' ? r.name : (a.applicantName || '—'), phone: a.applicantMobile || '—', email: a.applicantEmail || '—',
+            category: a.specialization ?? '—', declaredArea: a.serviceArea ?? '—', submittedOn: a.createdAt,
+            experience: a.experienceYears, description: a.professionalDescription, evidenceChecks: [
+              {id: 'service-cert', name: 'Experience', status: a.experienceYears == null ? 'Action Needed' : 'Complete', details: a.experienceYears == null ? 'Unavailable' : `${a.experienceYears} years`},
+              {id: 'work-sample', name: 'Professional description', status: a.professionalDescription ? 'Complete' : 'Action Needed', details: a.professionalDescription ?? 'Unavailable'},
+            ]};
+        }));
+      });
   }
 
   private clearDocuments(): void {
@@ -144,43 +175,64 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
   private loadIdentity(provider: ServiceProvider): void {
     this.detailRequest?.unsubscribe(); this.documentRequest?.unsubscribe(); this.clearDocuments(); this.identity.set(null); this.reviewReason.set(''); this.identityMessage.set('Loading identity status…');
     if (!provider.applicationId) { this.identityMessage.set('Verified provider: there is no pending application or identity submission to review here.'); return; }
-    this.detailRequest = this.http.get<Identity>(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity`).pipe(timeout({first: 12000})).subscribe({
+    this.detailRequest = this.http.get<Identity>(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity`).pipe(timeout({first: 60000})).subscribe({
       next: identity => {
         if (identity.applicationId !== provider.applicationId) { this.identityMessage.set('Identity response does not match this application.'); return; }
         this.identity.set(identity); this.identityMessage.set(`Identity: ${identity.status}`);
         if (identity.status !== 'Submitted' && identity.status !== 'Approved') return;
-        const document = (side: string, exists: boolean) => exists ? this.http.get(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity/${side}`, {responseType: 'blob'}).pipe(timeout({first: 12000}), catchError(() => of(null))) : of(null);
+        const document = (side: string, exists: boolean) => exists ? this.http.get(`${API_BASE}/admin/role-applications/${provider.applicationId}/identity/${side}`, {responseType: 'blob'}).pipe(timeout({first: 45000}), catchError(() => of(null))) : of(null);
         this.documentRequest = forkJoin({front: document('front', identity.frontUploaded), back: document('back', identity.backUploaded)}).subscribe(({front, back}) => {
           if (front) this.frontUrl.set(URL.createObjectURL(front));
           if (back) this.backUrl.set(URL.createObjectURL(back));
           if (!front || !back) this.identityMessage.set(`Identity: ${identity.status}. Documents unavailable.`);
         });
       },
-      error: error => this.identityMessage.set(error.status === 404 ? 'No identity submission found.' : 'Identity status unavailable.'),
+      // NIC photos are optional, so a missing or unreadable identity case never blocks approval.
+      error: error => this.identityMessage.set(error.status === 404 ? 'No NIC photos submitted. You can still approve.' : 'NIC status unavailable. You can still approve.'),
     });
   }
 
+  /**
+   * One-click approval. NIC review is optional: a submitted NIC case is approved first (kept for
+   * the audit trail), then the provider role is approved. Without NIC photos the role is approved directly.
+   */
   approve(provider: ServiceProvider): void {
-    const identity = this.identity();
-    if (this.busy() || !identity || !this.frontUrl() || !this.backUrl() || provider.status !== 'Pending') return;
-    const identityStep = identity.status === 'Submitted';
-    if (!identityStep && identity.status !== 'Approved') return;
+    if (this.busy() || provider.status !== 'Pending' || !provider.applicationId) return;
     this.busy.set(true);
-    const path = identityStep ? 'identity/approve' : 'approve';
-    this.http.patch<Identity | ProviderApplication>(`${API_BASE}/admin/role-applications/${provider.applicationId}/${path}`, {}).pipe(timeout({first: 12000})).subscribe({
-      next: result => {
+    this.identityMessage.set('Approving provider…');
+    const base = `${API_BASE}/admin/role-applications/${provider.applicationId}`;
+    const identityStep = this.identity()?.status === 'Submitted'
+      ? this.http.patch<Identity>(`${base}/identity/approve`, {}).pipe(timeout({first: 60000}), catchError(() => of(null)))
+      : of(null);
+    identityStep.pipe(
+      switchMap(() => this.http.patch<ProviderApplication>(`${base}/approve`, {}).pipe(timeout({first: 60000}))),
+    ).subscribe({
+      next: updated => {
         this.busy.set(false);
-        if (identityStep) {
-          const updated = result as Identity;
-          if (updated.applicationId === provider.applicationId && updated.status === 'Approved') { this.identity.set(updated); this.identityMessage.set('Identity approved. Review the application before approving the role.'); }
-          else this.identityMessage.set('Identity approval could not be confirmed.');
-        } else {
-          const updated = result as ProviderApplication;
-          if (updated.applicationId === provider.applicationId && updated.status === 'Approved') { this.backToList(); this.loadProviders(); }
-          else this.identityMessage.set('Application approval could not be confirmed.');
-        }
+        if (updated.applicationId === provider.applicationId && updated.status === 'Approved') {
+          this.toast.show({type: 'success', title: 'Provider approved', message: `${provider.name !== '—' ? provider.name : 'The provider'} is now approved.`});
+          this.backToList(); this.loadProviders();
+        } else this.identityMessage.set('Application approval could not be confirmed.');
       },
       error: (error: unknown) => { this.busy.set(false); this.identityMessage.set(describeAdminHttpError(error, 'approve this provider')); },
+    });
+  }
+
+  /** Blocks an already-verified provider with the typed reason; it then leaves the Verified list. */
+  block(provider: ServiceProvider): void {
+    const reason = this.reviewReason().trim();
+    if (this.busy() || provider.status === 'Pending' || !reason || reason.length > 1000) return;
+    this.busy.set(true);
+    this.identityMessage.set('Blocking provider…');
+    this.http.patch<{userId: string; status: string}>(`${API_BASE}/admin/nearfix/providers/${provider.id}/block`, {reason}).pipe(timeout({first: 60000})).subscribe({
+      next: result => {
+        this.busy.set(false);
+        if (result?.status === 'Blocked') {
+          this.toast.show({type: 'warning', title: 'Provider blocked', message: `${provider.name !== '—' ? provider.name : 'The provider'} is blocked and can no longer take jobs.`});
+          this.backToList(); this.loadProviders();
+        } else this.identityMessage.set('Block could not be confirmed.');
+      },
+      error: (error: unknown) => { this.busy.set(false); this.identityMessage.set(describeAdminHttpError(error, 'block this provider')); },
     });
   }
 
@@ -343,6 +395,22 @@ export class ServiceProvidersComponent implements OnInit, OnDestroy {
     const list = this.sortedProviders();
     return idx >= 0 && idx < list.length - 1;
   });
+
+  /** Submitted date (local time), shown separately from the time. */
+  submittedDate(provider: ServiceProvider): string {
+    const at = new Date(provider.submittedOn);
+    if (provider.submittedOn === '—' || Number.isNaN(at.getTime())) return provider.submittedOn || '—';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+  }
+
+  /** Submitted time (local time, 12-hour). Empty when there is no valid date. */
+  submittedTime(provider: ServiceProvider): string {
+    const at = new Date(provider.submittedOn);
+    if (provider.submittedOn === '—' || Number.isNaN(at.getTime())) return '';
+    const hours = at.getHours() % 12 || 12;
+    return `${String(hours).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} ${at.getHours() < 12 ? 'AM' : 'PM'}`;
+  }
 
   toggleSort(column: 'id' | 'name' | 'category' | 'submittedOn' | 'status'): void {
     if (this.sortColumn() === column) {

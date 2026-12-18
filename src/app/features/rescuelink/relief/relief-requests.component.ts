@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { AdminLoadState, describeAdminHttpError } from '../../../core/services/admin-http-error';
@@ -113,7 +113,7 @@ export interface CoordinationActivity {
   templateUrl: './relief-requests.component.html',
   styleUrl: './relief-requests.component.css',
 })
-export class ReliefRequestsComponent implements OnInit {
+export class ReliefRequestsComponent implements OnInit, OnDestroy {
   private readonly api = inject(RescueLinkAdminApi);
   // Never pre-filled: live mode shows only server records, demo fixtures are loaded in demo mode only.
   readonly allRequests = signal<ReliefRequest[]>([]);
@@ -156,6 +156,37 @@ export class ReliefRequestsComponent implements OnInit {
     }
     this.isLiveData.set(true);
     this.reload();
+    // Auto refresh every second so a new request shows up right away.
+    this.autoRefreshTimer = setInterval(() => this.silentRefresh(), 1000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.autoRefreshTimer) clearInterval(this.autoRefreshTimer);
+  }
+
+  private autoRefreshTimer?: ReturnType<typeof setInterval>;
+  private silentRefreshInFlight = false;
+
+  /** Background refresh: updates the list and totals without the loading state or clearing on errors. */
+  private silentRefresh(): void {
+    if (!this.api.available || this.silentRefreshInFlight || this.actionInFlight() || this.loadState() === 'loading') return;
+    this.silentRefreshInFlight = true;
+    const generation = this.loadGeneration;
+    forkJoin({
+      rows: this.api.reliefRequests(this.serverStatusFilter(), this.requestLimit),
+      summary: this.api.summary(),
+    }).subscribe({
+      next: ({ rows, summary }) => {
+        this.silentRefreshInFlight = false;
+        if (generation !== this.loadGeneration) return;
+        this.allRequests.set(rows.map(mapReliefRequest));
+        this.summary.set(summary);
+        this.loadState.set('loaded');
+      },
+      error: () => {
+        this.silentRefreshInFlight = false; // keep the last list; the next tick retries
+      },
+    });
   }
 
   /** Loads the relief list and the server-side status totals together. */
